@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JD Agent · Build guide</title>
+<meta name="description" content="The 25 build steps for JD Agent Solution 2, with beginner walkthroughs for the BTP developer, the SuccessFactors consultant and the AI developer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one document in two parts. Part A = what SuccessFactors does today (research). Part B = the solution to build. One column; tables and code scroll inside their own boxes. */
+:root {
+  --bg: #f3f6f8;
+  --surface: #ffffff;
+  --ink: #15202a;
+  --muted: #586775;
+  --line: #d6dee5;
+  --accent: #0a6a85;
+  --accent-soft: #e0f0f4;
+  --sap: #46586a;
+  --sap-soft: #e8edf2;
+  --hr: #6a4c93;
+  --hr-soft: #efe8f7;
+  --req: #2b7a4b;
+  --req-soft: #e1f2e8;
+  --warn: #9a5800;
+  --warn-soft: #fbefdc;
+  --no: #b03636;
+  --no-soft: #f8e3e3;
+  --code-bg: #f7f9fb;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --surface: #16202a; --ink: #e5ecf2; --muted: #9babb9; --line: #283541;
+    --accent: #52b9d6; --accent-soft: #11303b; --sap: #aab8c6; --sap-soft: #1e2a36;
+    --hr: #b99be3; --hr-soft: #2a2138; --req: #6cc391; --req-soft: #15301f;
+    --warn: #e3a84d; --warn-soft: #2e2313; --no: #e47f7f; --no-soft: #341a1a; --code-bg: #121a22;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151b; --surface: #16202a; --ink: #e5ecf2; --muted: #9babb9; --line: #283541;
+  --accent: #52b9d6; --accent-soft: #11303b; --sap: #aab8c6; --sap-soft: #1e2a36;
+  --hr: #b99be3; --hr-soft: #2a2138; --req: #6cc391; --req-soft: #15301f;
+  --warn: #e3a84d; --warn-soft: #2e2313; --no: #e47f7f; --no-soft: #341a1a; --code-bg: #121a22;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  overflow-wrap: anywhere;
+}
+pre, table { overflow-wrap: normal; }
+.wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 60px; }
+.wrap, section, .part, .panel, .req-card, .summary, .chapter-head > div, .phase .what { grid-template-columns: minmax(0, 1fr); }
+.wrap > *, section > *, .part > *, .panel > *, .req-card > * { min-width: 0; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+h4 { font-size: 0.98rem; font-weight: 600; }
+p { margin: 0; max-width: 70ch; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code { font-family: var(--font-mono); font-size: 0.85em; background: var(--code-bg); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+pre { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; color: var(--ink); }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.caption { font-size: 0.8rem; color: var(--muted); }
+section { display: grid; gap: 22px; }
+.part { display: grid; gap: 12px; }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* Header and contents */
+header { display: grid; gap: 16px; }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 66ch; }
+.toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.toc > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.toc b { font-family: var(--font-display); }
+.toc nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.toc nav a { font-size: 0.82rem; text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--bg); padding: 2px 10px; border-radius: 999px; }
+.toc nav a:hover { border-color: var(--accent); color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--muted); }
+.v, .c { font-weight: 700; }
+.v { color: var(--req); }
+.c { color: var(--warn); }
+
+/* Part bands */
+.band { border-radius: 14px; padding: 22px 24px; display: grid; gap: 8px; }
+.band.a { background: var(--sap-soft); }
+.band.b { background: var(--accent-soft); }
+.band .eyebrow { color: var(--ink); }
+.band h2 { font-size: 2rem; }
+
+/* Chapter heads */
+.chapter-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; }
+.num { width: 56px; height: 52px; border-radius: 12px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; color: var(--surface); }
+.num.a { background: var(--sap); }
+.num.b { background: var(--accent); }
+.chapter-head > div { display: grid; gap: 6px; }
+
+.answer { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; font-size: 0.97rem; }
+.answer p { max-width: 76ch; }
+.summary { background: var(--accent-soft); border-radius: 12px; padding: 20px 22px; display: grid; gap: 10px; }
+.summary ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 9px 13px; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); white-space: nowrap; }
+td code { white-space: nowrap; }
+td.y::before { content: "✓ "; color: var(--req); font-weight: 700; }
+td.n::before { content: "✗ "; color: var(--no); font-weight: 700; }
+.where { font-size: 0.78rem; color: var(--muted); display: block; }
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.no { background: var(--no-soft); color: var(--no); }
+.pill.part { background: var(--req-soft); color: var(--req); }
+.pill.unclear { background: var(--warn-soft); color: var(--warn); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.panel-sub { font-size: 0.92rem; color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.two.codes { grid-template-columns: minmax(0, 1fr); }
+.chip { display: inline-flex; align-items: center; justify-self: start; font-size: 0.78rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; color: var(--sap); background: var(--sap-soft); }
+.libs { display: flex; flex-wrap: wrap; gap: 6px; }
+.libs span { font-size: 0.8rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; background: var(--bg); }
+
+/* Numbered steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-left: 38px; min-height: 26px; font-size: 0.94rem; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sap-soft); color: var(--sap); font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* Part A: job architecture chain */
+.jarch { overflow-x: auto; }
+.chain-row { display: flex; align-items: stretch; min-width: 640px; }
+.node { flex: 1 1 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.node b { font-family: var(--font-display); font-weight: 600; }
+.node span { font-size: 0.8rem; color: var(--muted); }
+.node.key { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.link { flex: 0 0 64px; display: grid; place-items: center; text-align: center; font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); line-height: 1.3; }
+.link::before { content: "→"; display: block; font-size: 1.1rem; color: var(--muted); font-family: var(--font-body); }
+
+/* Part A: profile copied to requisition */
+.form { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.form-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--sap-soft); padding: 8px 12px; font-size: 0.82rem; font-weight: 600; color: var(--sap); }
+.langs { display: flex; gap: 4px; }
+.langs span { font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.langs span.on { color: var(--ink); border-color: var(--sap); }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.form .frow:first-of-type { border-top: 0; }
+.frow .tag { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.frow.copied { background: var(--accent-soft); }
+.handoff { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; }
+.handoff .arrow { text-align: center; color: var(--muted); font-size: 1.4rem; }
+
+/* Part A: Enhance JD screen illustration */
+.screen { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.screen-bar { padding: 8px 14px; font-size: 0.82rem; font-weight: 600; border-bottom: 1px solid var(--line); background: var(--sap-soft); color: var(--sap); }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare > div { padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.compare > div + div { border-left: 1px solid var(--line); }
+.compare .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.lines { display: grid; gap: 6px; }
+.lines span { height: 8px; border-radius: 4px; background: var(--line); }
+.lines.gen span { background: var(--sap-soft); outline: 1px solid var(--line); }
+.screen-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.fakebtn { font-size: 0.8rem; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.fakebtn.primary { background: var(--sap); color: var(--surface); border-color: var(--sap); }
+
+.notfound { background: var(--warn-soft); border-radius: 10px; padding: 18px 20px; display: grid; gap: 10px; }
+.notfound h3 { color: var(--warn); }
+.check { display: grid; gap: 8px; }
+.check div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: baseline; border: 1px dashed var(--line); border-radius: 8px; padding: 9px 14px; font-size: 0.9rem; background: var(--surface); }
+
+/* "See the real screen" links */
+.seeit { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; font-size: 0.85rem; }
+.seeit .lbl { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.seeit a { text-decoration: none; border: 1px solid var(--line); background: var(--surface); padding: 3px 10px; border-radius: 6px; color: var(--ink); }
+.seeit a:hover { border-color: var(--accent); color: var(--accent); }
+.seeit a small { color: var(--muted); font-size: 0.74rem; margin-left: 4px; }
+
+/* Screen maps: own sketches of SAP screens, numbered key below, links to SAP's real screenshots */
+.smap { display: grid; gap: 10px; }
+.smap-head { font-size: 0.95rem; }
+.smap-head i { color: var(--muted); }
+.screenmap { overflow-x: auto; }
+.screenmap svg { display: block; width: 100%; height: auto; min-width: 560px; max-width: 760px; font-family: var(--font-body); }
+.smap-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.smap-key b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: 0.72rem; margin-right: 6px; }
+.smap + .smap, .seeit + .smap { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--line); }
+
+/* Part B: architecture tiers */
+.arch { display: grid; gap: 10px; }
+.tier { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; }
+.tier > .lbl { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 12px; }
+.tier .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.comp { flex: 1 1 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; display: grid; gap: 3px; min-width: 0; }
+.comp b { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; }
+.comp span { font-size: 0.8rem; color: var(--muted); }
+.comp.core { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.comp.sap { background: var(--sap-soft); border-color: transparent; }
+.mods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mods code { font-size: 0.74rem; }
+
+/* Part B: three layers */
+.layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.layer { padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.layer:first-child { border-radius: 10px 0 0 10px; background: var(--hr-soft); }
+.layer:nth-child(2) { background: var(--accent-soft); }
+.layer:last-child { border-radius: 0 10px 10px 0; background: var(--req-soft); }
+.layer b { font-family: var(--font-display); }
+.layer span { font-size: 0.84rem; }
+
+.rule { border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; font-size: 0.9rem; }
+.rule b { color: var(--warn); }
+.req-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: grid; gap: 14px; }
+.req-head { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: start; }
+.req-head .n { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--hr); color: var(--surface); font-family: var(--font-display); font-weight: 700; }
+
+.phases { display: grid; gap: 12px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; }
+.phase .when { display: grid; gap: 4px; align-content: start; }
+.phase .when b { font-family: var(--font-display); color: var(--accent); }
+.phase .when span { font-size: 0.8rem; color: var(--muted); }
+.phase .what { display: grid; gap: 8px; min-width: 0; }
+.accept { font-size: 0.88rem; background: var(--req-soft); border-radius: 8px; padding: 8px 12px; }
+.accept b { color: var(--req); }
+
+footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 18px; }
+.sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; font-size: 0.86rem; }
+.sources ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+@media (max-width: 760px) {
+  .two, .toc, .sources { grid-template-columns: minmax(0, 1fr); }
+  .compare { grid-template-columns: minmax(0, 1fr); }
+  .compare > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .handoff { grid-template-columns: minmax(0, 1fr); }
+  .handoff .arrow { transform: rotate(90deg); padding: 4px 0; }
+  .tier, .phase { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tier > .lbl { padding-top: 0; }
+  .layers { grid-template-columns: minmax(0, 1fr); }
+  .layer:first-child { border-radius: 10px 10px 0 0; }
+  .layer:last-child { border-radius: 0 0 10px 10px; }
+  .chapter-head { grid-template-columns: 46px minmax(0, 1fr); }
+  .num { width: 46px; height: 44px; font-size: 1.05rem; }
+  .band h2 { font-size: 1.6rem; }
+}
+
+/* Tabs and right-hand navigation */
+.wrap { max-width: 1220px; }
+[id] { scroll-margin-top: 84px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; border-bottom: 1px solid var(--line); margin-bottom: -28px; }
+.tabs button { flex: 0 0 auto; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+.tabs button:hover { border-color: var(--accent); }
+.tabs button .n { color: var(--accent); margin-right: 7px; font-family: var(--font-mono); font-size: 0.82rem; }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.tabs button[aria-selected="true"] .n { color: var(--surface); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 44px; align-items: start; }
+.content { display: grid; gap: 24px; min-width: 0; }
+.panel-tab { display: grid; gap: 60px; min-width: 0; }
+.panel-tab[hidden] { display: none !important; }
+.tab-intro { color: var(--muted); font-size: 1.02rem; margin-bottom: -24px; }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 74px); max-height: calc(100vh - 100px); overflow-y: auto; font-size: 0.86rem; border-left: 1px solid var(--line); padding-left: 16px; display: grid; gap: 8px; }
+.side nav, .otp-mobile nav { display: grid; gap: 2px; }
+.side a, .otp-mobile a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0; line-height: 1.35; }
+.side a.h2, .otp-mobile a.h2 { color: var(--ink); font-weight: 600; margin-top: 6px; }
+.side a.h3, .otp-mobile a.h3 { padding-left: 12px; font-size: 0.82rem; }
+.side a.active, .otp-mobile a.active { color: var(--accent); font-weight: 600; }
+.side a:hover, .otp-mobile a:hover { color: var(--accent); }
+.side a.top { margin-top: 10px; font-size: 0.8rem; }
+.otp-mobile { display: none; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .otp-mobile { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .otp-mobile summary { cursor: pointer; font-weight: 600; }
+  .otp-mobile nav { margin-top: 8px; }
+}
+
+/* Version 2: flow diagrams */
+.screenmap svg.seq { min-width: 680px; }
+.scroll-hint { display: none; }
+@media (max-width: 720px) { .scroll-hint { display: block; } }
+
+/* Version 4: five tabs */
+.hub-link { justify-self: start; font-size: 0.86rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.hub-link:hover { text-decoration: underline; }
+.tabs button .rec { margin-left: 8px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--req-soft); color: var(--req); vertical-align: 1px; }
+.tabs button[aria-selected="true"] .rec { background: var(--surface); color: var(--accent); }
+.group-head { display: grid; gap: 4px; padding-top: 20px; border-top: 2px solid var(--line); }
+.group-head .eyebrow { color: var(--accent); font-size: 0.8rem; }
+.group-head p { margin: 0; max-width: 76ch; }
+.tab-intro + .group-head { border-top: 0; padding-top: 28px; }
+.num.sub { font-size: 0.78rem; letter-spacing: -0.02em; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.role .panel h4 { margin-top: 4px; }
+.role .panel h4 + ul { margin-top: 6px; }
+.role .panel ul + h4 { margin-top: 14px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: center; }
+.hero-text { display: grid; gap: 14px; }
+.glance { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; display: grid; }
+.glance div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; line-height: 1.4; }
+.glance div:last-child { border-bottom: 0; }
+.glance dt { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+.glance dd { margin: 0; }
+.doc-notes summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.doc-notes summary:hover { color: var(--accent); }
+.doc-notes .caption { margin-top: 8px; max-width: 82ch; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
+.legend .sw { display: inline-block; width: 14px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; border: 1px solid var(--line); background: var(--surface); }
+.legend .sw.ai { background: var(--accent-soft); border-color: var(--accent); }
+.legend .sw.api { background: var(--hr-soft); }
+.legend .sw.dash { border-style: dashed; }
+
+/* Build guide */
+.rolebar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--line); margin-bottom: -28px; }
+.rolebar .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin-right: 2px; }
+.rolebar button { font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+.rolebar button:hover { border-color: var(--accent); }
+.rolebar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.rolebar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.own { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 9px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
+.own.btp { background: var(--sap-soft); color: var(--sap); }
+.own.sf { background: var(--hr-soft); color: var(--hr); }
+.own.ai { background: var(--accent-soft); color: var(--accent); }
+.own.cap { background: var(--req-soft); color: var(--req); }
+.num.btp { background: var(--sap); } .num.sf { background: var(--hr); } .num.ai { background: var(--accent); } .num.cap { background: var(--req); }
+.step-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 0.86rem; color: var(--muted); }
+.step { scroll-margin-top: 70px; }
+.answer p + p { margin-top: 6px; }
+.terms { margin: 0; display: grid; }
+.terms div { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.terms div:last-child { border-bottom: 0; }
+.terms dt { font-weight: 600; }
+.terms dd { margin: 0; }
+ol.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: t; }
+ol.tasks > li { counter-increment: t; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+ol.tasks > li > * { min-width: 0; }
+ol.tasks > li > h4::before { content: counter(t) ". "; color: var(--accent); font-family: var(--font-mono); }
+.where { font-size: 0.88rem; color: var(--muted); margin: 0; }
+.where b { color: var(--ink); }
+ol.do { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.check { border-left: 3px solid var(--req); padding: 4px 0 4px 12px; font-size: 0.92rem; margin: 0; }
+.check b { color: var(--req); }
+.codefile { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin: 0 0 -6px; }
+ul.done { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.done label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; cursor: pointer; }
+ul.done input { margin-top: 5px; accent-color: var(--accent); }
+ul.verify li::marker { color: var(--warn); }
+.small-note { font-size: 0.86rem; }
+.prep h3 { display: flex; gap: 8px; align-items: center; }
+.prep h4 { margin-top: 8px; }
+#plan td.num-cell { font-family: var(--font-mono); color: var(--muted); }
+#plan tr.phase-row th { background: var(--bg); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+#plan tr.dim td { opacity: 0.38; }
+.wt { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
+.side nav .ph { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin-top: 10px; }
+footer.guide-foot { font-size: 0.86rem; color: var(--muted); border-top: 1px solid var(--line); padding: 18px 0 30px; display: grid; gap: 6px; }
+@media (max-width: 760px) { .terms div { grid-template-columns: minmax(0, 1fr); gap: 2px; } ol.tasks > li { padding: 14px; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header id="top">
+  <a class="hub-link" href="../design/index.html#build">&#8592; JD Agent design</a>
+  <div class="hero">
+    <div class="hero-text">
+      <div class="eyebrow">JD Agent · Solution 2 · Build guide</div>
+      <h1>How to build it, step by step</h1>
+      <p class="lede">The 25 build steps for Solution 2, each one person's work. Every step for the BTP developer, the SuccessFactors consultant and the AI developer is a full walkthrough for someone new to it: what to learn first, where to click or what to type, how to check it worked, and the mistakes to avoid.</p>
+    </div>
+    <dl class="glance" aria-label="At a glance">
+      <div><dt>Steps</dt><dd>25, each one developer's work; steps that don't depend on each other run at the same time</dd></div>
+      <div><dt>Walkthroughs</dt><dd>BTP (4 steps), SuccessFactors (4) and AI (7) in full; shorter notes for CAP (10)</dd></div>
+      <div><dt>Time</dt><dd>Sprint 0 (1 week), Phases 1 to 3 (about 10 weeks), then go-live</dd></div>
+      <div><dt>Systems</dt><dd>A SuccessFactors test instance from day one; production only at go-live</dd></div>
+      <div><dt>Design</dt><dd><a href="../design/index.html#setup">Solution 2, C3.1 to C3.7</a> · <a href="../mockups/index.html">mock screens</a></dd></div>
+      <div><dt>Status</dt><dd>Plan and walkthroughs, 28 November 2026; no code yet</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="rolebar" role="group" aria-label="Show the steps of one person"><span class="lbl">Show</span><button type="button" data-role="all" aria-pressed="true">All steps</button><button type="button" data-role="btp" aria-pressed="false">BTP</button><button type="button" data-role="sf" aria-pressed="false">SuccessFactors</button><button type="button" data-role="ai" aria-pressed="false">AI</button><button type="button" data-role="cap" aria-pressed="false">CAP</button></div>
+
+<div class="layout">
+<main class="content">
+<details class="otp-mobile"><summary>Steps on this page</summary><nav id="mob-links" aria-label="Steps on this page"></nav></details>
+
+<section id="how">
+  <div class="chapter-head"><span class="num b sub">?</span><div><h2>How to use this guide</h2><p class="muted">For the four people who build Solution 2. Pick your role in the bar above to see only your steps.</p></div></div>
+  <div class="answer"><p><b>In short:</b> do your steps in order. <b>Needs first</b> lists the steps that must be finished before yours can start; everything else can run at the same time. Each walkthrough has the same parts: before you start, words to know, the walkthrough itself (where, what to do, how to check), common mistakes, done when, hand over, official docs and what to confirm.</p></div>
+  <div class="part">
+    <ul class="plain">
+      <li><b>SAP renames screens often.</b> If a label differs from the guide, look for it on the linked official page, and tell the team so the guide can be fixed.</li>
+      <li><b>To confirm</b> lists facts to check in SAP's current documentation or on the tenant (checks S1 to S9 in the design) before relying on them.</li>
+      <li><b>Never put keys or passwords in Git, chat or email.</b> They go in service bindings, the pipeline's credential store or a password manager.</li>
+      <li><b>Develop against the SuccessFactors test instance only.</b> Production is connected at go-live (steps 21 to 23).</li>
+      <li><b>Done when</b> boxes can be ticked as you go; they are saved in this browser only.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="plan">
+  <div class="chapter-head"><span class="num b sub">25</span><div><h2>The 25 steps</h2><p class="muted">Each step is one developer's work. Steps marked <span class="wt">walkthrough</span> are written for someone new to the area.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Who</th><th>Step</th><th>Needs first</th></tr></thead>
+    <tbody>
+<tr class="phase-row" data-phase="s0"><th colspan="4">Sprint 0 · 1 week</th></tr>
+<tr data-owner="btp"><td class="num-cell">1</td><td><span class="own btp">BTP</span></td><td><a href="#step-1">Platform set-up and the SuccessFactors connection</a> <span class="wt">walkthrough</span></td><td>nothing</td></tr>
+<tr data-owner="sf"><td class="num-cell">2</td><td><span class="own sf">SuccessFactors</span></td><td><a href="#step-2">Section mapping and test data</a> <span class="wt">walkthrough</span></td><td>nothing</td></tr>
+<tr data-owner="ai"><td class="num-cell">3</td><td><span class="own ai">AI</span></td><td><a href="#step-3">AI service skeleton and the AI contract</a> <span class="wt">walkthrough</span></td><td>nothing</td></tr>
+<tr data-owner="cap"><td class="num-cell">4</td><td><span class="own cap">CAP</span></td><td><a href="#step-4">CAP service and data model</a></td><td><a href="#step-2">2</a>, <a href="#step-3">3</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">5</td><td><span class="own cap">CAP</span></td><td><a href="#step-5">Test data and a SuccessFactors stub for automated tests</a></td><td><a href="#step-2">2</a></td></tr>
+<tr data-owner="ai"><td class="num-cell">6</td><td><span class="own ai">AI</span></td><td><a href="#step-6">First real AI Core call</a> <span class="wt">walkthrough</span></td><td><a href="#step-1">1</a>, <a href="#step-3">3</a></td></tr>
+<tr class="phase-row" data-phase="p1"><th colspan="4">Phase 1 · 4 to 5 weeks</th></tr>
+<tr data-owner="ai"><td class="num-cell">7</td><td><span class="own ai">AI</span></td><td><a href="#step-7">Drafting flow G1</a> <span class="wt">walkthrough</span></td><td><a href="#step-6">6</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">8</td><td><span class="own cap">CAP</span></td><td><a href="#step-8">Draft and refine actions; rule checks</a></td><td><a href="#step-4">4</a>, <a href="#step-5">5</a>, <a href="#step-7">7</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">9</td><td><span class="own cap">CAP</span></td><td><a href="#step-9">Workbench pages: My roles and Draft</a></td><td><a href="#step-8">8</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">10</td><td><span class="own cap">CAP</span></td><td><a href="#step-10">Approve and apply</a></td><td><a href="#step-9">9</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">11</td><td><span class="own cap">CAP</span></td><td><a href="#step-11">New requisitions (F2) and the recruiter queue</a></td><td><a href="#step-10">10</a></td></tr>
+<tr data-owner="ai"><td class="num-cell">12</td><td><span class="own ai">AI</span></td><td><a href="#step-12">First evaluation set</a> <span class="wt">walkthrough</span></td><td><a href="#step-7">7</a></td></tr>
+<tr data-owner="btp"><td class="num-cell">13</td><td><span class="own btp">BTP</span></td><td><a href="#step-13">First deployment to BTP</a> <span class="wt">walkthrough</span></td><td><a href="#step-1">1</a>, <a href="#step-11">11</a></td></tr>
+<tr class="phase-row" data-phase="p2"><th colspan="4">Phase 2 · 3 weeks</th></tr>
+<tr data-owner="sf"><td class="num-cell">14</td><td><span class="own sf">SuccessFactors</span></td><td><a href="#step-14">Writing to Job Profile Builder; internal and external posting texts</a> <span class="wt">walkthrough</span></td><td><a href="#step-2">2</a></td></tr>
+<tr data-owner="ai"><td class="num-cell">15</td><td><span class="own ai">AI</span></td><td><a href="#step-15">Re-merge flow G2 and translation</a> <span class="wt">walkthrough</span></td><td><a href="#step-7">7</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">16</td><td><span class="own cap">CAP</span></td><td><a href="#step-16">HR page, HR Head approvals and re-merge (F3)</a></td><td><a href="#step-14">14</a>, <a href="#step-15">15</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">17</td><td><span class="own cap">CAP</span></td><td><a href="#step-17">Nightly import (F0), second language, internal and external postings</a></td><td><a href="#step-16">16</a></td></tr>
+<tr data-owner="btp"><td class="num-cell">18</td><td><span class="own btp">BTP</span></td><td><a href="#step-18">Scheduled jobs, the market data key, monitoring</a> <span class="wt">walkthrough</span></td><td><a href="#step-13">13</a></td></tr>
+<tr class="phase-row" data-phase="p3"><th colspan="4">Phase 3 · 2 to 3 weeks</th></tr>
+<tr data-owner="ai"><td class="num-cell">19</td><td><span class="own ai">AI</span></td><td><a href="#step-19">Market research flow G3</a> <span class="wt">walkthrough</span></td><td><a href="#step-7">7</a>, <a href="#step-18">18</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">20</td><td><span class="own cap">CAP</span></td><td><a href="#step-20">Market research page, HR Head approval, evidence on the Draft page</a></td><td><a href="#step-18">18</a>, <a href="#step-19">19</a></td></tr>
+<tr class="phase-row" data-phase="live"><th colspan="4">Go-live · after Phase 3</th></tr>
+<tr data-owner="sf"><td class="num-cell">21</td><td><span class="own sf">SuccessFactors</span></td><td><a href="#step-21">Real-tenant checks and production set-up</a> <span class="wt">walkthrough</span></td><td><a href="#step-2">2</a></td></tr>
+<tr data-owner="btp"><td class="num-cell">22</td><td><span class="own btp">BTP</span></td><td><a href="#step-22">Test and production subaccounts; connect production SuccessFactors</a> <span class="wt">walkthrough</span></td><td><a href="#step-13">13</a>, <a href="#step-21">21</a></td></tr>
+<tr data-owner="cap"><td class="num-cell">23</td><td><span class="own cap">CAP</span></td><td><a href="#step-23">Cut-over to production; fix what the checks find</a></td><td><a href="#step-22">22</a></td></tr>
+<tr data-owner="ai"><td class="num-cell">24</td><td><span class="own ai">AI</span></td><td><a href="#step-24">Rerun the evaluation on real JDs</a> <span class="wt">walkthrough</span></td><td><a href="#step-23">23</a></td></tr>
+<tr data-owner="sf"><td class="num-cell">25</td><td><span class="own sf">SuccessFactors</span></td><td><a href="#step-25">Acceptance tests with the client&#x27;s users; go-live</a> <span class="wt">walkthrough</span></td><td><a href="#step-23">23</a>, <a href="#step-24">24</a></td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">The CAP developer is on the critical path in every phase; the other three work alongside. The design's <a href="../design/index.html#team">C3.5</a> describes the four roles.</p>
+</section>
+
+<section id="prep">
+  <div class="chapter-head"><span class="num b sub">0</span><div><h2>Before you start</h2><p class="muted">The access, tools, learning and words each person needs before their first step.</p></div></div>
+<div class="part prep" data-prep="cap"><h3><span class="own cap">CAP</span> CAP developer</h3><h4>Access you need</h4><ul class="plain"><li><b>Space Developer</b> in the dev Cloud Foundry space (from the BTP developer, step 1).</li><li>A user in the SuccessFactors test instance for each persona you test as (from the SuccessFactors consultant, step 2).</li><li>Write access to the project's Git repository.</li></ul><h4>Tools to install</h4><div class="table-wrap"><table><thead><tr><th>Tool</th><th>For</th><th>How to get it</th></tr></thead><tbody><tr><td>Node.js (LTS) and <code>@sap/cds-dk</code></td><td>Build and run the CAP service.</td><td><a href="https://cap.cloud.sap/docs/get-started/" target="_blank" rel="noopener">CAP: Getting started</a></td></tr><tr><td>SAP Business Application Studio or VS Code</td><td>CAP and SAPUI5 tooling.</td><td><a href="https://cap.cloud.sap/docs/tools/cds-editors" target="_blank" rel="noopener">CAP: editors and IDEs</a></td></tr><tr><td>cf CLI with the MultiApps plugin, and <code>mbt</code></td><td>Deploy to the dev space and use <code>cds bind</code> for hybrid testing.</td><td>From the BTP developer's list in this section.</td></tr></tbody></table></div><h4>Learn first</h4><ul class="plain"><li><a href="https://cap.cloud.sap/docs/" target="_blank" rel="noopener">CAP documentation (Capire)</a>: CDS models, services, authorization, hybrid testing.</li><li><a href="https://ui5.sap.com/" target="_blank" rel="noopener">SAPUI5 SDK</a>: Controls, the OData V4 model, routing.</li><li><a href="https://experience.sap.com/fiori-design-web/" target="_blank" rel="noopener">SAP Fiori design guidelines</a>: The Horizon look the workbench follows.</li></ul></div>
+</section>
+
+<div class="group-head phase-head" data-phase="s0" id="phase-s0"><span class="eyebrow">Sprint 0 · 1 week</span><p class="muted">Foundations: the platform and the SuccessFactors connection, test data, both services and the first real AI call.</p></div>
+
+<section id="step-1" class="step" data-owner="btp" data-phase="s0" data-title="Platform set-up and the SuccessFactors connection"><div class="chapter-head"><span class="num btp">1</span><div><h2>Platform set-up and the SuccessFactors connection</h2><div class="step-meta"><span class="own btp">BTP developer</span><span>Sprint 0</span><span>Needs first: nothing</span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-2" class="step" data-owner="sf" data-phase="s0" data-title="Section mapping and test data"><div class="chapter-head"><span class="num sf">2</span><div><h2>Section mapping and test data</h2><div class="step-meta"><span class="own sf">SuccessFactors consultant</span><span>Sprint 0</span><span>Needs first: nothing</span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-3" class="step" data-owner="ai" data-phase="s0" data-title="AI service skeleton and the AI contract"><div class="chapter-head"><span class="num ai">3</span><div><h2>AI service skeleton and the AI contract</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Sprint 0</span><span>Needs first: nothing</span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-4" class="step" data-owner="cap" data-phase="s0" data-title="CAP service and data model"><div class="chapter-head"><span class="num cap">4</span><div><h2>CAP service and data model</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Sprint 0</span><span>Needs first: <a href="#step-2">2</a>, <a href="#step-3">3</a></span><span>Effort: about 3 to 4 days</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> jd-srv exists with the data model and the OData service, every entity and action has its scope, and it can call jd-ai's stubs with a token.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The section mapping and test-data list (step 2).</li><li>The jd-ai API contract in OpenAPI (step 3).</li><li>The scopes in <code>xs-security.json</code> (step 1).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>The CDS model of the nine tables (<a href="../design/index.html#database">C3.4</a>, D5), keyed by SuccessFactors IDs: JSON in <code>LargeString</code> columns, embeddings as <code>Vector</code>, statuses as enums.</li><li>The OData V4 service <code>JDService</code> at <code>/odata/v4/jd</code>, with <code>@requires</code> on every entity and action (<a href="../design/index.html#apis">C3.3</a>).</li><li>A client for jd-ai, generated from or checked against the OpenAPI contract: a client-credentials token from XSUAA that carries <code>AI.Invoke</code>, the time limits and error mapping from the contract.</li><li>Local development: <code>cds watch</code> with SQLite, one mocked user per persona with that persona's scopes, and jd-ai running locally in stub mode.</li><li>Tests with <code>cds.test</code>: the scope on each entity and action, and a call to jd-ai's stub.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d4-1"><input type="checkbox" id="d4-1"><span>Each persona's mocked user sees and does only what its scope allows.</span></label></li><li><label for="d4-2"><input type="checkbox" id="d4-2"><span>A test calls <code>/ai/draft</code> on jd-ai's stub with a token and gets schema-valid JSON back.</span></label></li><li><label for="d4-3"><input type="checkbox" id="d4-3"><span>The model deploys to an HDI container in the dev space (with the BTP developer).</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>The data model and the OData API to everyone; the API for the pages in step 9.</p></div></section>
+
+<section id="step-5" class="step" data-owner="cap" data-phase="s0" data-title="Test data and a SuccessFactors stub for automated tests"><div class="chapter-head"><span class="num cap">5</span><div><h2>Test data and a SuccessFactors stub for automated tests</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Sprint 0</span><span>Needs first: <a href="#step-2">2</a></span><span>Effort: about 2 days</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> Automated tests run without the SuccessFactors test instance, on data recorded from it.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The test data in the SuccessFactors test instance (step 2).</li><li>The destinations to the test instance (step 1).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>Record the responses for the step-2 test data from the test instance: <code>RoleEntity</code>, <code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>TodoEntryV2</code>. Keep the people synthetic.</li><li>A small stub that serves them under the same OData paths, so jd-srv's code does not change between stub and real system.</li><li>CAP profiles: the stub for automated tests and CI; the real test instance through <code>cds bind</code> (hybrid testing) for manual tests.</li><li>A short note of anything the stub cannot imitate, such as permissions per user (check S5).</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d5-1"><input type="checkbox" id="d5-1"><span>The test suite runs in CI against the stub.</span></label></li><li><label for="d5-2"><input type="checkbox" id="d5-2"><span>The same sample requisitions give the same results against the stub and against the test instance.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>The stub and recorded data, for every later CAP step and for the AI developer's tests.</p></div></section>
+
+<section id="step-6" class="step" data-owner="ai" data-phase="s0" data-title="First real AI Core call"><div class="chapter-head"><span class="num ai">6</span><div><h2>First real AI Core call</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Sprint 0</span><span>Needs first: <a href="#step-1">1</a>, <a href="#step-3">3</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<div class="group-head phase-head" data-phase="p1" id="phase-p1"><span class="eyebrow">Phase 1 · 4 to 5 weeks</span><p class="muted">Managers draft and apply: the drafting flow, the manager's pages, apply, new requisitions, the first evaluation and the first deployment.</p></div>
+
+<section id="step-7" class="step" data-owner="ai" data-phase="p1" data-title="Drafting flow G1"><div class="chapter-head"><span class="num ai">7</span><div><h2>Drafting flow G1</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 1</span><span>Needs first: <a href="#step-6">6</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-8" class="step" data-owner="cap" data-phase="p1" data-title="Draft and refine actions; rule checks"><div class="chapter-head"><span class="num cap">8</span><div><h2>Draft and refine actions; rule checks</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-4">4</a>, <a href="#step-5">5</a>, <a href="#step-7">7</a></span><span>Effort: about 1 week</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> A manager's draft and refinements are created through jd-ai's drafting flow G1, checked again in CAP, stored as versions and logged.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>jd-srv and its data model (step 4).</li><li>The stub (step 5).</li><li>The drafting flow G1 and the shared file of rule test cases (step 7).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>The actions <code>draft(roleId, mode, instruction)</code> and <code>Drafts.refine(instruction)</code>: gather the active master, the manager's current version, the locked sections, the rule settings and the <code>ACTIVE</code> market results, then call <code>/ai/draft</code>.</li><li>The rule checks in CAP, run again on what comes back: locked sections, required skills, the word list for promises (FR-15), inclusive language, pay range, length. They pass the same shared test cases as jd-ai's check step.</li><li>Store <code>JD_VARIANT</code> as a draft, with <code>REQUESTED_BY</code> from the token; keep each refinement as a version.</li><li>Write <code>AUDIT_LOG</code> with the prompt, model, tokens and jd-ai's step log.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d8-1"><input type="checkbox" id="d8-1"><span>A draft for a step-2 role returns in under 20 seconds (FR-1).</span></label></li><li><label for="d8-2"><input type="checkbox" id="d8-2"><span>No draft ever changes a locked section.</span></label></li><li><label for="d8-3"><input type="checkbox" id="d8-3"><span>The shared rule test cases pass in both services.</span></label></li><li><label for="d8-4"><input type="checkbox" id="d8-4"><span>Each draft has an audit line with tokens and the step log.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>The draft API for the Draft page (step 9).</p></div></section>
+
+<section id="step-9" class="step" data-owner="cap" data-phase="p1" data-title="Workbench pages: My roles and Draft"><div class="chapter-head"><span class="num cap">9</span><div><h2>Workbench pages: My roles and Draft</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-8">8</a></span><span>Effort: about 1 to 1.5 weeks</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> The hiring manager's two pages work against jd-srv, as in the mock screens.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The draft API (step 8).</li><li>The mock screens (<a href="../mockups/index.html">mockups</a>) as the reference.</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>A freestyle SAPUI5 app on the OData V4 model, in SAP Fiori's Horizon look.</li><li>My roles: the manager's roles and open requisitions, read from SuccessFactors as the manager (<code>SFSF_USER</code>), so only what SuccessFactors allows appears.</li><li>Draft: the instruction box and quick asks, versions, the comparison with locked sections greyed, the checks with what the AI fixed in its own draft, and the evidence card.</li><li>Texts in i18n files, ready for a second language; a deep link to one role's draft (check S8).</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d9-1"><input type="checkbox" id="d9-1"><span>The manager's walkthrough steps of the mock work against jd-srv with the test instance.</span></label></li><li><label for="d9-2"><input type="checkbox" id="d9-2"><span>Only the manager's own requisitions appear.</span></label></li><li><label for="d9-3"><input type="checkbox" id="d9-3"><span>The pages work at phone width and with a keyboard.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>The pages, for the apply step (10) and for the first deployment (13).</p></div></section>
+
+<section id="step-10" class="step" data-owner="cap" data-phase="p1" data-title="Approve and apply"><div class="chapter-head"><span class="num cap">10</span><div><h2>Approve and apply</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-9">9</a></span><span>Effort: about 1 week</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> A manager approves a version and it is written to the chosen requisitions, or sent to HR when the change is big.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The Draft page (step 9).</li><li><code>/ai/check</code> for the deviation (step 7).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>Drafts.apply(requisitions)</code>: the deviation score through <code>/ai/check</code>, then <code>APPROVED</code> or <code>PENDING_HR</code> (FR-5).</li><li>Render the JD per language and audience (D4); write it to each requisition as the manager (<code>SFSF_USER</code>) only when it differs; read it back and store the hashes in <code>REQ_JD_LINK</code>.</li><li>Posted requisitions go to the recruiter queue instead of being written.</li><li>Notifications when something waits: an email and a SuccessFactors to-do item (<code>TodoEntryV2</code>, category 41).</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d10-1"><input type="checkbox" id="d10-1"><span>A small change is written to two unposted requisitions as the manager and read back.</span></label></li><li><label for="d10-2"><input type="checkbox" id="d10-2"><span>A big change waits for HR.</span></label></li><li><label for="d10-3"><input type="checkbox" id="d10-3"><span>A posted requisition goes to the queue.</span></label></li><li><label for="d10-4"><input type="checkbox" id="d10-4"><span>A manager cannot apply to a requisition they may not edit in SuccessFactors.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>Applied versions, for new requisitions (step 11).</p></div></section>
+
+<section id="step-11" class="step" data-owner="cap" data-phase="p1" data-title="New requisitions (F2) and the recruiter queue"><div class="chapter-head"><span class="num cap">11</span><div><h2>New requisitions (F2) and the recruiter queue</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-10">10</a></span><span>Effort: about 1 week</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> New requisitions get the right version without AI, hand edits are never overwritten, and the recruiter decides what the assistant must not.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>Apply (step 10).</li><li>The event set-up from the SuccessFactors consultant (checks S3 and S7).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>POST /events/requisition</code> for the requisition event, and <code>POST /jobs/poll</code> for the 10-minute check.</li><li>The resolution rule (which version applies) and the write decision table (<a href="../design/index.html#d4">D4</a>, F2).</li><li>Hand edits found by their hashes are left alone (FR-12) and listed for the recruiter; promises typed into SuccessFactors are flagged.</li><li>The recruiter queue page and its <code>decide(choice)</code> action.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d11-1"><input type="checkbox" id="d11-1"><span>A requisition created in the test instance gets the manager's version within 10 minutes, with no AI call.</span></label></li><li><label for="d11-2"><input type="checkbox" id="d11-2"><span>A hand-edited requisition is not overwritten and appears in the queue.</span></label></li><li><label for="d11-3"><input type="checkbox" id="d11-3"><span>The recruiter's choices are written and logged.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>A complete Phase 1 app for the first deployment (step 13).</p></div></section>
+
+<section id="step-12" class="step" data-owner="ai" data-phase="p1" data-title="First evaluation set"><div class="chapter-head"><span class="num ai">12</span><div><h2>First evaluation set</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 1</span><span>Needs first: <a href="#step-7">7</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-13" class="step" data-owner="btp" data-phase="p1" data-title="First deployment to BTP"><div class="chapter-head"><span class="num btp">13</span><div><h2>First deployment to BTP</h2><div class="step-meta"><span class="own btp">BTP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-1">1</a>, <a href="#step-11">11</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<div class="group-head phase-head" data-phase="p2" id="phase-p2"><span class="eyebrow">Phase 2 · 3 weeks</span><p class="muted">HR and languages: writing masters to Job Profile Builder, re-merge, the HR and HR Head pages, the nightly import, a second language, scheduled jobs and monitoring.</p></div>
+
+<section id="step-14" class="step" data-owner="sf" data-phase="p2" data-title="Writing to Job Profile Builder; internal and external posting texts"><div class="chapter-head"><span class="num sf">14</span><div><h2>Writing to Job Profile Builder; internal and external posting texts</h2><div class="step-meta"><span class="own sf">SuccessFactors consultant</span><span>Phase 2</span><span>Needs first: <a href="#step-2">2</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-15" class="step" data-owner="ai" data-phase="p2" data-title="Re-merge flow G2 and translation"><div class="chapter-head"><span class="num ai">15</span><div><h2>Re-merge flow G2 and translation</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 2</span><span>Needs first: <a href="#step-7">7</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-16" class="step" data-owner="cap" data-phase="p2" data-title="HR page, HR Head approvals and re-merge (F3)"><div class="chapter-head"><span class="num cap">16</span><div><h2>HR page, HR Head approvals and re-merge (F3)</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 2</span><span>Needs first: <a href="#step-14">14</a>, <a href="#step-15">15</a></span><span>Effort: about 1.5 weeks</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> HR approves big changes and drafts master changes; the HR Head approves them; an approved master reaches Job Profile Builder and every manager's version.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The rules for writing to Job Profile Builder (step 14).</li><li>The re-merge flow G2 (step 15).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>Approvals: approve, or reject with a reason.</li><li>The master editor: <code>draftMaster(instruction)</code> through <code>/ai/draft</code> in master mode, then <code>submitMaster()</code> to the HR Head.</li><li>HR Head approvals: <code>approveMaster()</code> and <code>rejectMaster(reason)</code>; nobody approves their own request (FR-16).</li><li>On approval: write the master to Job Profile Builder as the HR Head, following step 14's rules, and read it back. Then a background job calls <code>/ai/merge</code> in batches and stores each result (moved, or <code>NEEDS_REBASE</code> with the AI's proposal).</li><li>Re-render open, unposted requisitions; posted ones wait for the recruiter. Notify the managers with clashes.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d16-1"><input type="checkbox" id="d16-1"><span>The mock's HR and HR Head walkthrough steps work against jd-srv.</span></label></li><li><label for="d16-2"><input type="checkbox" id="d16-2"><span>An approved master appears in Job Profile Builder and reads back the same.</span></label></li><li><label for="d16-3"><input type="checkbox" id="d16-3"><span>Managers' versions move onto it; a clash reaches the manager with the AI's proposal.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>Master versions and re-merge, for the nightly import (step 17).</p></div></section>
+
+<section id="step-17" class="step" data-owner="cap" data-phase="p2" data-title="Nightly import (F0), second language, internal and external postings"><div class="chapter-head"><span class="num cap">17</span><div><h2>Nightly import (F0), second language, internal and external postings</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 2</span><span>Needs first: <a href="#step-16">16</a></span><span>Effort: about 1 week</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> Edits made directly in SuccessFactors become master versions by morning, every version exists in a second language, and each JD gives an internal and an external posting.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The HR page and re-merge (step 16).</li><li>Translation through <code>/ai/translate</code> (step 15).</li><li>The posting fields (step 14).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>POST /jobs/nightly</code>: read job profiles changed in SuccessFactors (by hash), store them as new master versions marked as edited in SuccessFactors, and start the re-merge (F0, FR-13).</li><li>A second language: translate each master and version through <code>/ai/translate</code>; flag a missing translation, never skip it (FR-8).</li><li>Internal and external postings (FR-11): the same locked core, with internal-only and external-only sections; checks on both.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d17-1"><input type="checkbox" id="d17-1"><span>An edit made in Job Profile Builder appears as a new master version the next morning.</span></label></li><li><label for="d17-2"><input type="checkbox" id="d17-2"><span>Each approved version has its second language.</span></label></li><li><label for="d17-3"><input type="checkbox" id="d17-3"><span>Internal and external texts differ only where the rules allow.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>Phase 2 complete; the jobs are scheduled in step 18.</p></div></section>
+
+<section id="step-18" class="step" data-owner="btp" data-phase="p2" data-title="Scheduled jobs, the market data key, monitoring"><div class="chapter-head"><span class="num btp">18</span><div><h2>Scheduled jobs, the market data key, monitoring</h2><div class="step-meta"><span class="own btp">BTP developer</span><span>Phase 2</span><span>Needs first: <a href="#step-13">13</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<div class="group-head phase-head" data-phase="p3" id="phase-p3"><span class="eyebrow">Phase 3 · 2 to 3 weeks</span><p class="muted">Evidence: market research with its search step, the HR Head's approval, and evidence on the Draft page.</p></div>
+
+<section id="step-19" class="step" data-owner="ai" data-phase="p3" data-title="Market research flow G3"><div class="chapter-head"><span class="num ai">19</span><div><h2>Market research flow G3</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 3</span><span>Needs first: <a href="#step-7">7</a>, <a href="#step-18">18</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-20" class="step" data-owner="cap" data-phase="p3" data-title="Market research page, HR Head approval, evidence on the Draft page"><div class="chapter-head"><span class="num cap">20</span><div><h2>Market research page, HR Head approval, evidence on the Draft page</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 3</span><span>Needs first: <a href="#step-18">18</a>, <a href="#step-19">19</a></span><span>Effort: about 1 week</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> HR runs market research, the HR Head approves new results, and drafts use only approved results.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The market research flow G3 (step 19).</li><li>Scheduled jobs and the market data key (step 18).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>MarketResearch</code> and <code>runResearch(roleId, location)</code>: call <code>/ai/research</code> with the IDs already in <code>POSTING_SEEN</code> and how many matched, the allowed nearby cities and the skills library names.</li><li>Store the facts in <code>POSTING_SEEN</code>; compute the shares and pay percentiles for <code>MARKET_BENCHMARK</code> with status <code>PENDING</code>, who ran it, and G3's searches and reasons.</li><li><code>approveResearch()</code> and <code>rejectResearch(reason)</code> for the HR Head; drafts read only <code>ACTIVE</code> results.</li><li><code>POST /jobs/market</code>: the quarterly run per role and city, as one batch for the HR Head.</li><li>The Market research page as in the mock, including how the search went.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d20-1"><input type="checkbox" id="d20-1"><span>A rerun reads only new postings.</span></label></li><li><label for="d20-2"><input type="checkbox" id="d20-2"><span>New results wait for the HR Head, and drafts use them only after approval.</span></label></li><li><label for="d20-3"><input type="checkbox" id="d20-3"><span>A widened search shows each search and its reason.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>Phase 3 complete, ready for go-live.</p></div></section>
+
+<div class="group-head phase-head" data-phase="live" id="phase-live"><span class="eyebrow">Go-live · after Phase 3</span><p class="muted">Real-tenant checks, test and production, cut-over, the evaluation on real JDs and acceptance tests.</p></div>
+
+<section id="step-21" class="step" data-owner="sf" data-phase="live" data-title="Real-tenant checks and production set-up"><div class="chapter-head"><span class="num sf">21</span><div><h2>Real-tenant checks and production set-up</h2><div class="step-meta"><span class="own sf">SuccessFactors consultant</span><span>Go-live</span><span>Needs first: <a href="#step-2">2</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-22" class="step" data-owner="btp" data-phase="live" data-title="Test and production subaccounts; connect production SuccessFactors"><div class="chapter-head"><span class="num btp">22</span><div><h2>Test and production subaccounts; connect production SuccessFactors</h2><div class="step-meta"><span class="own btp">BTP developer</span><span>Go-live</span><span>Needs first: <a href="#step-13">13</a>, <a href="#step-21">21</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-23" class="step" data-owner="cap" data-phase="live" data-title="Cut-over to production; fix what the checks find"><div class="chapter-head"><span class="num cap">23</span><div><h2>Cut-over to production; fix what the checks find</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Go-live</span><span>Needs first: <a href="#step-22">22</a></span><span>Effort: about 3 to 5 days</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> The app runs against production SuccessFactors with real users, after the fixes the real-tenant checks called for.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>Production subaccount and connection (step 22).</li><li>The results of the real-tenant checks (step 21).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>Fix what the checks found: field names, HTML tags that do not survive, event timing.</li><li>Production settings: locked sections, approval thresholds, market sources, languages.</li><li>A first import of the masters from production Job Profile Builder (the nightly job, run once by hand).</li><li>A switch that turns off all writes to SuccessFactors, for a quick rollback.</li><li>Smoke tests per persona with pilot users, read-only first.</li></ul></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d23-1"><input type="checkbox" id="d23-1"><span>The first import ran in production.</span></label></li><li><label for="d23-2"><input type="checkbox" id="d23-2"><span>A pilot manager drafted and applied a version to a pilot requisition.</span></label></li><li><label for="d23-3"><input type="checkbox" id="d23-3"><span>A day of normal use with no errors in the logs.</span></label></li></ul></div>
+<div class="part"><h3>Hand over</h3><p>A running production app for the evaluation on real JDs (step 24) and acceptance tests (step 25).</p></div></section>
+
+<section id="step-24" class="step" data-owner="ai" data-phase="live" data-title="Rerun the evaluation on real JDs"><div class="chapter-head"><span class="num ai">24</span><div><h2>Rerun the evaluation on real JDs</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Go-live</span><span>Needs first: <a href="#step-23">23</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<section id="step-25" class="step" data-owner="sf" data-phase="live" data-title="Acceptance tests with the client&#x27;s users; go-live"><div class="chapter-head"><span class="num sf">25</span><div><h2>Acceptance tests with the client&#x27;s users; go-live</h2><div class="step-meta"><span class="own sf">SuccessFactors consultant</span><span>Go-live</span><span>Needs first: <a href="#step-23">23</a>, <a href="#step-24">24</a></span></div></div></div>
+<p class="muted">This walkthrough is being written.</p></section>
+
+<footer class="guide-foot">
+  <span>Part of <a href="../design/index.html">JD Agent: Role-Based JD Assistant</a> (design) · <a href="../mockups/index.html">mock screens</a> · <a href="../../../index.html">all AI projects</a>.</span>
+  <span>Each walkthrough links the official pages it is based on. SAP's products change: check those pages when something looks different.</span>
+</footer>
+</main>
+<aside class="side" aria-label="Steps"><span class="eyebrow">Steps</span><nav id="side-links"></nav><a class="top" href="#top">&#8593; Back to top</a></aside>
+</div>
+
+</div>
+<script>
+(function () {
+  var KEY = 'jd-build-guide';
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
+  var state = load();
+  state.done = state.done || {};
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.rolebar button'));
+  var steps = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+  var preps = Array.prototype.slice.call(document.querySelectorAll('[data-prep]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#plan tr[data-owner]'));
+  var heads = Array.prototype.slice.call(document.querySelectorAll('.phase-head'));
+  var side = document.getElementById('side-links');
+  var mob = document.getElementById('mob-links');
+  var observer = null;
+  var NAMES = { s0: 'Sprint 0', p1: 'Phase 1', p2: 'Phase 2', p3: 'Phase 3', live: 'Go-live' };
+
+  function link(id, text, cls) { return '<a href="#' + id + '" class="' + cls + '" data-id="' + id + '">' + text + '</a>'; }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function buildNav() {
+    var html = link('how', 'How to use this guide', 'h2') + link('plan', 'The 25 steps', 'h2') + link('prep', 'Before you start', 'h2');
+    var phase = null;
+    var watched = [document.getElementById('how'), document.getElementById('plan'), document.getElementById('prep')];
+    steps.forEach(function (s) {
+      if (s.hidden) return;
+      if (s.dataset.phase !== phase) { phase = s.dataset.phase; html += '<span class="ph">' + NAMES[phase] + '</span>'; }
+      html += link(s.id, s.id.replace('step-', '') + ' · ' + esc(s.dataset.title), 'h3');
+      watched.push(s);
+    });
+    side.innerHTML = html;
+    mob.innerHTML = html;
+    if (observer) observer.disconnect();
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          document.querySelectorAll('.side nav a, .otp-mobile a').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-id') === e.target.id); });
+        });
+      }, { rootMargin: '-15% 0px -75% 0px' });
+      watched.forEach(function (el) { if (el) observer.observe(el); });
+    }
+  }
+  function setRole(role) {
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.role === role ? 'true' : 'false'); });
+    steps.forEach(function (s) { s.hidden = role !== 'all' && s.dataset.owner !== role; });
+    preps.forEach(function (p) { p.hidden = role !== 'all' && p.dataset.prep !== role; });
+    rows.forEach(function (r) { r.classList.toggle('dim', role !== 'all' && r.dataset.owner !== role); });
+    heads.forEach(function (h) { h.hidden = !steps.some(function (s) { return !s.hidden && s.dataset.phase === h.dataset.phase; }); });
+    state.role = role;
+    save();
+    buildNav();
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { setRole(b.dataset.role); }); });
+
+  document.querySelectorAll('ul.done input').forEach(function (cb) {
+    cb.checked = !!state.done[cb.id];
+    cb.addEventListener('change', function () { state.done[cb.id] = cb.checked; save(); });
+  });
+
+  var asked = (location.search.match(/[?&]role=(btp|sf|ai|cap|all)/) || [])[1];
+  var role = asked || state.role || 'all';
+  var target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target && target.classList.contains('step') && role !== 'all' && target.dataset.owner !== role) role = 'all';
+  setRole(role);
+  if (target) target.scrollIntoView();
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#step-"]');
+    if (!a) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el && el.hidden) setRole('all');
+  });
+})();
+</script>
+</body>
+</html>
