@@ -37,9 +37,12 @@ Each project folder holds:
 
 Generated files (don't edit by hand): `index.html`, `catalogue/index.html`, `projects/*/index.html` and the table between the markers above.
 
-## Publishing the central page (one-time setup)
+## Publishing the central page
 
-GitHub → this repo → **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**. After a minute the central page is live at the URL above, and every project page at `…/PROJ_ALL/projects/<slug>/`.
+GitHub Pages serves the site from the `gh-pages` branch. The `publish site` workflow
+(`.github/workflows/pages-sync.yml`) copies `main` onto `gh-pages` after every push to `main`, so
+just push to `main`: a minute later the central page is live at the URL above, and every project
+page at `…/PROJ_ALL/projects/<slug>/`. Never commit to `gh-pages` by hand.
 
 ## Requirements
 

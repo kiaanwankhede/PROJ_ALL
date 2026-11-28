@@ -12,6 +12,9 @@ This repo is the user's home for **all** their AI projects. It has a central pag
   `project.json` (metadata), `README.md` (the write-up), `index.html` (generated page), plus code.
 - `scripts/proj.py` and `templates/`: the generator (Python standard library only).
 - `hub.json`: site title, repo, branch and Pages URL.
+- Publishing: GitHub Pages serves the `gh-pages` branch, which the `publish site` workflow
+  (`.github/workflows/pages-sync.yml`) copies from `main` after every push. Push only to `main`;
+  never commit to `gh-pages` by hand.
 
 ## Whenever the user works on a project or asks to deep dive one
 

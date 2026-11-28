@@ -1,0 +1,31 @@
+name: publish site
+
+# GitHub Pages serves this repo from the gh-pages branch. This copies main onto gh-pages after
+# every push to main, so the live site always matches main. Never commit to gh-pages by hand.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Only publish a hub that passes the check
+        run: python3 scripts/proj.py check
+      - name: Copy main onto gh-pages
+        run: git push --force origin HEAD:refs/heads/gh-pages
