@@ -329,7 +329,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again. The client's requirements and the details every solution builds in come first, then three ways to build it.</p>
       <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
       <details class="doc-notes"><summary>Versions and how to read the screen maps</summary>
-      <p class="caption"><b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
+      <p class="caption"><b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">T</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
       <p class="caption">Screen maps are my own sketches of each SAP screen's layout, not SAP's screenshots. The numbered key explains each part, and the “See the real screen” links open SAP's real screenshots in a new tab. Links marked with a year show an older version of the screen.</p>
       </details>
     </div>
@@ -338,7 +338,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <div><dt>Recommended</dt><dd><a href="#solution2">Solution 2</a>: SAP BTP, no Joule</dd></div>
       <div><dt>Platform</dt><dd>SuccessFactors, SAP AI Core, HANA Cloud</dd></div>
       <div><dt>Delivery</dt><dd>Mock-first, about 10 to 12 weeks</dd></div>
-      <div><dt>Status</dt><dd>Design, version 4</dd></div>
+      <div><dt>Team</dt><dd>5 build roles, plus the client's HR, IT and legal (<a href="#team">T</a>)</dd></div>
+      <div><dt>Status</dt><dd>Design, version 4.1</dd></div>
     </dl>
   </div>
 </header>
@@ -3579,6 +3580,71 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="check">
     <div><span class="pill unclear">Not confirmed</span><span>Whether a quick link or a to-do item can open one requisition's draft directly (a deep link with the requisition ID). Checked on a real tenant (check S8).</span></div>
     <div><span class="pill unclear">Not confirmed</span><span>Where category 41 to-do items appear: SAP's category table says not on the home page, while the To-Do panel shows every item (check S8).</span></div>
+  </div>
+</section>
+
+<section id="team">
+  <div class="chapter-head"><span class="num b">T</span><div><h2>Who is needed</h2><p class="muted">The people who build Solution 2 and the people on the client's side, worked out from its parts, the checks on a real tenant and the delivery plan. A proposal to agree with the client.</p></div></div>
+
+  <div class="answer"><p><b>In short:</b> five build roles: an SAP BTP developer, an AI developer, a Python developer, a UI5 front-end developer and a SuccessFactors Recruiting consultant, plus a part-time tester. On the client's side: an HR product owner, HR and talent acquisition, the SuccessFactors and BTP administrators, legal and data protection, and a pilot group of hiring managers, HR and recruiters. In a small team one person can hold two build roles (see the last part).</p></div>
+
+  <div class="part">
+    <h3>Build team</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Role</th><th>What they build or own in Solution 2</th><th>Involvement</th></tr></thead>
+        <tbody>
+          <tr><td><b>SAP BTP developer / administrator</b></td><td>The subaccount and Cloud Foundry space; the Application Router with IAS sign-in; the XSUAA scopes <code>JD.Manager</code>, <code>JD.HR</code> and <code>JD.Admin</code> and their role collections; the SuccessFactors Extensibility service (destination and single sign-on); the destinations <code>SFSF_USER</code> (calls as the signed-in user) and <code>SFSF_TECH</code>; Job Scheduling; the HANA Cloud and AI Core (extended plan) instances and their service bindings; deployment (<a href="#d9">D9</a>).</td><td>Heavy in Sprint 0 and when the real tenant is connected; part-time in between</td></tr>
+          <tr><td><b>AI developer</b></td><td>The AI Core orchestration call (templates, data masking, content filtering, JSON output); the system and merge prompts; the deviation check and the AI review in the no-promises check; guardrails; the evaluation set and its runs; how evidence is used in drafts (<a href="#d6">D6</a>, <a href="#d7">D7</a>).</td><td>Full-time in Sprint 0 and Phase 1; part-time in Phase 2; again for the market evidence in Phase 3</td></tr>
+          <tr><td><b>Python developer</b> (FastAPI)</td><td>The jd-assistant service: the <code>web</code> REST API, <code>variants</code> (patch policy, resolution rule, rebase), <code>render</code>, <code>sync</code> (event webhook, 10-minute poller, nightly import, write decision), <code>sf_adapter</code> and <code>ats_adapter</code>, <code>notify</code>, <code>store</code> on HANA Cloud and the rule-based checks; and the mock SuccessFactors used until a tenant exists (<a href="#d1">D1</a>, <a href="#d4">D4</a>, <a href="#d5">D5</a>).</td><td>Full-time, all phases</td></tr>
+          <tr><td><b>UI5 front-end developer</b></td><td>The JD Workbench in UI5 Web Components, bundled with Vite: my roles and requisitions; the instruction box and quick asks; versions; master and version side by side with locked sections greyed; evidence and checks; approve and apply; HR approvals and the master editor; the recruiter queue (<a href="#c3">C3</a>).</td><td>Part-time in Sprint 0 (the shell); full-time in Phases 1 and 2</td></tr>
+          <tr><td><b>SuccessFactors Recruiting and Job Profile Builder consultant</b></td><td>Functional: Job Profile Builder (families, roles, profile templates, content), requisition templates and the Job Profile tab, field permissions, and which sections HR locks. Technical: OData V2 (<code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>TodoEntryV2</code>), role-based permissions and the technical user, requisition events (Integration Center, Event Hub) and the home-page quick link. Makes the mock realistic, then runs checks S1 to S5, S7 and S8 on the tenant (<a href="#d2">D2</a>, <a href="#rt">S1 to S9</a>).</td><td>Part-time from Sprint 0; heavy when the real tenant is connected</td></tr>
+          <tr><td><b>Tester</b></td><td>The pass/fail test at the end of each phase, end-to-end tests against the mock, then the user acceptance tests with the pilot group on the real tenant.</td><td>Part-time from Phase 1</td></tr>
+          <tr><td><b>Lead / solution architect</b></td><td>Keeps the design decisions, the write rules and the adapter interfaces consistent; plans the phases and reviews the work. In a small team the Python or the BTP developer takes this on.</td><td>Part-time, all phases</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3>When each role is needed</h3>
+    <div class="phases">
+      <div class="phase"><div class="when"><b>Sprint 0</b><span>1 week</span></div><div class="what"><p>BTP developer: subaccount, IAS sign-in, HANA Cloud, AI Core. Python developer: service skeleton and mock SuccessFactors. AI developer: schema-valid JSON with masking on. UI5 developer: a workbench shell showing the signed-in user. SuccessFactors consultant: realistic mock data.</p></div></div>
+      <div class="phase"><div class="when"><b>Phase 1</b><span>4–5 weeks</span></div><div class="what"><p>Drafting in the workbench, approve and apply, new requisitions (steps 4 to 6): Python, AI and UI5 developers full-time; the tester joins; pilot managers try the demo.</p></div></div>
+      <div class="phase"><div class="when"><b>Phase 2</b><span>3 weeks</span></div><div class="what"><p>HR's master editor, the nightly import, a second language, internal and external postings: Python and UI5 developers; the SuccessFactors consultant for writes to Job Profile Builder; the HR Head and a language reviewer.</p></div></div>
+      <div class="phase"><div class="when"><b>Phase 3</b><span>2–3 weeks</span></div><div class="what"><p>The market check: Python and AI developers; the product owner signs off the market data source and budget.</p></div></div>
+      <div class="phase"><div class="when"><b>Phase 4</b><span>optional</span></div><div class="what"><p>Past-hire patterns: AI and Python developers, only after legal and data protection approve the use of hire data.</p></div></div>
+      <div class="phase"><div class="when"><b>Real tenant</b><span>when access exists</span></div><div class="what"><p>SuccessFactors consultant and administrator with the BTP developer: checks S1 to S5, S7 and S8, calls as the signed-in user, the quick link and the requisition events; then user acceptance tests with the pilot group.</p></div></div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3>Client team</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Role</th><th>Why they are needed</th></tr></thead>
+        <tbody>
+          <tr><td><b>Product owner</b> (HR or talent acquisition)</td><td>Answers the decisions the business must make first (<a href="#b0">B0</a>): who owns the role master; whether a version is per person, team, location or position; the market data source and budget; whether to keep SAP's Enhance Job Description licence; whether and when to move to SmartRecruiters.</td></tr>
+          <tr><td><b>HR Head / HR business partner</b></td><td>Owns the role masters and approves large deviations.</td></tr>
+          <tr><td><b>Talent acquisition admin</b></td><td>Sets the locked sections, the approval thresholds and the market data sources.</td></tr>
+          <tr><td><b>Pilot hiring managers, HR and recruiters</b></td><td>Try each phase's demo and run the user acceptance tests. Their rating of drafts is one of the measures (4 out of 5 or higher).</td></tr>
+          <tr><td><b>SuccessFactors administrator</b></td><td>Gives access to the tenant; creates the technical user and its permissions; grants managers and recruiters the API permissions that calls made as them need (check S5); adds the home-page quick link and the requisition events.</td></tr>
+          <tr><td><b>SAP BTP account owner</b></td><td>Assigns and pays for the entitlements: AI Core (extended plan), HANA Cloud, Job Scheduling and the SuccessFactors Extensibility service.</td></tr>
+          <tr><td><b>Legal and data protection</b></td><td>Decide whether hire data may be used, and in which countries; advise which countries' pay-transparency rules apply; read the audit log.</td></tr>
+          <tr><td><b>Language reviewers</b></td><td>One HR reviewer per extra language checks the translated JDs from Phase 2 (FR-8).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">If Germany is in scope, involve the works council early: a tool that records which manager changed what can count as a technical system able to monitor employees, which needs its agreement (Works Constitution Act, section 87(1) no. 6).</p>
+  </div>
+
+  <div class="part">
+    <h3>The smallest team that works</h3>
+    <ul class="plain">
+      <li><b>Three people:</b> a Python and UI5 full-stack developer who also sets up BTP; an AI developer; and a SuccessFactors Recruiting consultant (functional and technical), part-time until the real tenant.</li>
+      <li><b>Four or five people</b> fit the 10 to 12 week plan better: split BTP and the UI5 front end from the Python developer, and add a part-time tester.</li>
+      <li><b>For a portfolio build on the mock,</b> one developer can cover every build role. The client roles are needed only for a real roll-out.</li>
+    </ul>
   </div>
 </section>
 </div>

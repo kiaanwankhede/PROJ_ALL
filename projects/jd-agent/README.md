@@ -74,6 +74,23 @@ Each solution has its own tab in the design (tabs 3 to 5). The parts all three s
 8. **Background jobs**: every night, HR's direct edits in SuccessFactors become new master versions. Every quarter, a market check of similar postings keeps only counts (common skills, salary ranges).
 9. **How it gets built**: see the delivery plan below.
 
+## Solution 2: who is needed
+
+Worked out from Solution 2's parts, the checks on a real tenant and the delivery plan. It's a proposal to agree with the client; the full version, with each role's work by phase, is section T in tab 4 of the design.
+
+| Build role | What they own |
+|---|---|
+| SAP BTP developer / administrator | Subaccount, Cloud Foundry, Application Router with IAS sign-in, XSUAA scopes, the SuccessFactors Extensibility service and destinations, Job Scheduling, HANA Cloud and AI Core instances, deployment |
+| AI developer | AI Core orchestration, the prompts, the deviation and no-promises checks, guardrails, the evaluation set, evidence in drafts |
+| Python developer (FastAPI) | The jd-assistant service (variants, render, sync, adapters, notify, HANA store, rule-based checks) and the mock SuccessFactors |
+| UI5 front-end developer | The JD Workbench in UI5 Web Components: drafting, compare and apply, HR approvals and master editor, recruiter queue |
+| SuccessFactors Recruiting and Job Profile Builder consultant | Functional set-up (Job Profile Builder, requisition templates, locked sections) and integration (OData, permissions, events, quick link); real-tenant checks S1 to S5, S7, S8 |
+| Tester (part-time) and lead / architect (often one of the developers) | Phase tests, user acceptance tests; keeping the design consistent |
+
+**Client side:** an HR or talent acquisition product owner (answers the business decisions), the HR Head / HR business partner, a talent acquisition admin, pilot hiring managers, HR and recruiters, the SuccessFactors administrator, the SAP BTP account owner, legal and data protection, and a reviewer per extra language. If Germany is in scope, involve the works council early.
+
+**Smallest team that works:** three people. One is a Python and UI5 full-stack developer who also sets up BTP, one an AI developer, and one a SuccessFactors consultant (part-time until the real tenant). Four or five people fit the 10 to 12 week plan better.
+
 ## Rules for managers
 
 | Section | What the manager can do |
@@ -151,3 +168,4 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: Project added to the PROJ_ALL hub.
 - 2026-11-28: PROJ_JD moved here in full: the design document (version 3.1) is now `design/index.html`, with its 13-commit history. PROJ_JD is no longer needed.
 - 2026-11-28: Version 4: the design reorganised into five tabs (client requirements, details and validations, Solutions 1 to 3), with a compact header, an at-a-glance card and a nine-step summary of Solution 2. It is now the project's page on the hub.
+- 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (section T in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
