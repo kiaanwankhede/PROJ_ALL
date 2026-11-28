@@ -334,7 +334,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again. The client's requirements and the details every solution builds in come first, then three ways to build it.</p>
       <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
       <details class="doc-notes"><summary>Versions and how to read the screen maps</summary>
-      <p class="caption"><b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
+      <p class="caption"><b>Version 4.5, 28 November 2026:</b> HR runs market research on demand, and the HR Head approves new results and every master change, with a new scope <code>JD.HRHead</code> (FR-16). <b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
       <p class="caption">Screen maps are my own sketches of each SAP screen's layout, not SAP's screenshots. The numbered key explains each part, and the “See the real screen” links open SAP's real screenshots in a new tab. Links marked with a year show an older version of the screen.</p>
       </details>
     </div>
@@ -346,7 +346,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <div><dt>Built with</dt><dd>SAPUI5 app and CAP service, with an internal Python AI service (<a href="#setup">C3.1</a>)</dd></div>
       <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
       <div><dt>Mock screens</dt><dd><a href="../mockups/index.html">Clickable, with a walkthrough</a></dd></div>
-      <div><dt>Status</dt><dd>Design, version 4.4</dd></div>
+      <div><dt>Status</dt><dd>Design, version 4.5</dd></div>
     </dl>
   </div>
 </header>
@@ -363,7 +363,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 <main class="content">
 <details class="otp-mobile"><summary>On this page</summary><nav id="mob-links" aria-label="On this page"></nav></details>
 <div class="panel-tab" id="requirements" role="tabpanel" aria-labelledby="tab-requirements">
-<p class="tab-intro">What the client needs, for whom, and how each part is tested. Every solution in tabs 3 to 5 meets all of these requirements. FR-11 to FR-14 came with version 2; FR-15 (no promises of pay or rewards) with version 3.1.</p>
+<p class="tab-intro">What the client needs, for whom, and how each part is tested. Every solution in tabs 3 to 5 meets all of these requirements. FR-11 to FR-14 came with version 2; FR-15 (no promises of pay or rewards) with version 3.1; FR-16 (the HR Head approves market research results and master changes) with version 4.5.</p>
 
 <section id="b0">
   <div class="chapter-head"><span class="num b">B0</span><div><h2>Requirements</h2><p class="muted">The original brief rewritten as requirements a team can build and test against.</p></div></div>
@@ -417,7 +417,8 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
         <tbody>
           <tr><td>Hiring manager</td><td>Create, refine and apply their own version for roles they hire for, about the job itself (skills, education, experience, responsibilities, team); see their own requisitions</td><td>Change locked sections; promise pay, bonuses, raises, rewards or promotion; see other managers' requisitions</td></tr>
           <tr><td>Recruiter</td><td>View versions; confirm updates to posted jobs; decide on manual edits; apply a version on a manager's behalf</td><td>Approve large deviations</td></tr>
-          <tr><td>HR Head / HR business partner</td><td>Edit role masters; approve large deviations; switch hire insights on or off per role</td><td>Bypass the approval step for master changes</td></tr>
+          <tr><td>HR business partner</td><td>Edit role masters and send changes for approval; approve large deviations; run market research on demand; switch hire insights on or off per role</td><td>Bypass the approval step for master changes or market research; approve their own requests</td></tr>
+          <tr><td>HR Head <span class="pill part">new</span></td><td>Approve master changes and new market research results, whether run on demand or quarterly</td><td>Approve their own requests</td></tr>
           <tr><td>Talent acquisition admin</td><td>Set locked sections, approval thresholds and market data sources</td><td>Edit JD content</td></tr>
           <tr><td>Legal / data protection</td><td>Approve use of hire data; read the audit log</td><td>Edit JDs</td></tr>
         </tbody>
@@ -446,6 +447,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
           <tr><td><code>FR-13</code> <span class="pill part">new</span></td><td>Changes made directly in Job Profile Builder are picked up.</td><td>A profile edited in Job Profile Builder appears as a new master version by the next morning, and managers' variants are rebased.</td><td><a href="#f0">F0</a></td></tr>
           <tr><td><code>FR-14</code> <span class="pill part">new</span></td><td>Only a signed-in person can approve or apply a change, with their own SuccessFactors permissions.</td><td>Joule tools cannot change SuccessFactors; every approval in the audit log has a signed-in user; a manager cannot apply to a requisition they may not edit.</td><td><a href="#d3">D3</a></td></tr>
           <tr><td><code>FR-15</code> <span class="pill part">new</span></td><td>A hiring manager's version describes the job only (skills, education, experience, responsibilities, team) and never promises pay, bonuses, raises, rewards, stock, benefits or promotion.</td><td>A draft with such a promise cannot be approved: the sentence is highlighted, and the manager removes it or asks HR to overrule a false alarm. Pay appears only as the salary range from the requisition. Every promise case in the evaluation set is caught. A promise typed straight into a requisition in SuccessFactors is flagged to HR and the recruiter at the next requisition sync (within about 10 minutes).</td><td><a href="#d6-promises">D6</a></td></tr>
+          <tr><td><code>FR-16</code> <span class="pill part">new</span></td><td>HR runs market research on demand, and the quarterly run is automatic. New results are used only after the HR Head approves them.</td><td>Until the HR Head approves, drafts and managers see the last approved results. The HR Head sees what changed (postings, skills, pay, gaps) and approves, or rejects with a reason; the quarterly run arrives as one batch. Nobody approves their own request. The HR Head also approves every master change.</td><td><a href="#screens">C3.2</a>, <a href="#apis">C3.3</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -2186,7 +2188,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     <h3>What all three share</h3>
     <p>The core is the same Python package in all three solutions. Only five edges change, each behind an interface, so moving between solutions means swapping adapters, not rewriting logic. From version 4.3, Solution 2 runs the business part in a CAP service and keeps only the AI part in Python, so Solution 3 shares the AI service but not the business code (<a href="#setup">C3.1</a>).</p>
     <ul class="plain">
-      <li>Requirements FR-1 to FR-15 (<a href="#requirements">tab 1</a>): every solution meets all of them.</li>
+      <li>Requirements FR-1 to FR-16 (<a href="#requirements">tab 1</a>): every solution meets all of them.</li>
       <li>The JD model, patch policy, resolution rule, fingerprint and write decision (<a href="#d4">D4</a>).</li>
       <li>SuccessFactors objects and the ID rule (<a href="#d2">D2</a>), and the ATS adapter (<a href="#d8">D8</a>).</li>
       <li>Flows F0, F2 and F4 step for step. F1 and F3 differ only in where people draft and approve.</li>
@@ -3658,7 +3660,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>BTP services it uses</h3>
     <ul class="plain">
-      <li><b>XSUAA</b> with sign-in through IAS: the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.Recruiter</code> and <code>JD.Admin</code> for people, and <code>AI.Invoke</code> for jd-srv calling jd-ai, in <code>xs-security.json</code> (<a href="#d9">D9</a>).</li>
+      <li><b>XSUAA</b> with sign-in through IAS: the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code> and <code>JD.Admin</code> for people, and <code>AI.Invoke</code> for jd-srv calling jd-ai, in <code>xs-security.json</code> (<a href="#d9">D9</a>).</li>
       <li><b>Destination</b>: <code>SFSF_USER</code>, the OAuth 2.0 SAML bearer destination that the SuccessFactors Extensibility service creates, for calls as the signed-in user; <code>SFSF_TECH</code> for the technical user. CAP and the SAP Cloud SDK pass the user's identity on to SuccessFactors.</li>
       <li><b>SAP HANA Cloud</b>: the D5 tables as a CDS model in an HDI container, bound only to jd-srv (<a href="#database">C3.4</a>).</li>
       <li><b>SAP AI Core</b> (extended plan): the orchestration service, bound only to jd-ai.</li>
@@ -3695,7 +3697,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 <section id="screens">
   <div class="chapter-head"><span class="num b sub">C3.2</span><div><h2>Screens: how each person works</h2><p class="muted">Everyone works in the JD Workbench, opened from SuccessFactors. Recruiters also keep creating requisitions in SuccessFactors as today.</p></div></div>
 
-  <div class="answer"><p><b>In short:</b> people open the workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, and are signed in automatically through IAS. Managers draft and apply on one page; HR approves and edits masters on another; recruiters work through a queue. Nothing else changes in SuccessFactors.</p></div>
+  <div class="answer"><p><b>In short:</b> people open the workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, and are signed in automatically through IAS. Managers draft and apply on one page; HR approves big changes, edits masters and runs market research; the HR Head approves master changes and new market results; recruiters work through a queue. Nothing else changes in SuccessFactors.</p></div>
 
   <p><b><a href="../mockups/index.html">Open the clickable mock screens</a></b>: every screen below, for each person, with a step-by-step walkthrough of the whole story.</p>
 
@@ -3710,14 +3712,16 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   </div>
 
   <div class="part">
-    <h3>The four pages</h3>
+    <h3>The pages</h3>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Page</th><th>Who</th><th>What they do there</th></tr></thead>
         <tbody>
           <tr><td><b>My roles</b></td><td>Hiring manager</td><td>See the roles they hire for and their open requisitions, grouped by role. The list is read from SuccessFactors as the manager, so it shows only what they may see.</td></tr>
           <tr><td><b>Draft</b></td><td>Hiring manager</td><td>Type an instruction or click a quick ask such as "Shorter", then Draft; refine as often as needed, each refinement kept as a version; see the master and their version side by side (changes highlighted, locked sections greyed), the evidence and the checks; pick requisitions and Approve and apply. The screen map in <a href="#c3">C3</a> shows this page.</td></tr>
-          <tr><td><b>HR</b></td><td>HR Head / HR business partner</td><td>Approve or reject managers' versions that changed too much; draft a new master version in the master editor and send it for approval; then it is written to Job Profile Builder and managers' versions move onto it (<a href="#f3">F3</a>).</td></tr>
+          <tr><td><b>HR</b></td><td>HR business partner</td><td>Approve or reject managers' versions that changed too much; draft a new master version in the master editor and send it to the HR Head.</td></tr>
+          <tr><td><b>Market research</b></td><td>HR business partner</td><td>See how a role compares with similar postings in a city: skills, gaps against the master, pay. Run it again on demand; the new results go to the HR Head (FR-16).</td></tr>
+          <tr><td><b>HR Head approvals</b></td><td>HR Head</td><td>Approve or reject master changes and new market research results. An approved master is written to Job Profile Builder and managers' versions move onto it (<a href="#f3">F3</a>); approved research is what drafts use from then on.</td></tr>
           <tr><td><b>Recruiter queue</b></td><td>Recruiter</td><td>Decide on posted jobs that would change, and on JDs someone edited by hand in SuccessFactors (keep the edit or apply the version); see promises of pay or rewards flagged in hand edits.</td></tr>
         </tbody>
       </table>
@@ -3754,7 +3758,10 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><code>Drafts</code>, <code>Drafts.refine(instruction)</code></td><td>Draft</td><td>The draft with its versions, comparison and checks; a refinement</td><td><code>JD.Manager</code></td></tr>
           <tr><td><code>Drafts.apply(requisitions)</code></td><td>Draft</td><td>Approve and apply to the chosen requisitions: written at once as the manager, or sent to HR</td><td><code>JD.Manager</code></td></tr>
           <tr><td><code>Approvals</code>, <code>approve()</code>, <code>reject(reason)</code></td><td>HR</td><td>Versions waiting for HR; approve or reject one</td><td><code>JD.HR</code></td></tr>
-          <tr><td><code>Masters</code>, <code>draftMaster(instruction)</code>, <code>approveMaster()</code></td><td>HR</td><td>A new master version, drafted by <code>/ai/draft</code> in mode <code>master</code>; approving writes it to Job Profile Builder and moves managers' versions onto it with <code>/ai/merge</code></td><td><code>JD.HR</code></td></tr>
+          <tr><td><code>Masters</code>, <code>draftMaster(instruction)</code>, <code>submitMaster()</code></td><td>HR</td><td>A new master version, drafted by <code>/ai/draft</code> in mode <code>master</code>, sent to the HR Head</td><td><code>JD.HR</code></td></tr>
+          <tr><td><code>approveMaster()</code>, <code>rejectMaster(reason)</code></td><td>HR Head approvals</td><td>Approving writes the master to Job Profile Builder and moves managers' versions onto it with <code>/ai/merge</code></td><td><code>JD.HRHead</code></td></tr>
+          <tr><td><code>MarketResearch</code>, <code>runResearch(roleId, location)</code></td><td>Market research</td><td>The results in use and any pending ones; a run on demand reads only new postings (<code>/ai/extract</code>) and stores the results as pending</td><td><code>JD.HR</code></td></tr>
+          <tr><td><code>approveResearch()</code>, <code>rejectResearch(reason)</code></td><td>HR Head approvals</td><td>Approved results become the ones drafts use; the quarterly run arrives as one batch (FR-16)</td><td><code>JD.HRHead</code></td></tr>
           <tr><td><code>Queue</code>, <code>decide(choice)</code></td><td>Recruiter queue</td><td>Posted jobs and hand edits waiting; keep the edit or apply the version</td><td><code>JD.Recruiter</code> (new: the design had no recruiter scope)</td></tr>
           <tr><td><code>Settings</code></td><td>HR (settings)</td><td>Locked sections, approval thresholds, market data sources</td><td><code>JD.Admin</code></td></tr>
           <tr><td><code>AuditLog</code></td><td>HR (audit)</td><td>The audit log, for legal and data protection</td><td><b>To decide</b>: <code>JD.Admin</code> or a new <code>JD.Audit</code></td></tr>
@@ -3849,6 +3856,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
     <ul class="plain">
       <li><code>AUDIT_LOG.CHANNEL</code> gets the value <code>WEB</code> for workbench actions (flow F1 in <a href="#c3">C3</a>); D5 lists the Solution 1 values <code>JOULE</code>, <code>REVIEW</code> and <code>SYNC</code>.</li>
       <li><code>JD_VARIANT.REQUESTED_BY</code> is the signed-in user, a fact rather than a claim from Joule.</li>
+      <li><code>MARKET_BENCHMARK</code> gets a status (<code>PENDING</code>, <code>ACTIVE</code>, <code>REJECTED</code>, <code>RETIRED</code>) and who ran and who approved it. Drafts read only <code>ACTIVE</code> results (FR-16).</li>
       <li>The AI service has no database: the CAP service sends it what a step needs and stores what comes back, embeddings and evaluation results included.</li>
       <li>No personal data about candidates is stored: postings only as extracted facts, never their text (FR-2), and hire patterns only as aggregates of at least 5 hires (FR-3).</li>
     </ul>

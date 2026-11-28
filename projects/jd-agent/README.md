@@ -85,7 +85,7 @@ Sections C3.1 to C3.5 in tab 4 of the design (version 4.3).
   - it has no database or SuccessFactors access
 - **Why this split:** the UI never reaches the AI, CAP handles the SAP plumbing (sign-in, scopes, OData, HANA, calls as the user), and the AI work stays in Python where it can be tested and changed on its own. The cost is two services to run, and Solution 3 now shares only the AI service. Chosen on 28 November 2026 over a single Python service, a Python business layer, or CAP only.
 - **Screens (C3.2):** people open the JD Workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, with single sign-on. It has four pages: My roles and Draft for hiring managers, HR (approvals and the master editor), and the recruiter queue.
-- **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/extract`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2, the market data API and email. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`), and who may read the audit log is still to decide.
+- **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/extract`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2, the market data API and email. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`) and no HR Head scope (now `JD.HRHead`, for approving master changes and market results), and who may read the audit log is still to decide.
 - **Database (C3.4):** SuccessFactors keeps the official text: masters in Job Profile Builder, and each requisition's own JD. HANA Cloud holds nine tables as a CDS model in an HDI container bound only to the CAP service: `ROLE_CACHE`, `JD_MASTER`, `JD_VARIANT`, `REQ_JD_LINK`, `MARKET_BENCHMARK`, `POSTING_SEEN`, `HIRE_PROFILE` (optional), `EVAL_RUN` and `AUDIT_LOG`. No candidate personal data is stored.
 
 ## Solution 2: who builds it
@@ -126,11 +126,12 @@ Four people implement Solution 2, one per layer (section C3.5 in tab 4 of the de
 | JDs passing compliance checks before posting | 100% |
 | Hiring-manager satisfaction with drafts | 4 out of 5 or higher in a quarterly survey |
 
-The targets are examples to agree with the business. The design has 15 functional requirements, FR-1 to FR-15:
+The targets are examples to agree with the business. The design has 16 functional requirements, FR-1 to FR-16:
 - drafting by instruction, the quarterly market benchmark, and past-hire patterns with legal approval
 - applying one approved JD to many requisitions, per-manager versions, and HR master changes
 - compliance checks, languages, the audit trail and reports
 - internal and external postings, never overwriting a person's manual edit, and no promises in a manager's version
+- market research run by HR, with new results used only after the HR Head approves them; the HR Head also approves master changes (FR-16)
 
 **Out of scope:** posting to external job boards, screening or ranking candidates, setting salaries, and creating or changing job roles and families.
 
@@ -185,4 +186,5 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: Version 4.4: C3.5 now covers only the four people who implement Solution 2 (SuccessFactors, BTP, CAP, AI): responsibilities, deliverables, skills, handovers and work per phase. Client roles were removed from the section.
 - 2026-11-28: Clickable mock screens added (`mockups/`): every screen for each person, the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough of the whole story. Linked from the design's Screens section.
 - 2026-11-28: Mock screens: added Market research (HR and the admin; run on demand, gaps against the master, pay, responsibilities), gap hints on the Draft page, and a walkthrough step. On-demand runs by HR and the admin are my proposal; the design says only "each quarter (or on demand)".
+- 2026-11-28: Version 4.5 (decided): HR runs market research, and new results (on demand or quarterly) are used only after the HR Head approves them. The HR Head also approves every master change. New requirement FR-16 and scope `JD.HRHead`. The mock gets Nina Das (HR Head) and her approvals page.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
