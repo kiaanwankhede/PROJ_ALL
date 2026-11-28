@@ -25,13 +25,14 @@
   "updated": "2026-11-28",
   "links": [
     {
-      "label": "Design document (version 3.1)",
-      "url": "https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/"
-    },
-    {
       "label": "Design document source",
       "url": "https://github.com/kiaanwankhede/PROJ_ALL/blob/main/projects/jd-agent/design/index.html"
+    },
+    {
+      "label": "Project summary (README)",
+      "url": "https://github.com/kiaanwankhede/PROJ_ALL/blob/main/projects/jd-agent/README.md"
     }
   ],
-  "page_mode": "generated"
+  "page_mode": "custom",
+  "page": "design/index.html"
 }

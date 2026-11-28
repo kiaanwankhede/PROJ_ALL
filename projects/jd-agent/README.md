@@ -6,8 +6,9 @@
 
 | Path | What it is |
 |---|---|
-| [`design/index.html`](design/index.html) | **The full design document**, *Role-Based JD Assistant: SAP SuccessFactors research + solution design on SAP BTP*, version 3.1 (26 November 2026). It is live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. It is hand-written HTML in one self-contained file, so edit it directly (`proj.py` does not generate it). |
-| `README.md` | This summary, which becomes the project's page on the hub |
+| [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
+| `index.html` | Forwards the old project address to `design/` |
+| `README.md` | This summary of the design |
 | `project.json` | The project's details for the hub |
 
 The project used to live in its own repository, PROJ_JD, which held only the design document (`docs/index.html`). On 28 November 2026 that file was moved here, with **its full history of 13 commits** (version 1 to version 3.1). Run `git log --follow projects/jd-agent/design/index.html` to see them. **All further work on this project happens here.**
@@ -44,7 +45,7 @@ The version 2 review checked the first design against SAP's documentation again.
 
 ## Three solutions
 
-These are compared in tab 5 of the design. Tabs 6–8 detail Solution 1, and most of that is shared by all three.
+Each solution has its own tab in the design (tabs 3 to 5). The parts all three share are in tab 2.
 
 | | 1 · With Joule | 2 · No Joule (SAP BTP) | 3 · Outside SAP |
 |---|---|---|---|
@@ -132,7 +133,7 @@ The plan is mock-first, because there is no SuccessFactors tenant yet. Each phas
 ## Next steps
 
 - Continue the step-by-step walk-through of Solution 2 at **Step 4** (a manager creates their version). Steps 1–3 have been explained and agreed.
-- Settle the decisions the business must make first, listed in the Requirements tab of the design.
+- Settle the decisions the business must make first, listed in tab 1 of the design (client requirements).
 - Start Sprint 0 (mock SuccessFactors, database, AI output, sign-in). Its code goes in a subfolder here, such as `code/`.
 
 ## Résumé bullet
@@ -149,3 +150,4 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: All 9 steps of Solution 2 listed; next is the deep dive into Step 4.
 - 2026-11-28: Project added to the PROJ_ALL hub.
 - 2026-11-28: PROJ_JD moved here in full: the design document (version 3.1) is now `design/index.html`, with its 13-commit history. PROJ_JD is no longer needed.
+- 2026-11-28: Version 4: the design reorganised into five tabs (client requirements, details and validations, Solutions 1 to 3), with a compact header, an at-a-glance card and a nine-step summary of Solution 2. It is now the project's page on the hub.
