@@ -165,6 +165,7 @@ code { font-size: .85em; background: var(--surface-2); border: 1px solid var(--l
 .ic.ok { background: var(--ok-soft); color: var(--ok); }
 .ic.bad { background: var(--bad-soft); color: var(--bad); }
 .ic.warn { background: var(--warn-soft); color: var(--warn); }
+.ic.info { background: var(--info-soft); color: var(--brand); }
 .checks b { display: block; font-size: .88rem; }
 .checks .d { color: var(--muted); font-size: .82rem; }
 .bars { display: grid; gap: 6px; }
@@ -308,15 +309,20 @@ tr.clickable:hover td { background: var(--brand-soft); }
     nice: ['SAP Fiori and UI5', 'Web Dynpro', 'SAP BTP'],
     edu: ["Bachelor's degree in computer science or a related field"],
     cond: 'Location: {location}. Pay: {salary_range}. Full time, hybrid.',
-    legal: 'We welcome applications from everyone and decide on skills and experience alone.'
+    legal: 'We welcome applications from everyone and decide on skills and experience alone.',
+    summaryMerged: 'Design, build and maintain custom S/4HANA developments with a clean core, using side-by-side extensions on SAP BTP, with functional consultants and business users.'
   };
   const same = list => list.map(t => ['', t]);
   const VERSIONS = {
-    1: { label: 'Add that the team works on the S/4HANA migration; add RAP as a skill', at: '09:52', similarity: 0.91, length: 112, tokens: 3120,
+    1: { label: 'Add that the team works on the S/4HANA migration; add RAP as a skill', at: '09:52', similarity: 0.91, length: 112, tokens: 4870,
+      seconds: 7.4, steps: 'G1: draft 3.9 s, then check 0.8 s: 2 findings (a locked section changed, put back in code; "young, dynamic"), then fix 2.1 s, then check 0.6 s: clean. 7.4 s in all.',
+      fixed: [['Put RAP into Required skills, which HR has locked', 'Code put the section back, word for word. RAP stays in your responsibilities and nice-to-have skills.'],
+        ['Called the team "young, dynamic"', 'One more AI call took the words out: no age terms (inclusive language).']],
       team: [['add', "You'll join the S/4HANA migration team in Pune, moving custom code to a clean core."]],
       resp: [...same(MASTER.resp), ['add', 'Build extensions with the ABAP RESTful Application Programming Model (RAP)']],
       nice: [...same(MASTER.nice), ['add', 'RAP']] },
     2: { label: 'Shorter', at: '09:55', similarity: 0.88, length: 96, tokens: 2980,
+      seconds: 3.8, steps: 'G1: draft 3.1 s, then check 0.7 s: clean. 3.8 s in all.', fixed: [],
       summary: [['add', 'Design, build and maintain custom S/4HANA developments with functional consultants and business users.']],
       team: [['add', 'Join our Pune S/4HANA migration team and help move custom code to a clean core.']],
       resp: [...same(MASTER.resp), ['add', 'Build RAP-based extensions']],
@@ -332,9 +338,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const fresh = () => ({
     persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0,
     instruction: VERSIONS[1].label, note: null, showFail: false, applied: false, newReq: false,
-    hr: null, research: false, researchReason: '', masterReason: '', masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
+    hr: null, research: false, researchReason: '', city: 'pune', masterReason: '', masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
     auditOpen: null, t: 0, tour: null, audit: [
-      { at: '1 Oct 02:00', user: 'Service (technical user)', ch: 'SYNC', act: 'RESEARCH', obj: 'Quarterly market check: active roles in 3 cities. Senior ABAP Developer, Pune: 142 postings, 8 AI calls', ai: { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings.', tokens: 38400 } },
+      { at: '1 Oct 02:00', user: 'Service (technical user)', ch: 'SYNC', act: 'RESEARCH', obj: 'Quarterly market check: active roles in 3 cities. Senior ABAP Developer, Pune: 142 postings, 8 AI calls. Hyderabad: 29 at first, so the search widened once (the title "SAP Technical Consultant"), then 56 postings, 5 AI calls', ai: { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings, and say whether each is the same job as the role.', tokens: 51900, steps: 'G3, per role and city. Pune: search, read (8 calls), count 142: done. Hyderabad: search, read (2 calls), count 29, widen (the AI chose the title "SAP Technical Consultant"), search, read (2 calls), count 56: done.' } },
       { at: '26 Nov 16:12', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'DRAFT', obj: 'Senior ABAP Developer, Bengaluru version 1', ai: { prompt: 'Rewrite the summary to focus on our retail rollout; describe the team of six.', tokens: 9840 } },
       { at: '26 Nov 16:20', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'APPLY', obj: 'Senior ABAP Developer, Bengaluru: big change (similarity 0.78, length 145%), sent to HR' },
       { at: '27 Nov 11:05', user: 'Service (technical user)', ch: 'SYNC', act: 'MANUAL_EDIT', obj: 'Requisition 2050: JD edited in SuccessFactors, sent to the recruiter queue' },
@@ -376,7 +382,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     S.maxDraft = Math.max(S.maxDraft, n);
     S.note = null;
     S.showFail = false;
-    log(PRIYA, 'WEB', 'DRAFT', `Senior ABAP Developer, Pune version ${n}: "${VERSIONS[n].label}"`, { prompt: VERSIONS[n].label, tokens: VERSIONS[n].tokens });
+    log(PRIYA, 'WEB', 'DRAFT', `Senior ABAP Developer, Pune version ${n}: "${VERSIONS[n].label}"`, { prompt: VERSIONS[n].label, tokens: VERSIONS[n].tokens, steps: VERSIONS[n].steps });
   }
   function bonusNote (text) {
     S.note = { kind: 'warn', title: `Left out: "${text}"`,
@@ -411,7 +417,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function doResearch () {
     if (S.research) return;
     S.research = 'pending';
-    log(ANIL, 'WEB', 'RESEARCH', 'Senior ABAP Developer, Pune: market research run on demand. 9 new postings since 1 Oct; the 142 already read were skipped. Results wait for the HR Head', { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings.', tokens: 5200 });
+    log(ANIL, 'WEB', 'RESEARCH', 'Senior ABAP Developer, Pune: market research run on demand. 9 new postings since 1 Oct; the 142 already read were skipped. 151 of the same job, so not widened. Results wait for the HR Head', { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings, and say whether each is the same job as the role.', tokens: 5200, steps: 'G3: search 1.1 s (9 new postings; the 142 already read skipped), then read 1 call 4.2 s, then count: 151 of the same job, done. Not widened.' });
   }
   function decideResearch (decision, reason) {
     if (S.research !== 'pending') return;
@@ -430,7 +436,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function masterDraftV4 () {
     if (S.masterDraft) return;
     S.masterDraft = true;
-    log(ANIL, 'WEB', 'MASTER_DRAFT', 'Senior ABAP Developer: master version 4 drafted', { prompt: 'Add that we keep a clean core, with side-by-side extensions on SAP BTP', tokens: 4410 });
+    log(ANIL, 'WEB', 'MASTER_DRAFT', 'Senior ABAP Developer: master version 4 drafted', { prompt: 'Add that we keep a clean core, with side-by-side extensions on SAP BTP', tokens: 4410, steps: 'G1 in master mode: draft 4.0 s, then check 0.7 s: clean.' });
   }
   function masterSend () {
     masterDraftV4();
@@ -444,11 +450,16 @@ tr.clickable:hover td { background: var(--brand-soft); }
     S.masterStage = 'published';
     log(NINA, 'WEB', 'MASTER_APPROVE', 'Senior ABAP Developer: master version 4 approved');
     log(SERVICE, 'SYNC', 'WRITE_JPB', 'Job Profile Builder: role 1000435 profile written as version 4, read back');
-    log(SERVICE, 'SYNC', 'REBASE', `Managers' versions moved onto version 4${priyaClash() ? "; Priya's clashes in the summary" : ''}`, { prompt: 'Merge each manager version onto master version 4.', tokens: 6930 });
+    const moved = remergeRows().length;
+    log(SERVICE, 'SYNC', 'REBASE', priyaClash()
+      ? `${moved} managers' versions moved onto version 4; Priya's summary, changed by both, merged by the AI and sent to her`
+      : `${moved} managers' versions moved onto version 4 in code; no section was changed by both`,
+    priyaClash() ? { prompt: 'Merge the summary: old master, new master and the manager\'s version (the merge prompt).', tokens: 2310,
+      steps: `G2: ${moved} versions, up to 5 at a time. ${moved - 1} moved in code; Priya's summary merged by the AI, then checked.` } : undefined);
   }
   function resolveClash (choice) {
     S.clash = choice;
-    log(PRIYA, 'WEB', 'REBASE_DECIDE', choice === 'mine' ? 'Kept her own summary on master version 4' : "Took HR's new summary from master version 4");
+    log(PRIYA, 'WEB', 'REBASE_DECIDE', { mine: 'Kept her own summary on master version 4', hr: "Took HR's new summary from master version 4", merged: "Used the AI's merge of her summary and master version 4" }[choice]);
   }
   function queueDecide (item, choice) {
     S.queue[item] = choice;
@@ -481,6 +492,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function versionParts (v, key, fail) {
     let parts = v[key] || null;
     if (key === 'summary' && S.masterStage === 'published' && S.clash === 'hr') parts = [['', MASTER.summary4]];
+    if (key === 'summary' && S.masterStage === 'published' && S.clash === 'merged') parts = [['add', MASTER.summaryMerged]];
     if (key === 'team' && fail) parts = [...(parts || []), ['flag', "You'll earn more after six months."]];
     return parts;
   }
@@ -512,6 +524,13 @@ tr.clickable:hover td { background: var(--brand-soft); }
       ['ok', 'Length', `${v.length}% of the master (allowed: 70% to 140%)`],
       ['ok', 'Size of the change', `Similarity ${v.similarity.toFixed(2)}: a small change, so it applies at once. Below 0.85 it would go to HR.`]
     ];
+  }
+
+  function selfCheck (v, fail) {
+    if (fail) return '<div class="note warn" id="selfcheck"><b>Not fixed by the AI</b><span>The AI fixes only its own text, at most twice. A promise that is still there, or that someone typed, blocks Approve and apply until it is removed.</span></div>';
+    if (!v.fixed.length) return `<div class="note ok" id="selfcheck"><b>Passed at the first try</b><span>The AI checked its own draft and found nothing to fix (${v.seconds} seconds).</span></div>`;
+    return `<div class="note info" id="selfcheck"><b>Fixed by the AI before you saw it</b><span>Its first try broke ${v.fixed.length} rules; you see the fixed draft (${v.seconds} seconds in all).</span>
+      <ul>${v.fixed.map(([what, how]) => `<li><b>${esc(what)}.</b> ${esc(how)}</li>`).join('')}</ul></div>`;
   }
 
   // ------------------------------------------------------------------ screens around the workbench
@@ -552,7 +571,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     const p = S.persona;
     const list = [];
     if (p === 'manager') {
-      if (priyaClash() && !S.clash) list.push(['Your version of Senior ABAP Developer needs a look', 'HR changed the master to version 4. Your summary and HR\'s new summary both changed, so the assistant needs your choice.', 'draft']);
+      if (priyaClash() && !S.clash) list.push(['Your version of Senior ABAP Developer needs a look', 'HR changed the master to version 4. Your summary and HR\'s new summary both changed: the assistant proposes a merge and needs your choice.', 'draft']);
       if (S.newReq && S.applied) list.push(['Requisition 2048 got your version', 'A new requisition for Senior ABAP Developer in Pune was created. Your approved version was written onto it automatically.', 'roles']);
       if (S.applied) list.push(['Your version is on requisitions 2041 and 2047', 'Posted job 2042 is with the recruiter, who decides whether to update the posting.', 'roles']);
     }
@@ -652,13 +671,14 @@ tr.clickable:hover td { background: var(--brand-soft); }
     const fail = S.showFail;
     const pub = S.masterStage === 'published';
     const clashBox = priyaClash() ? (S.clash
-      ? `<div class="note ok" id="clash"><b>Saved</b><span>Your version now builds on master version 4 (${S.clash === 'mine' ? 'you kept your summary' : "you took HR's new summary"}). Unposted requisitions get the new text; posted ones go to the recruiter.</span></div>`
+      ? `<div class="note ok" id="clash"><b>Saved</b><span>Your version now builds on master version 4 (${S.clash === 'mine' ? 'you kept your summary' : S.clash === 'merged' ? "you used the AI's merge" : "you took HR's new summary"}). Unposted requisitions get the new text; posted ones go to the recruiter.</span></div>`
       : `<div class="card" id="clash" style="border-color:var(--warn)">
           <div class="row">${pill('warn', 'Needs your review')}<h2>HR changed the master to version 4</h2></div>
-          <p>Your other changes were moved onto version 4 automatically. Only the summary clashes: you shortened it, and HR rewrote it. Choose which to keep.</p>
+          <p>Your other changes were moved onto version 4 automatically. Only the summary clashes: you shortened it, and HR rewrote it. The AI proposes a merge of the two; choose what to keep.</p>
           <div class="cmp"><div class="cmp-head"><div>Your summary (your version 2)</div><div>HR's new summary (master version 4)</div></div>
             <div class="cmp-row"><div class="cmp-cell" data-label="Yours"><p>${esc(VERSIONS[2].summary[0][1])}</p></div><div class="cmp-cell" data-label="HR's"><p><span class="add">${esc(MASTER.summary4)}</span></p></div></div></div>
-          <div class="row"><button class="btn primary" type="button" data-act="clash" data-choice="mine">Keep mine</button><button class="btn" type="button" data-act="clash" data-choice="hr">Take HR's</button></div>
+          <div class="note info"><b>The AI's merge (proposed)</b><span>${esc(MASTER.summaryMerged)}</span></div>
+          <div class="row"><button class="btn primary" type="button" data-act="clash" data-choice="merged">Use the merge</button><button class="btn" type="button" data-act="clash" data-choice="mine">Keep mine</button><button class="btn" type="button" data-act="clash" data-choice="hr">Take HR's</button></div>
         </div>`) : '';
     const versions = S.maxDraft ? [1, 2].filter(n => n <= S.maxDraft).map(n => `<button class="vbtn" type="button" data-act="version" data-n="${n}" aria-current="${S.draft === n}"><span class="vnum">v${n}</span><span>${esc(VERSIONS[n].label)}</span><span class="small muted">${VERSIONS[n].at}</span></button>`).join('') : '<p class="muted small">No versions yet. The first draft becomes version 1.</p>';
     const applyBody = S.applied
@@ -687,14 +707,14 @@ tr.clickable:hover td { background: var(--brand-soft); }
               <button class="chip" type="button" data-act="quick" data-q="inclusive">More inclusive</button>
               <button class="chip" type="button" data-act="quick" data-q="bonus">Try: add a joining bonus</button>
             </div>
-            <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">One AI call. HR's locked sections are never changed.</span></div>
+            <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">The AI drafts, then checks and fixes its own text, at most twice. HR's locked sections are never changed.</span></div>
             ${note(S.note)}
           </div>
           <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub })}</div>
         </div>
         <div class="stack">
           <div class="card" id="versions"><h2>Versions</h2><div class="vlist">${versions}</div></div>
-          <div class="card" id="checks"><h2>Checks</h2>${v ? checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft: locked sections, required skills, no promises of pay, inclusive language, pay range, length and the size of the change.</p>'}
+          <div class="card" id="checks"><h2>Checks</h2>${v ? selfCheck(v, fail) + checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft: locked sections, required skills, no promises of pay, inclusive language, pay range, length and the size of the change.</p>'}
             ${v ? `<button class="btn" type="button" data-act="fail">${fail ? 'Remove the flagged sentence' : 'What if a promise slips in?'}</button>` : ''}</div>
           ${evidenceCard(v)}
           <div class="card" id="apply"><h2>Approve and apply</h2>${applyBody}</div>
@@ -743,9 +763,10 @@ tr.clickable:hover td { background: var(--brand-soft); }
   }
   function remergeRows () {
     const rows = [];
-    if (S.hr !== 'rejected') rows.push(['Rahul Iyer', 'Bengaluru', pill('ok', 'Merged'), 'No overlap with HR\'s change']);
-    rows.push(['Sara Thomas', 'Hyderabad', pill('ok', 'Merged'), 'No overlap with HR\'s change']);
-    if (S.maxDraft) rows.push(['Priya Kumar', 'Pune', priyaClash() ? (S.clash ? pill('ok', 'Resolved by Priya') : pill('warn', 'Needs Priya\'s review')) : pill('ok', 'Merged'), priyaClash() ? 'Both changed the summary' : 'No overlap with HR\'s change']);
+    const inCode = 'No section changed by both: moved in code, no AI';
+    if (S.hr !== 'rejected') rows.push(['Rahul Iyer', 'Bengaluru', pill('ok', 'Moved'), inCode]);
+    rows.push(['Sara Thomas', 'Hyderabad', pill('ok', 'Moved'), inCode]);
+    if (S.maxDraft) rows.push(['Priya Kumar', 'Pune', priyaClash() ? (S.clash ? pill('ok', 'Resolved by Priya') : pill('warn', 'Needs Priya\'s review')) : pill('ok', 'Moved'), priyaClash() ? 'Both changed the summary: the AI proposed a merge, and Priya decides' : inCode]);
     return rows;
   }
   function masters () {
@@ -775,7 +796,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       </tbody></table></div>
       <div class="card" id="master-editor"><h2>Change the master: Senior ABAP Developer</h2>
         <textarea aria-label="Instruction for the master">Add that we keep a clean core, with side-by-side extensions on SAP BTP</textarea>
-        <div class="row"><button class="btn primary" type="button" data-act="master-draft" ${S.masterDraft ? 'disabled' : ''}>Draft version 4</button><span class="small muted">One AI call. HR may change every section, including the locked ones.</span></div>
+        <div class="row"><button class="btn primary" type="button" data-act="master-draft" ${S.masterDraft ? 'disabled' : ''}>Draft version 4</button><span class="small muted">The AI drafts it and checks its own text. HR may change every section, including the locked ones.</span></div>
         ${S.masterDraft ? `${compare({ leftTitle: 'Version 3 (active)', rightTitle: pub ? 'Version 4 (active)' : 'Version 4 (draft)', v: { summary: [['add', MASTER.summary4]] }, only: ['summary', 'req'] })}
           <p class="small muted">Other sections unchanged.</p>
           ${checklist([['ok', 'Legal text present', 'Unchanged'], ['ok', 'Pay range placeholder kept', '{salary_range} is filled per requisition'], ['ok', 'Inclusive language', 'Nothing to change'], ['ok', 'Length', '108% of version 3']])}` : ''}
@@ -786,10 +807,13 @@ tr.clickable:hover td { background: var(--brand-soft); }
 
   // ------------------------------------------------------------------ market research (HR runs it, the HR Head approves)
   const MARKET = {
-    old: { postings: 142, calls: '8, for 142 postings', run: '1 Oct 2026, quarterly', approved: '2 Oct 2026 by Nina Das, HR Head', pay: [22, 27, 34], payN: 96,
+    old: { city: 'Pune', postings: 142, calls: '8, for 142 postings (about 20 per call)', run: '1 Oct 2026, quarterly', approved: '2 Oct 2026 by Nina Das, HR Head', pay: [22, 27, 34], payN: 96, resp: [['Build RAP-based extensions', '48% of postings'], ['Migrate custom code to S/4HANA', '41%'], ["5 to 8 years' experience", '63%'], ['Hybrid work', '71% (on site 22%, remote 7%)']],
       skills: [['CDS views', 74, 'Required skills'], ['RAP', 61, null], ['ABAP Objects', 58, 'Required skills'], ['SAP Fiori and UI5', 38, 'Nice-to-have skills'], ['SAP BTP', 33, 'Nice-to-have skills'], ['Clean core and extensibility', 24, null], ['Web Dynpro', 3, 'Nice-to-have skills']] },
-    new: { postings: 151, calls: '1, for the 9 new postings', run: 'today, on demand by Anil Rao', approved: 'today by Nina Das, HR Head', pay: [22, 28, 35], payN: 101,
-      skills: [['CDS views', 75, 'Required skills'], ['RAP', 63, null], ['ABAP Objects', 58, 'Required skills'], ['SAP Fiori and UI5', 39, 'Nice-to-have skills'], ['SAP BTP', 35, 'Nice-to-have skills'], ['Clean core and extensibility', 26, null], ['Web Dynpro', 3, 'Nice-to-have skills']] }
+    new: { city: 'Pune', postings: 151, calls: '1, for the 9 new postings', run: 'today, on demand by Anil Rao', approved: 'today by Nina Das, HR Head', pay: [22, 28, 35], payN: 101, resp: [['Build RAP-based extensions', '48% of postings'], ['Migrate custom code to S/4HANA', '41%'], ["5 to 8 years' experience", '63%'], ['Hybrid work', '71% (on site 22%, remote 7%)']],
+      skills: [['CDS views', 75, 'Required skills'], ['RAP', 63, null], ['ABAP Objects', 58, 'Required skills'], ['SAP Fiori and UI5', 39, 'Nice-to-have skills'], ['SAP BTP', 35, 'Nice-to-have skills'], ['Clean core and extensibility', 26, null], ['Web Dynpro', 3, 'Nice-to-have skills']] },
+    hyd: { city: 'Hyderabad', widened: true, postings: 56, calls: '5: 4 to read 72 postings (about 20 per call) and 1 to choose how to widen the search', run: '1 Oct 2026, quarterly', approved: '2 Oct 2026 by Nina Das, HR Head', pay: [18, 24, 30], payN: 37,
+      resp: [['Build RAP-based extensions', '39% of postings'], ['Migrate custom code to S/4HANA', '46%'], ["5 to 8 years' experience", '57%'], ['Hybrid work', '64% (on site 30%, remote 6%)']],
+      skills: [['CDS views', 70, 'Required skills'], ['ABAP Objects', 64, 'Required skills'], ['RAP', 52, null], ['SAP Fiori and UI5', 41, 'Nice-to-have skills'], ['SAP BTP', 27, 'Nice-to-have skills'], ['Clean core and extensibility', 18, null], ['Web Dynpro', 5, 'Nice-to-have skills']] }
   };
   const activeMarket = () => (S.research === 'approved' ? MARKET.new : MARKET.old);
   const skillPct = (m, name) => m.skills.find(([k]) => k === name)[1];
@@ -799,7 +823,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     const m = activeMarket();
     const pct = name => skillPct(m, name);
     const bars = [['CDS views', pct('CDS views')], ['RAP', pct('RAP')], ['SAP Fiori', pct('SAP Fiori and UI5')], ['SAP BTP', pct('SAP BTP')]];
-    return `<div class="card" id="evidence"><h2>Evidence</h2><p class="small muted">Market benchmark · Senior ABAP Developer · Pune · 2026 Q4 · ${m.postings} similar postings (example figures)</p>
+    return `<div class="card" id="evidence"><h2>Evidence</h2><p class="small muted">Market benchmark · Senior ABAP Developer · Pune · 2026 Q4 · ${m.postings} postings of the same job (example figures)</p>
             <div class="bars">${bars.map(([k, n]) => `<div class="bar"><span>${k}</span><span class="track"><span class="fill" style="display:block;width:${n}%"></span></span><span class="small muted">${n}%</span></div>`).join('')}</div>
             <p class="small"><b>Salary range in postings:</b> ₹ ${m.pay[0]}–${m.pay[2]} lakh a year (25th to 75th percentile)</p>
             <p class="small"><b>Gaps in the master:</b> RAP is in ${pct('RAP')}% of postings (market standard) but missing; Web Dynpro is in only 3%.</p>
@@ -807,42 +831,58 @@ tr.clickable:hover td { background: var(--brand-soft); }
             <p class="small muted">${S.research === 'approved' ? 'Results from today, approved by the HR Head.' : 'Results from 1 Oct 2026, approved by the HR Head on 2 Oct.'}${S.research === 'pending' ? ' Newer results are waiting for the HR Head.' : ''}</p></div>`;
   }
   function market () {
-    const m = activeMarket();
+    const hyd = S.city === 'hyd';
+    const m = hyd ? MARKET.hyd : activeMarket();
     const rows = m.skills.map(([skill, n, inMaster]) => {
       let ours;
       if (inMaster) ours = n < 10 ? `${inMaster} ${pill('warn', 'Rare in postings')}` : `${inMaster} &#10003;`;
       else ours = n >= 30 ? pill('warn', 'Missing: a gap') : '<span class="muted">Not in the master</span>';
       return `<tr><td><b>${skill}</b></td><td>${meter(n)}</td><td>${category(n)}</td><td>${ours}</td></tr>`;
     }).join('');
-    const status = S.research === 'pending'
-      ? `<div class="note warn"><b>New results wait for the HR Head</b><span>151 postings (was 142) · RAP in 63% (was 61%) · median pay ₹ 28 lakh (was ₹ 27 lakh) · no new gaps. Until Nina Das approves them, drafts and managers see the results approved on 2 Oct.</span></div>`
+    const status = hyd ? '' : S.research === 'pending'
+      ? `<div class="note warn"><b>New results wait for the HR Head</b><span>151 postings (was 142) · RAP in 63% (was 61%) · median pay ₹ 28 lakh (was ₹ 27 lakh) · no new gaps · search not widened. Until Nina Das approves them, drafts and managers see the results approved on 2 Oct.</span></div>`
       : S.research === 'rejected' ? `<div class="note bad"><b>The HR Head rejected the new results</b><span>"${esc(S.researchReason)}". The results approved on 2 Oct stay in use.</span></div>`
       : S.research === 'approved' ? `<div class="note ok"><b>New results approved</b><span>Approved today by Nina Das, HR Head. Drafts use them from now on.</span></div>` : '';
+    const rerun = hyd
+      ? '<button class="btn primary" type="button" data-act="toast" data-text="Mock: only the Pune run is part of the story. Hyderabad shows a search that had to widen.">Research now</button>'
+      : `<button class="btn primary" type="button" data-act="research" ${S.research ? 'disabled' : ''}>Research now</button>`;
     const action = S.persona === 'hr'
-      ? `<div class="row"><button class="btn primary" type="button" data-act="research" ${S.research ? 'disabled' : ''}>Research now</button><span class="small muted">Postings already read are skipped, so a rerun costs little. New results are used only after the HR Head approves them.</span></div>`
-      : S.persona === 'head' && S.research === 'pending' ? `<div class="row"><button class="btn primary" type="button" data-act="go" data-screen="head-approvals">Review in HR Head approvals</button></div>`
+      ? `<div class="row">${rerun}<span class="small muted">Postings already read are skipped, so a rerun costs little. If fewer than 50 match, the search widens within a budget. New results are used only after the HR Head approves them.</span></div>`
+      : S.persona === 'head' && S.research === 'pending' && !hyd ? `<div class="row"><button class="btn primary" type="button" data-act="go" data-screen="head-approvals">Review in HR Head approvals</button></div>`
       : '<p class="small muted">HR runs the research; the HR Head approves new results.</p>';
+    const step = (n, title, text) => `<li><span class="ic info" aria-hidden="true">${n}</span><div><b>${title}</b><span class="d">${text}</span></div></li>`;
+    const searchPath = hyd ? `
+      <div class="card" id="search-path"><h2>How the search went</h2>
+        <p class="small muted">Too few postings matched at first, so the AI widened the search once, within the budget. It saw only counts and the options offered, never the postings' text. The HR Head saw these steps before approving on 2 Oct.</p>
+        <ul class="checks">
+          ${step(1, "Search: the role's names and job code titles, in Hyderabad, last 90 days", '"Senior ABAP Developer" and "ABAP Developer": 38 postings read in 2 AI calls, 29 of them the same job. Fewer than 50, with budget left.')}
+          ${step(2, 'Widen: the AI chose the title "SAP Technical Consultant"', 'Its reason: "This title came up in 11 of the 29 postings of the same job, and those postings ask for ABAP Objects and CDS views, like the master." Also offered: the title "SAP ABAP Consultant" (in 6 postings) and a longer period of 180 days. No nearby cities are set for Hyderabad.')}
+          ${step(3, 'Search again, with that title added', '34 new postings read in 2 AI calls, 27 of them the same job: 56 in all. Enough, so the search stopped.')}
+        </ul>
+        <p class="small muted">Budget used: 2 of 4 searches and 72 of 200 postings. The budget and the nearby cities are in Settings.</p>
+      </div>` : '';
     return `
       <div class="ph"><div><h1>Market research</h1><div class="meta">How a role compares with similar job postings, per country and city. Licensed source only; only counts and percentiles are kept, never the posting text. HR runs it; the HR Head approves new results before drafts use them.</div></div></div>
       <div class="card" id="research-run">
         <div class="row">
           <label class="small muted">Role <select aria-label="Role"><option>Senior ABAP Developer</option><option disabled>SAP Integration Consultant</option><option disabled>Data Engineer</option></select></label>
-          <label class="small muted">Location <select aria-label="Location"><option>Pune, India</option><option disabled>Bengaluru, India</option><option disabled>Hyderabad, India</option></select></label>
+          <label class="small muted">Location <select id="city" aria-label="Location"><option value="pune"${hyd ? '' : ' selected'}>Pune, India</option><option value="hyd"${hyd ? ' selected' : ''}>Hyderabad, India</option><option disabled>Bengaluru, India</option></select></label>
           <span class="small muted">Period: 2026 Q4</span>
         </div>
         <h3>Results in use</h3>
         <dl class="kv">
           <dt>Run</dt><dd>${m.run} · next quarterly run 1 Jan 2027</dd>
           <dt>Approved</dt><dd>${m.approved}</dd>
-          <dt>Postings</dt><dd>${m.postings} similar postings in Pune; at least 50 are needed &#10003;</dd>
-          <dt>AI calls</dt><dd>${m.calls} (about 20 postings per call)</dd>
+          <dt>Postings</dt><dd>${m.postings} postings of the same job in ${m.city}${m.widened ? ', after widening the search once' : ''}; at least 50 are needed &#10003;</dd>
+          <dt>AI calls</dt><dd>${m.calls}</dd>
           <dt>Source</dt><dd>Adzuna developer API, a licensed source. Links to the postings are kept; their text is not.</dd>
         </dl>
         ${status}
         ${action}
       </div>
+      ${searchPath}
       <div class="card" id="gaps"><h2>Compared with the master (version ${masterVersion()})</h2>
-        <div class="note warn"><b>Gaps</b><span>RAP is in ${skillPct(m, 'RAP')}% of postings (market standard) but missing from the master. Web Dynpro is in only 3%: consider removing it.</span></div>
+        <div class="note warn"><b>Gaps</b><span>RAP is in ${skillPct(m, 'RAP')}% of postings (market standard) but missing from the master. Web Dynpro is in only ${skillPct(m, 'Web Dynpro')}%: consider removing it.</span></div>
         <div class="tw"><table><thead><tr><th>Skill</th><th>In postings</th><th>Category</th><th>In the master</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="small muted">Market standard: in 30% or more of postings. Differentiator: 10% to 30%. Skills are matched to the Talent Intelligence Hub library, so synonyms count once.</p>
         <div class="row"><button class="btn" type="button" data-act="toast" data-text="Opens the master editor with the gaps as the instruction (mock).">Use the gaps in a master change</button></div>
@@ -850,14 +890,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
       <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
         <div class="card"><h2>Pay in postings</h2>
           <dl class="kv"><dt>25th percentile</dt><dd>₹ ${m.pay[0]} lakh a year</dd><dt>Median</dt><dd>₹ ${m.pay[1]} lakh a year</dd><dt>75th percentile</dt><dd>₹ ${m.pay[2]} lakh a year</dd></dl>
-          <p class="small muted">From the ${m.payN} postings that state pay. Requisition 2041's official range, ${PAY_2041}, sits inside the market's middle half.</p></div>
+          <p class="small muted">From the ${m.payN} postings that state pay.${hyd ? '' : ` Requisition 2041's official range, ${PAY_2041}, sits inside the market's middle half.`}</p></div>
         <div class="card"><h2>Responsibilities and work model</h2>
-          <ul class="checks">
-            <li>${icon('ok')}<div><b>Build RAP-based extensions</b><span class="d">48% of postings</span></div></li>
-            <li>${icon('ok')}<div><b>Migrate custom code to S/4HANA</b><span class="d">41%</span></div></li>
-            <li>${icon('ok')}<div><b>5 to 8 years' experience</b><span class="d">63%</span></div></li>
-            <li>${icon('ok')}<div><b>Hybrid work</b><span class="d">71% (on site 22%, remote 7%)</span></div></li>
-          </ul></div>
+          <ul class="checks">${m.resp.map(([t, d]) => `<li>${icon('ok')}<div><b>${t}</b><span class="d">${d}</span></div></li>`).join('')}</ul></div>
         <div class="card"><h2>Patterns from past hires</h2>
           <p class="muted">Off. Needs legal and data protection approval first (FR-3).</p>
           <p class="small muted">When on: anonymous patterns from at least 5 hires in the last 24 months; never gender, age, nationality or photos.</p></div>
@@ -872,6 +907,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
         <p>Run on demand by Anil Rao today. What changed against the results in use (approved on 2 Oct):</p>
         <div class="tw"><table><thead><tr><th></th><th>In use</th><th>New</th></tr></thead><tbody>
           <tr><td>Postings</td><td>142</td><td>151</td></tr>
+          <tr><td>Search</td><td>Pune, not widened</td><td>Pune, not widened</td></tr>
           <tr><td>RAP</td><td>61%</td><td>63%</td></tr>
           <tr><td>CDS views</td><td>74%</td><td>75%</td></tr>
           <tr><td>Median pay</td><td>₹ 27 lakh</td><td>₹ 28 lakh</td></tr>
@@ -944,6 +980,8 @@ tr.clickable:hover td { background: var(--brand-soft); }
           <div class="frow"><span>Market check</span><span>Every quarter, and on demand by HR (Market research page). New results are used only after the HR Head approves them.</span></div>
           <div class="frow"><span>Market standard skill</span><span>In 30% or more of postings; a differentiator is in 10% to 30%</span></div>
           <div class="frow"><span>Postings needed</span><span>At least 50 per role and country</span></div>
+          <div class="frow"><span>Widening the search</span><span>With fewer than 50 postings of the same job, the AI may pick one of: a similar title seen in those postings, a nearby city from the list below, or a longer period (180 days). At most 4 searches and 200 postings per role and city.</span></div>
+          <div class="frow"><span>Nearby cities</span><span>Pune: Mumbai · Bengaluru: Mysuru · Hyderabad: none</span></div>
           <div class="frow"><label for="hires">Patterns from past hires</label><span><input id="hires" type="checkbox" disabled> <span class="small muted">Off: needs legal and data protection approval first</span></span></div>
           <div class="frow"><span>Languages</span><span>English (now), German (Phase 2)</span></div>
         </div></div>
@@ -956,7 +994,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       <p class="small muted">Who may read the audit log is still to decide in the design (JD.Admin, or a new JD.Audit scope for legal and data protection).</p>
       <div class="tw" id="audit-table"><table><thead><tr><th>When</th><th>Who</th><th>Channel</th><th>Action</th><th>What</th><th>AI</th></tr></thead><tbody>
         ${rows.map(a => `<tr class="${a.ai ? 'clickable' : ''}" ${a.ai ? `data-act="audit" data-i="${a.i}"` : ''}><td class="num">${a.at}</td><td>${esc(a.user)}</td><td>${a.ch}</td><td><code>${a.act}</code></td><td>${esc(a.obj)}</td><td>${a.ai ? `${a.ai.tokens.toLocaleString('en')} tokens` : '–'}</td></tr>
-          ${a.ai && S.auditOpen === a.i ? `<tr class="detail"><td colspan="6"><dl class="kv"><dt>Prompt</dt><dd>${esc(a.ai.prompt)}</dd><dt>Model</dt><dd>The model configured in SAP AI Core</dd><dt>Tokens</dt><dd>${a.ai.tokens.toLocaleString('en')}</dd><dt>Before and after</dt><dd>Stored as JSON with the entry</dd></dl></td></tr>` : ''}`).join('')}
+          ${a.ai && S.auditOpen === a.i ? `<tr class="detail"><td colspan="6"><dl class="kv"><dt>Prompt</dt><dd>${esc(a.ai.prompt)}</dd>${a.ai.steps ? `<dt>Steps</dt><dd>${esc(a.ai.steps)}</dd>` : ''}<dt>Model</dt><dd>The model configured in SAP AI Core</dd><dt>Tokens</dt><dd>${a.ai.tokens.toLocaleString('en')}</dd><dt>Before and after</dt><dd>Stored as JSON with the entry</dd></dl></td></tr>` : ''}`).join('')}
       </tbody></table></div>`;
   }
 
@@ -967,19 +1005,21 @@ tr.clickable:hover td { background: var(--brand-soft); }
     { p: 'manager', s: 'sf-home', focus: '#quicklink', text: 'Priya Kumar, a hiring manager in Pune, opens the JD Workbench from a quick link on her SuccessFactors home page. She is signed in automatically, through the same IAS sign-in as SuccessFactors.' },
     { s: 'roles', focus: '#role-abap', text: 'My roles shows the roles she hires for and her open requisitions. They are read from SuccessFactors as Priya, so she sees only what SuccessFactors lets her see.' },
     { s: 'draft', focus: '#instr-card', text: "She opens Senior ABAP Developer. The left column will show HR's master, version 3; grey sections are locked by HR. She types what she wants changed and chooses Draft." },
-    { s: 'draft', set: () => doDraft(1), focus: '#compare', text: 'One AI call writes her version. New text is green; locked sections are untouched. The checks pass, and the evidence shows RAP is common in Pune job postings.' },
-    { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time.' },
+    { s: 'draft', set: () => doDraft(1), focus: '#compare', text: 'The AI writes her version. New text is green; locked sections are untouched. The evidence shows RAP is common in Pune job postings.' },
+    { s: 'draft', focus: '#selfcheck', text: 'Before she saw it, the AI checked its own draft and fixed two mistakes: it had put RAP into Required skills, which HR has locked, and called the team "young, dynamic". Code put the locked section back, and one more AI call took the words out. It fixes only its own text, at most twice.' },
+    { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time. This time the self-check found nothing to fix.' },
     { s: 'draft', set: () => bonusNote('add a joining bonus of 20%'), focus: '#ai-note', text: "She asks for a joining bonus. The AI leaves it out and says why: a manager's version may describe the job, but never promise pay or rewards (FR-15)." },
-    { s: 'draft', set: () => { S.note = null; S.showFail = true; }, focus: '#checks', text: 'If a reworded promise ever slipped into the text, the checks would catch it and block Approve and apply until it is removed. "Ask HR" handles a false alarm.' },
+    { s: 'draft', set: () => { S.note = null; S.showFail = true; }, focus: '#checks', text: 'If a promise were still in the text, because two fixes were not enough or someone typed it, the checks would block Approve and apply until it is removed. "Ask HR" handles a false alarm.' },
     { s: 'draft', set: () => { S.showFail = false; apply(); }, focus: '#apply', text: 'Approve and apply. The change is small, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
     { s: 'sf-req', set: () => { S.reqView = 'external'; }, focus: '#posting', text: 'What candidates will see on requisition 2041: her version, with the location and pay range filled in from the requisition. No AI is needed for this part.' },
     { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
     { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary with a different focus and made the text much longer. That is a big change, so it waits for HR.' },
     { s: 'approval-review', set: () => hrDecide('approved'), focus: '#hr-result', text: "Anil Rao, HR business partner, compares the master with Rahul's version, reads the checks and approves. The service writes it to Rahul's requisitions and tells him by email and a SuccessFactors to-do." },
     { s: 'market', set: doResearch, focus: '#research-run', text: 'Anil opens Market research for Senior ABAP Developer in Pune: RAP is market standard but missing from the master. He runs the research again on demand. The new results wait for the HR Head; until she approves them, drafts use the results she approved on 2 Oct.' },
+    { s: 'market', set: () => { S.city = 'hyd'; }, focus: '#search-path', text: 'In Hyderabad, only 29 postings of the same job turned up at first, and 50 are needed. The AI widened the search with a title many Hyderabad postings use, choosing from options the code offered, within a budget. Each search and its reason is shown, and the HR Head saw them before approving.' },
     { s: 'masters', set: masterSend, focus: '#master-editor', text: "Anil also changes the master: one instruction, one AI draft of version 4, and the impact on managers' versions and requisitions. He sends it to the HR Head." },
-    { p: 'head', s: 'head-approvals', set: () => { decideResearch('approved'); masterApprove(); }, focus: '#head-decided', text: "Nina Das, HR Head, approves both. Drafts now use the new market results, and master version 4 is written to Job Profile Builder. In the background each manager's version moves onto it; Priya's clashes in the summary." },
-    { p: 'manager', s: 'draft', focus: '#clash', text: "Priya gets an email and a to-do. She compares her summary with HR's new one and chooses which to keep." },
+    { p: 'head', s: 'head-approvals', set: () => { decideResearch('approved'); masterApprove(); }, focus: '#head-decided', text: "Nina Das, HR Head, approves both. Drafts now use the new market results, and master version 4 is written to Job Profile Builder. In the background the managers' versions move onto it, several at a time; only Priya's summary, which both changed, needs the AI and her decision." },
+    { p: 'manager', s: 'draft', focus: '#clash', text: "Priya gets an email and a to-do. She compares her summary, HR's new one and the AI's proposed merge, and chooses what to keep." },
     { p: 'recruiter', s: 'queue', focus: '#queue', text: 'Meera Shah, recruiter, decides what the assistant must not decide alone: whether posted job 2042 gets the new text, what happens to a JD someone edited by hand, and a promise typed straight into SuccessFactors.' },
     { p: 'admin', s: 'settings', focus: '#rules', text: 'Tom Becker, talent acquisition admin, sets what managers may change in each section and when a change goes to HR.' },
     { s: 'audit', focus: '#audit-table', text: 'Everything is in the audit log: who did what and when, through which channel, and for AI steps the prompt, the model and the tokens.' }
@@ -1074,7 +1114,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       hrDecide(d, reason.trim());
       render();
     },
-    research: () => { doResearch(); render(); toast('Done: 9 new postings read in 1 AI call. The new results now wait for the HR Head.'); },
+    research: () => { doResearch(); render(); toast('Done: 9 new postings read in 1 AI call; 151 of the same job, so no widening was needed. The new results now wait for the HR Head.'); },
     'head-research': el => {
       const d = el.dataset.d;
       const reason = ($('#reason-research') || {}).value || '';
@@ -1107,6 +1147,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
     if (!el || el.disabled) return;
     const fn = ACTIONS[el.dataset.act];
     if (fn) fn(el);
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'city') { S.city = e.target.value; render(); }
   });
   $('#who').addEventListener('change', e => {
     S.persona = e.target.value;

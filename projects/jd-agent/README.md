@@ -168,9 +168,10 @@ The plan is mock-first, because there is no SuccessFactors tenant yet. Each phas
 
 ## Next steps
 
-- Continue the step-by-step walk-through of Solution 2 at **Step 4** (a manager creates their version). Steps 1–3 have been explained and agreed.
-- Settle the decisions the business must make first, listed in tab 1 of the design (client requirements).
-- Start Sprint 0 (mock SuccessFactors, database, AI output, sign-in). Its code goes in a subfolder here, such as `code/`.
+- **Where it stands (28 November 2026):** the design is at version 4.6 and the clickable mock covers every screen. The walk-through of how Solution 2 works (nine steps) is done. The build is planned as 25 steps, each one developer's work, and Step 1 (BTP platform set-up, with SuccessFactors available) has been explained. The plan and Step 1 are so far only in the chat, and no code has been written, by choice.
+- **Next:** save the 25-step build plan and Step 1 into the design, updated for versions 4.5 and 4.6 (the HR Head's scope and approvals, the three LangGraph flows, the market data key bound to the AI service). Then go through the build steps one at a time, starting with Step 2 (SuccessFactors consultant: the section mapping and sample data). Discussion only for now.
+- **Decisions for the client:** who may read the audit log (`JD.Admin` or a new `JD.Audit`); whether the quarterly market run reaches the HR Head as one batch; the original client brief, to add to tab 1. The other decisions the business must make are listed in tab 1 of the design.
+- **Later:** the real-tenant checks S1 to S9 on a SuccessFactors test system. Code, when it starts, goes in a subfolder here, such as `code/`.
 
 ## Résumé bullet
 
@@ -196,4 +197,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-11-28: Mock screens: added Market research (HR and the admin; run on demand, gaps against the master, pay, responsibilities), gap hints on the Draft page, and a walkthrough step. On-demand runs by HR and the admin are my proposal; the design says only "each quarter (or on demand)".
 - 2026-11-28: Version 4.5 (decided): HR runs market research, and new results (on demand or quarterly) are used only after the HR Head approves them. The HR Head also approves every master change. New requirement FR-16 and scope `JD.HRHead`. The mock gets Nina Das (HR Head) and her approvals page.
 - 2026-11-28: Version 4.6: three AI steps become LangGraph flows in the AI service (new section C3.6): G1 drafting with a self-check (at most 2 fixes, within FR-1's time), G2 re-merge in parallel, G3 market research with a widen step and a budget. The market data API moves from the CAP service to the AI service (read-only), and `/ai/research` replaces `/ai/extract`. LangGraph added to the AI developer's skills and to each phase's AI work.
+- 2026-11-28: Mock screens for version 4.6: the Draft page shows what the AI fixed in its own draft (G1); after a master change, the clash shows the AI's proposed merge, and versions with no shared change move in code (G2); Market research has a Hyderabad search that had to widen, with each search and the AI's reason (G3). Settings shows the widening rules and the audit log each flow's steps. The walkthrough now has 21 steps.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
