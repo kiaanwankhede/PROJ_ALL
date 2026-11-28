@@ -430,7 +430,7 @@ footer.guide-foot { font-size: 0.86rem; color: var(--muted); border-top: 1px sol
 <tr data-owner="cap"><td class="num-cell">5</td><td><span class="own cap">CAP</span></td><td><a href="#step-5">Test data and a SuccessFactors stub for automated tests</a></td><td><a href="#step-2">2</a></td></tr>
 <tr data-owner="ai"><td class="num-cell">6</td><td><span class="own ai">AI</span></td><td><a href="#step-6">First real AI Core call</a> <span class="wt">walkthrough</span></td><td><a href="#step-1">1</a>, <a href="#step-3">3</a></td></tr>
 <tr class="phase-row" data-phase="p1"><th colspan="4">Phase 1 · 4 to 5 weeks</th></tr>
-<tr data-owner="ai"><td class="num-cell">7</td><td><span class="own ai">AI</span></td><td><a href="#step-7">Drafting flow G1</a> <span class="wt">walkthrough</span></td><td><a href="#step-6">6</a></td></tr>
+<tr data-owner="ai"><td class="num-cell">7</td><td><span class="own ai">AI</span></td><td><a href="#step-7">Drafting flow G1, embeddings and the deviation check</a> <span class="wt">walkthrough</span></td><td><a href="#step-6">6</a></td></tr>
 <tr data-owner="cap"><td class="num-cell">8</td><td><span class="own cap">CAP</span></td><td><a href="#step-8">Draft and refine actions; rule checks</a></td><td><a href="#step-4">4</a>, <a href="#step-5">5</a>, <a href="#step-7">7</a></td></tr>
 <tr data-owner="cap"><td class="num-cell">9</td><td><span class="own cap">CAP</span></td><td><a href="#step-9">Workbench pages: My roles and Draft</a></td><td><a href="#step-8">8</a></td></tr>
 <tr data-owner="cap"><td class="num-cell">10</td><td><span class="own cap">CAP</span></td><td><a href="#step-10">Approve and apply</a></td><td><a href="#step-9">9</a></td></tr>
@@ -1077,7 +1077,7 @@ source .venv/bin/activate
 #   py -3.12 -m venv .venv
 #   .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -c &quot;import fastapi, sap.xssec; print(&#x27;ok&#x27;)&quot;</code></pre><p class="check"><b>Check:</b> The last command prints <code>ok</code>.</p></li><li><h4>Read the settings from environment variables</h4><p class="where"><b>Where:</b> <code>app/settings.py</code></p><ol class="do"><li>Create the file below. It holds every setting jd-ai will need, including those used in steps 6 and 12 (<code>JD_AI_MODEL</code>, <code>JD_AI_MODEL_VERSION</code>, <code>JD_AI_GRADER_MODEL</code>, <code>JD_AI_DEPLOYMENT_ID</code>), so later steps do not change it.</li><li>Keep secrets out of it. Keys reach jd-ai only through service bindings on Cloud Foundry and through <code>~/.aicore/config.json</code> on your machine (step 6).</li><li><code>JD_DEV_AUTH=true</code> switches the token check off for local work. Task 7 makes the app refuse to start with it on Cloud Foundry.</li></ol><p class="codefile">app/settings.py</p><pre><code>&quot;&quot;&quot;Settings for jd-ai, read from environment variables. No secrets here.&quot;&quot;&quot;
+python -c &quot;import fastapi, sap.xssec; print(&#x27;ok&#x27;)&quot;</code></pre><p class="check"><b>Check:</b> The last command prints <code>ok</code>.</p></li><li><h4>Read the settings from environment variables</h4><p class="where"><b>Where:</b> <code>app/settings.py</code></p><ol class="do"><li>Create the file below. It holds every setting jd-ai will need, including those used in steps 6, 7 and 12 (<code>JD_AI_MODEL</code>, <code>JD_AI_MODEL_VERSION</code>, <code>JD_AI_DEPLOYMENT_ID</code>, <code>JD_AI_EMBEDDING_MODEL</code>, <code>JD_AI_EMBEDDING_DIMENSIONS</code>, <code>JD_AI_GRADER_MODEL</code>), so later steps do not change it.</li><li>Keep secrets out of it. Keys reach jd-ai only through service bindings on Cloud Foundry and through <code>~/.aicore/config.json</code> on your machine (step 6).</li><li><code>JD_DEV_AUTH=true</code> switches the token check off for local work. Task 7 makes the app refuse to start with it on Cloud Foundry.</li></ol><p class="codefile">app/settings.py</p><pre><code>&quot;&quot;&quot;Settings for jd-ai, read from environment variables. No secrets here.&quot;&quot;&quot;
 import os
 from dataclasses import dataclass
 from functools import lru_cache
@@ -1096,6 +1096,8 @@ class Settings:
     model_version: str          # JD_AI_MODEL_VERSION, &quot;latest&quot; unless you pin one
     grader_model: str           # JD_AI_GRADER_MODEL, the evaluation&#x27;s grader (step 12)
     deployment_id: str | None   # JD_AI_DEPLOYMENT_ID; empty: the SDK finds the newest running one
+    embedding_model: str        # JD_AI_EMBEDDING_MODEL, for /ai/embed and the deviation (step 7)
+    embedding_dimensions: int   # JD_AI_EMBEDDING_DIMENSIONS: 1536, as JD_MASTER.EMBEDDING in D5
 
 
 @lru_cache(maxsize=1)
@@ -1108,7 +1110,9 @@ def settings() -&gt; Settings:
         model_version=os.getenv(&quot;JD_AI_MODEL_VERSION&quot;) or &quot;latest&quot;,
         grader_model=os.getenv(&quot;JD_AI_GRADER_MODEL&quot;, &quot;&quot;),
         deployment_id=os.getenv(&quot;JD_AI_DEPLOYMENT_ID&quot;) or None,
-    )</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.settings import settings; print(settings())"</code> prints the settings with <code>dev_auth=False</code>.</p></li><li><h4>Write the JD schema and the contract models</h4><p class="where"><b>Where:</b> <code>app/schemas.py</code></p><ol class="do"><li>Create the file below. The JD part follows D4: one shape for masters, drafts and rendered JDs, with each section's <code>audience</code> and <code>locked</code> flag. The section keys match Job Profile Builder content; when the step 2 mapping changes them, change <code>Sections</code> here first.</li><li>Each endpoint gets a request and a response model. <code>/ai/merge</code>, <code>/ai/translate</code> and <code>/ai/research</code> are first versions; steps 15 and 19 fill them in.</li><li>Every model inherits from <code>Strict</code> (<code>extra="forbid"</code>): an unknown field is an error, so a typo on either side shows up at once.</li><li><code>Finding.by_model</code> says whether the model wrote the text in this request or a person typed it earlier. G1 (step 7) fixes only the first kind.</li><li><code>StepLog</code> is one line per step with its time, model and tokens. CAP writes these lines to <code>AUDIT_LOG</code> (FR-9).</li></ol><p class="codefile">app/schemas.py</p><pre><code>&quot;&quot;&quot;The jd-ai contract: the JD schema (D4) and every request and response.
+        embedding_model=os.getenv(&quot;JD_AI_EMBEDDING_MODEL&quot;, &quot;&quot;),
+        embedding_dimensions=int(os.getenv(&quot;JD_AI_EMBEDDING_DIMENSIONS&quot;, &quot;1536&quot;)),
+    )</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.settings import settings; print(settings())"</code> prints the settings with <code>dev_auth=False</code>.</p></li><li><h4>Write the JD schema and the contract models</h4><p class="where"><b>Where:</b> <code>app/schemas.py</code></p><ol class="do"><li>Create the file below. The JD part follows D4: one shape for masters, drafts and rendered JDs, with each section's <code>audience</code> and <code>locked</code> flag. The section keys match Job Profile Builder content; when the step 2 mapping changes them, change <code>Sections</code> here first.</li><li>Each endpoint gets a request and a response model. <code>/ai/merge</code>, <code>/ai/translate</code> and <code>/ai/research</code> are first versions; steps 15 and 19 fill them in.</li><li><code>/ai/embed</code> takes whole JDs (<code>jds</code>), not free text, so jd-ai builds the text the same way when it embeds a master and when <code>/ai/check</code> compares a version with it. <code>/ai/check</code> carries the master's stored vector and its model, and the deviation thresholds from CAP's Settings (<code>DeviationRules</code>, with D6's 0.85 and 70 to 140% as defaults). Step 7 builds both.</li><li>Every model inherits from <code>Strict</code> (<code>extra="forbid"</code>): an unknown field is an error, so a typo on either side shows up at once.</li><li><code>Finding.by_model</code> says whether the model wrote the text in this request or a person typed it earlier. G1 (step 7) fixes only the first kind.</li><li><code>StepLog</code> is one line per step with its time, model and tokens. CAP writes these lines to <code>AUDIT_LOG</code> (FR-9).</li></ol><p class="codefile">app/schemas.py</p><pre><code>&quot;&quot;&quot;The jd-ai contract: the JD schema (D4) and every request and response.
 
 Change a model here, run `python -m scripts.export_openapi`, and send the new
 contract/openapi.json to the CAP developer before you merge.
@@ -1272,12 +1276,21 @@ class TranslateResponse(Strict):
 
 
 # ---- POST /ai/check (FR-15 for typed text; the deviation check at Approve and apply) ----
+class DeviationRules(Strict):
+    &quot;&quot;&quot;D6&#x27;s starting values; CAP sends the values from Settings (step 24 tunes them).&quot;&quot;&quot;
+    min_similarity: float = 0.85  # cosine of the master&#x27;s and the version&#x27;s embeddings
+    min_growth: float = 0.7       # the version&#x27;s length as a share of the master&#x27;s
+    max_growth: float = 1.4
+
+
 class CheckRequest(Strict):
     sentences: list[str] = Field(default_factory=list)  # text a person typed
     promise_words: list[str] = Field(default_factory=list)  # from Settings, as in Rules
     master: MasterJD | None = None                      # for the deviation check
-    rendered: JD | None = None
+    rendered: JD | None = None                          # the manager&#x27;s version, rendered
     master_embedding: list[float] | None = None         # from JD_MASTER.EMBEDDING
+    master_embedding_model: str | None = None           # the model it was made with
+    deviation_rules: DeviationRules = Field(default_factory=DeviationRules)
 
 
 class PromiseHit(Strict):
@@ -1287,27 +1300,31 @@ class PromiseHit(Strict):
 
 
 class Deviation(Strict):
-    similarity: float
-    growth: float
+    similarity: float      # cosine similarity, 1.0 = same meaning
+    growth: float          # length of the version / length of the master
+    locked_equal: bool
+    skills_kept: bool
     decision: Literal[&quot;APPROVED&quot;, &quot;PENDING_HR&quot;]
     reason: str
+    embedding_model: str   # the model of both vectors compared
 
 
 class CheckResponse(Strict):
     promises: list[PromiseHit]
     deviation: Deviation | None
+    new_master_embedding: list[float] | None = None     # set when jd-ai had to embed the master
     steps: list[StepLog]
 
 
-# ---- POST /ai/embed ----
+# ---- POST /ai/embed (when CAP stores a master version) ----
 class EmbedRequest(Strict):
-    texts: list[str] = Field(min_length=1, max_length=64)
+    jds: list[JD] = Field(min_length=1, max_length=32)  # jd-ai builds the text the same way as /ai/check
 
 
 class EmbedResponse(Strict):
-    model: str
-    dimensions: int
-    vectors: list[list[float]]
+    model: str               # store with the vector (for example JD_MASTER.EMBEDDING_MODEL)
+    dimensions: int          # 1536 for REAL_VECTOR(1536) in D5
+    vectors: list[list[float]]  # one per JD, in the same order
     steps: list[StepLog]
 
 
@@ -1446,6 +1463,13 @@ def rules() -&gt; s.Rules:
                    pay_range_required=True)
 
 
+def rendered() -&gt; s.JD:
+    &quot;&quot;&quot;The manager&#x27;s version of the sample master: one sentence added to the team context.&quot;&quot;&quot;
+    sections = master().sections.model_copy(deep=True)
+    sections.team_context.text = &quot;You will join a team of six ABAP developers in {location}.&quot;
+    return s.JD(sections=sections)
+
+
 def draft_request() -&gt; s.DraftRequest:
     m = master()
     return s.DraftRequest(
@@ -1486,23 +1510,25 @@ def translate_response(body: s.TranslateRequest) -&gt; s.TranslateResponse:
 
 
 def check_request() -&gt; s.CheckRequest:
-    return s.CheckRequest(sentences=[&quot;You will lead a team of four developers.&quot;])
+    return s.CheckRequest(sentences=[&quot;You will lead a team of four developers.&quot;],
+                          master=master(), rendered=rendered())
 
 
 def check_response(body: s.CheckRequest) -&gt; s.CheckResponse:
     deviation = None
     if body.master and body.rendered:
-        deviation = s.Deviation(similarity=1.0, growth=1.0, decision=&quot;APPROVED&quot;, reason=&quot;stub&quot;)
+        deviation = s.Deviation(similarity=1.0, growth=1.0, locked_equal=True, skills_kept=True,
+                                decision=&quot;APPROVED&quot;, reason=&quot;stub&quot;, embedding_model=&quot;stub&quot;)
     return s.CheckResponse(promises=[], deviation=deviation, steps=[s.StepLog(step=&quot;stub&quot;, ms=0)])
 
 
 def embed_request() -&gt; s.EmbedRequest:
-    return s.EmbedRequest(texts=[&quot;Build and run ABAP services for our finance processes.&quot;])
+    return s.EmbedRequest(jds=[s.JD(sections=master().sections)])
 
 
 def embed_response(body: s.EmbedRequest) -&gt; s.EmbedResponse:
     dims = 1536  # JD_MASTER.EMBEDDING is REAL_VECTOR(1536) in D5
-    return s.EmbedResponse(model=&quot;stub&quot;, dimensions=dims, vectors=[[0.0] * dims for _ in body.texts],
+    return s.EmbedResponse(model=&quot;stub&quot;, dimensions=dims, vectors=[[0.0] * dims for _ in body.jds],
                            steps=[s.StepLog(step=&quot;stub&quot;, ms=0)])
 
 
@@ -1955,7 +1981,7 @@ EOF</code></pre><p class="check"><b>Check:</b> The output shows <code>client_cre
 <section id="step-4" class="step" data-owner="cap" data-phase="s0" data-title="CAP service and data model"><div class="chapter-head"><span class="num cap">4</span><div><h2>CAP service and data model</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Sprint 0</span><span>Needs first: <a href="#step-2">2</a>, <a href="#step-3">3</a></span><span>Effort: about 3 to 4 days</span></div></div></div>
 <div class="answer"><p><b>Goal:</b> jd-srv exists with the data model and the OData service, every entity and action has its scope, and it can call jd-ai's stubs with a token.</p></div>
 <div class="part"><h3>Before you start</h3><ul class="plain"><li>The section mapping and test-data list (step 2).</li><li>The jd-ai API contract in OpenAPI (step 3).</li><li>The scopes in <code>xs-security.json</code> (step 1).</li></ul></div>
-<div class="part"><h3>What to build</h3><ul class="plain"><li>The CDS model of the nine tables (<a href="../design/index.html#database">C3.4</a>, D5), keyed by SuccessFactors IDs: JSON in <code>LargeString</code> columns, embeddings as <code>Vector</code>, statuses as enums.</li><li>The OData V4 service <code>JDService</code> at <code>/odata/v4/jd</code>, with <code>@requires</code> on every entity and action (<a href="../design/index.html#apis">C3.3</a>).</li><li>A client for jd-ai, generated from or checked against the OpenAPI contract: a client-credentials token from XSUAA that carries <code>AI.Invoke</code>, the time limits and error mapping from the contract.</li><li>Local development: <code>cds watch</code> with SQLite, one mocked user per persona with that persona's scopes, and jd-ai running locally in stub mode.</li><li>Tests with <code>cds.test</code>: the scope on each entity and action, and a call to jd-ai's stub.</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>The CDS model of the nine tables (<a href="../design/index.html#database">C3.4</a>, D5), keyed by SuccessFactors IDs: JSON in <code>LargeString</code> columns, embeddings as <code>Vector</code> with the model that made them (<code>JD_MASTER.EMBEDDING_MODEL</code>), statuses as enums.</li><li>The OData V4 service <code>JDService</code> at <code>/odata/v4/jd</code>, with <code>@requires</code> on every entity and action (<a href="../design/index.html#apis">C3.3</a>).</li><li>A client for jd-ai, generated from or checked against the OpenAPI contract: a client-credentials token from XSUAA that carries <code>AI.Invoke</code>, the time limits and error mapping from the contract.</li><li>Local development: <code>cds watch</code> with SQLite, one mocked user per persona with that persona's scopes, and jd-ai running locally in stub mode.</li><li>Tests with <code>cds.test</code>: the scope on each entity and action, and a call to jd-ai's stub.</li></ul></div>
 <div class="part"><h3>Done when</h3><ul class="done"><li><label for="d4-1"><input type="checkbox" id="d4-1"><span>Each persona's mocked user sees and does only what its scope allows.</span></label></li><li><label for="d4-2"><input type="checkbox" id="d4-2"><span>A test calls <code>/ai/draft</code> on jd-ai's stub with a token and gets schema-valid JSON back.</span></label></li><li><label for="d4-3"><input type="checkbox" id="d4-3"><span>The model deploys to an HDI container in the dev space (with the BTP developer).</span></label></li></ul></div>
 <div class="part"><h3>Hand over</h3><p>The data model and the OData API to everyone; the API for the pages in step 9.</p></div></section>
 
@@ -2303,6 +2329,7 @@ JD_LIVE=1 python -m pytest -q -k live  # one real call to AI Core (needs your co
     properties:
       AICORE_RESOURCE_GROUP: &lt;resource group&gt;   # not part of the binding: always set it
       JD_AI_MODEL: &lt;model name&gt;                 # and JD_AI_MODEL_VERSION if you pin a version
+      JD_AI_EMBEDDING_MODEL: &lt;embedding model&gt;  # for /ai/embed and the deviation check (step 7)
       LANGSMITH_TRACING: &quot;false&quot;
     requires:
       - name: &lt;xsuaa-instance&gt;
@@ -2316,10 +2343,10 @@ JD_LIVE=1 python -m pytest -q -k live  # one real call to AI Core (needs your co
 
 <div class="group-head phase-head" data-phase="p1" id="phase-p1"><span class="eyebrow">Phase 1 · 4 to 5 weeks</span><p class="muted">Managers draft and apply: the drafting flow, the manager's pages, apply, new requisitions, the first evaluation and the first deployment.</p></div>
 
-<section id="step-7" class="step" data-owner="ai" data-phase="p1" data-title="Drafting flow G1"><div class="chapter-head"><span class="num ai">7</span><div><h2>Drafting flow G1</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 1</span><span>Needs first: <a href="#step-6">6</a></span><span>Effort: about 6 to 8 days</span></div></div></div>
-<div class="answer"><p><b>Goal:</b> <code>/ai/draft</code> runs G1, a LangGraph graph: one draft call, a check (locked sections put back in code, the rules CAP also runs, the short AI review for reworded promises) and at most two fixes of the model's own mistakes, all within 15 seconds and with a log line per step. The checks live in <code>app.flows.checks.run_checks</code>, which G2 and translation reuse. Every path has a test with AI Core replaced by a stub, and <code>/ai/check</code> checks text a person typed.</p><p><b>Why now:</b> FR-1 wants a draft in under 20 seconds with locked sections unchanged; FR-15 forbids promises of pay or rewards in a manager's version. One AI call can break a rule; G1 fixes the AI's own mistakes before the manager sees the draft (C3.6). The CAP developer builds the draft action on it in step 8, and the evaluation set (step 12) measures it.</p></div>
-<div class="part"><h3>Before you start</h3><ul class="plain"><li>Step 6: <code>app/ai/llm.py</code> working against AI Core, with the model and resource group chosen.</li><li>Step 3: the contract. <code>DraftRequest</code> and <code>DraftResponse</code> do not change in this step.</li><li>D6 (system prompt, no-promises check) and C3.6 (the G1 sketch and its rules).</li><li>From the CAP developer: the rule settings jd-srv will send (word list, length limits, which countries need the pay range). Agree starting values.</li><li>From HR: a first inclusive-language word list per language.</li></ul></div>
-<div class="part"><h3>Words to know</h3><dl class="terms"><div><dt>LangGraph</dt><dd>A Python library for workflows as graphs: nodes are functions, edges say what runs next, and a shared state carries the data. jd-ai uses it only to order steps; every model call still goes through AI Core.</dd></div><div><dt>State and reducer</dt><dd>The state's keys are declared in a <code>TypedDict</code>; each node returns only the keys it changes. A key with a reducer such as <code>operator.add</code> collects what every node adds, which is how the step log grows.</dd></div><div><dt>Conditional edge</dt><dd>A function that reads the state and returns the next node's name or <code>END</code>. G1's <code>after_check</code> chooses between fixing and stopping.</dd></div><div><dt>Recursion limit</dt><dd>LangGraph's cap on steps in one run. Since version 1.1.4 the default is 10,007, so G1 sets 8 itself, as a backstop; the longest real path is 6 (draft, check, fix, check, fix, check).</dd></div><div><dt>Runtime context</dt><dd>Objects passed to every node outside the state, declared with <code>context_schema</code> and given with <code>ainvoke(..., context=...)</code>. G1 passes the model call (<code>llm</code>) this way, so tests can pass a stub.</dd></div><div><dt>Checkpointer</dt><dd>LangGraph's way to save state between runs. G1 is compiled without one: the state lives for one request, and drafts are kept by CAP in HANA.</dd></div><div><dt>by_model</dt><dd>Each finding says whether the model wrote the text in this request (G1 may fix it) or a person typed it earlier (it is shown to the manager and never rewritten).</dd></div><div><dt>LangSmith</dt><dd>LangChain's hosted tracing service. It stays off, because it would send prompts and JD text outside the client's BTP account; jd-ai refuses to start if tracing is on (step 3).</dd></div></dl></div>
+<section id="step-7" class="step" data-owner="ai" data-phase="p1" data-title="Drafting flow G1, embeddings and the deviation check"><div class="chapter-head"><span class="num ai">7</span><div><h2>Drafting flow G1, embeddings and the deviation check</h2><div class="step-meta"><span class="own ai">AI developer</span><span>Phase 1</span><span>Needs first: <a href="#step-6">6</a></span><span>Effort: about 6 to 8 days</span></div></div></div>
+<div class="answer"><p><b>Goal:</b> <code>/ai/draft</code> runs G1, a LangGraph graph: one draft call, a check (locked sections put back in code, the rules CAP also runs, the short AI review for reworded promises) and at most two fixes of the model's own mistakes, all within 15 seconds and with a log line per step. The checks live in <code>app.flows.checks.run_checks</code>, which G2 and translation reuse. Next to it, <code>/ai/embed</code> returns the embedding of a master version through AI Core, and <code>/ai/check</code> checks text a person typed and gives D6's deviation result (APPROVED or PENDING_HR, with the scores) for Approve and apply. Every path has a test with AI Core replaced by a stub.</p><p><b>Why now:</b> FR-1 wants a draft in under 20 seconds with locked sections unchanged; FR-15 forbids promises of pay or rewards in a manager's version. One AI call can break a rule; G1 fixes the AI's own mistakes before the manager sees the draft (C3.6). The CAP developer builds the draft action on it in step 8, and the evaluation set (step 12) measures it. Approve and apply (step 10) needs the deviation check to send big changes to HR (FR-5), and C3.3 has CAP call <code>/ai/embed</code> whenever it stores a master version, so both are built here too.</p></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>Step 6: <code>app/ai/llm.py</code> working against AI Core, with the model and resource group chosen.</li><li>Step 3: the contract. <code>DraftRequest</code> and <code>DraftResponse</code> do not change in this step.</li><li>D6 (system prompt, no-promises check) and C3.6 (the G1 sketch and its rules).</li><li>From the CAP developer: the rule settings jd-srv will send (word list, length limits, which countries need the pay range). Agree starting values.</li><li>From HR: a first inclusive-language word list per language.</li><li>An embedding model from the <b>Model Library</b> (for example <code>text-embedding-3-large</code>, which SAP's SDK documentation uses) and the vector size 1536, which matches <code>REAL_VECTOR(1536)</code> in D5.</li><li>From the CAP developer: where Settings keeps the deviation thresholds (D6's starting values are 0.85 and 70 to 140%).</li></ul></div>
+<div class="part"><h3>Words to know</h3><dl class="terms"><div><dt>LangGraph</dt><dd>A Python library for workflows as graphs: nodes are functions, edges say what runs next, and a shared state carries the data. jd-ai uses it only to order steps; every model call still goes through AI Core.</dd></div><div><dt>State and reducer</dt><dd>The state's keys are declared in a <code>TypedDict</code>; each node returns only the keys it changes. A key with a reducer such as <code>operator.add</code> collects what every node adds, which is how the step log grows.</dd></div><div><dt>Conditional edge</dt><dd>A function that reads the state and returns the next node's name or <code>END</code>. G1's <code>after_check</code> chooses between fixing and stopping.</dd></div><div><dt>Recursion limit</dt><dd>LangGraph's cap on steps in one run. Since version 1.1.4 the default is 10,007, so G1 sets 8 itself, as a backstop; the longest real path is 6 (draft, check, fix, check, fix, check).</dd></div><div><dt>Runtime context</dt><dd>Objects passed to every node outside the state, declared with <code>context_schema</code> and given with <code>ainvoke(..., context=...)</code>. G1 passes the model call (<code>llm</code>) this way, so tests can pass a stub.</dd></div><div><dt>Checkpointer</dt><dd>LangGraph's way to save state between runs. G1 is compiled without one: the state lives for one request, and drafts are kept by CAP in HANA.</dd></div><div><dt>by_model</dt><dd>Each finding says whether the model wrote the text in this request (G1 may fix it) or a person typed it earlier (it is shown to the manager and never rewritten).</dd></div><div><dt>LangSmith</dt><dd>LangChain's hosted tracing service. It stays off, because it would send prompts and JD text outside the client's BTP account; jd-ai refuses to start if tracing is on (step 3).</dd></div><div><dt>Embedding</dt><dd>A list of numbers (a vector) that stands for the meaning of a text. Texts with similar meaning get vectors that point the same way. CAP stores the master's vector in HANA (<code>REAL_VECTOR</code>) with the model that made it; vectors of different models cannot be compared.</dd></div><div><dt>Cosine similarity</dt><dd>How closely two vectors point the same way: 1.0 is the same meaning, lower is more different. D6 approves a manager's version at once when it is 0.85 or more and the length stays within 70 to 140% of the master.</dd></div></dl></div>
 <div class="part"><h3>Walkthrough</h3><ol class="tasks"><li><h4>Install LangGraph</h4><p class="where"><b>Where:</b> <code>jd-ai/requirements.txt</code> and your terminal</p><ol class="do"><li>Add <code>langgraph==1.2.19</code> and install it.</li><li>Create the package <code>app/flows</code> (an empty <code>__init__.py</code>) and the folder <code>shared</code>.</li></ol><p class="codefile">terminal</p><pre><code>echo &quot;langgraph==1.2.19&quot; &gt;&gt; requirements.txt
 pip install -r requirements-dev.txt
 mkdir -p app/flows shared &amp;&amp; touch app/flows/__init__.py
@@ -2665,7 +2692,143 @@ async def run_draft(body: DraftRequest, llm, seconds: float, request_id: str = &
     return DraftResponse(draft=state[&quot;draft&quot;], findings=state[&quot;findings&quot;], fixed=state[&quot;fixed&quot;],
                          rounds=state[&quot;rounds&quot;], stopped=stopped_reason(state),
                          steps=state[&quot;steps&quot;], model=models[0] if models else &quot;&quot;,
-                         prompt_version=PROMPT_VERSION)</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.flows.draft import draft_graph; print(sorted(draft_graph.get_graph().nodes))"</code> lists <code>__end__</code>, <code>__start__</code>, <code>check</code>, <code>draft</code> and <code>fix</code>.</p></li><li><h4>Wire /ai/draft and /ai/check</h4><p class="where"><b>Where:</b> <code>app/api.py</code> (replace the whole file)</p><ol class="do"><li>Replace <code>app/api.py</code> with the version below. <code>/ai/draft</code> runs G1 with <code>llm=Depends(get_llm)</code>; <code>/ai/check</code> now checks sentences a person typed: the word list first, then the AI review for the rest.</li><li>If the first draft call fails, there is no draft to return: the AI Core error goes back with its contract code (for example 503 with <code>Retry-After</code>). If G1 ever hits its recursion limit, the answer is 500 <code>FLOW_LIMIT</code>.</li><li>The deviation part of <code>/ai/check</code> (D6's <code>deviation_ok</code> with embeddings) is still the stub; it is needed before the CAP developer's step 10 (Approve and apply).</li><li>The contract does not change: <code>Depends</code> parameters do not appear in OpenAPI. The contract test from step 3 proves it.</li></ol><p class="codefile">app/api.py</p><pre><code>&quot;&quot;&quot;The internal AI API (C3.3). Every route needs the AI.Invoke token (router dependency).&quot;&quot;&quot;
+                         prompt_version=PROMPT_VERSION)</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.flows.draft import draft_graph; print(sorted(draft_graph.get_graph().nodes))"</code> lists <code>__end__</code>, <code>__start__</code>, <code>check</code>, <code>draft</code> and <code>fix</code>.</p></li><li><h4>Write the embeddings call</h4><p class="where"><b>Where:</b> <code>app/ai/embed.py</code></p><ol class="do"><li>Create the file below. <code>embed_texts(texts)</code> calls the embeddings endpoint of the same orchestration deployment (<code>aembed</code> in the SDK's V2 API, the <code>/v2/embeddings</code> path), with the same data masking as every other call (D6), and returns one vector per text, in order, plus a log line.</li><li>Set <code>JD_AI_EMBEDDING_MODEL</code> to the embedding model you chose in the <b>Model Library</b>. <code>JD_AI_EMBEDDING_DIMENSIONS</code> defaults to 1536 and is passed as the model's <code>dimensions</code> parameter, so the vectors fit <code>REAL_VECTOR(1536)</code> in D5.</li><li>Texts are sent as <code>DOCUMENT</code>, the input type the SDK offers for texts that are stored and compared.</li><li><code>get_embedder()</code> is the FastAPI dependency; tests replace it with a stub, as they do for <code>get_llm</code>.</li></ol><p class="codefile">app/ai/embed.py</p><pre><code>&quot;&quot;&quot;embed_texts: embeddings through SAP AI Core orchestration (V2 /embeddings), with the same
+data masking as every other call (D6). Used by /ai/embed and the deviation check.&quot;&quot;&quot;
+import json
+import logging
+import time
+
+import httpx
+from gen_ai_hub.orchestration_v2 import (
+    EmbeddingsInput, EmbeddingsInputType, EmbeddingsModelConfig, EmbeddingsModelDetails,
+    EmbeddingsModelParams, EmbeddingsModuleConfigs, EmbeddingsOrchestrationConfig,
+    OrchestrationError)
+
+from app.ai.llm import MASKING, AICoreFailure, ModelAnswerError, service
+from app.settings import settings
+
+log = logging.getLogger(&quot;app.ai.embed&quot;)
+
+
+def embedding_config() -&gt; EmbeddingsOrchestrationConfig:
+    s = settings()
+    if not s.embedding_model:
+        raise RuntimeError(&quot;Set JD_AI_EMBEDDING_MODEL to an embedding model from the Model Library&quot;)
+    model = EmbeddingsModelDetails(name=s.embedding_model, version=s.model_version,
+                                   params=EmbeddingsModelParams(dimensions=s.embedding_dimensions))
+    return EmbeddingsOrchestrationConfig(modules=EmbeddingsModuleConfigs(
+        embeddings=EmbeddingsModelConfig(model=model), masking=MASKING))
+
+
+async def embed_texts(texts: list[str]) -&gt; tuple[list[list[float]], dict]:
+    &quot;&quot;&quot;One vector per text, in order, and one log line for AUDIT_LOG.&quot;&quot;&quot;
+    started = time.monotonic()
+    try:
+        result = await service().aembed(
+            config=embedding_config(), timeout=10,
+            input=EmbeddingsInput(text=texts, type=EmbeddingsInputType.DOCUMENT))
+    except OrchestrationError as err:
+        retry_after = err.headers.get(&quot;Retry-After&quot;) if err.headers else None
+        log.warning(json.dumps({&quot;ai_core_error&quot;: err.code, &quot;location&quot;: err.location,
+                                &quot;request_id&quot;: err.request_id, &quot;step&quot;: &quot;embed&quot;}))
+        if err.code == 429:
+            raise AICoreFailure(503, &quot;AI_CORE_BUSY&quot;, &quot;AI Core rate limit&quot;, retry_after) from None
+        raise AICoreFailure(502, &quot;AI_CORE_ERROR&quot;, f&quot;{err.location}: {err.message}&quot;) from None
+    except httpx.TimeoutException:
+        raise AICoreFailure(504, &quot;TIMEOUT&quot;, &quot;No embeddings from AI Core within 10 s&quot;) from None
+    except httpx.HTTPError as err:
+        raise AICoreFailure(502, &quot;AI_CORE_ERROR&quot;, type(err).__name__) from None
+    final = result.final_result
+    vectors = [d.embedding for d in sorted(final.data, key=lambda d: d.index)]
+    if len(vectors) != len(texts) or any(not isinstance(v, list) for v in vectors):
+        raise ModelAnswerError(&quot;embed: one float vector per text was expected&quot;)
+    line = {&quot;step&quot;: &quot;embed&quot;, &quot;ms&quot;: int((time.monotonic() - started) * 1000), &quot;model&quot;: final.model,
+            &quot;tokens&quot;: final.usage.total_tokens, &quot;prompt_tokens&quot;: final.usage.prompt_tokens,
+            &quot;completion_tokens&quot;: 0}
+    log.info(json.dumps(line))
+    return vectors, line
+
+
+def get_embedder():
+    &quot;&quot;&quot;FastAPI dependency for the embeddings call; tests override it with a stub.&quot;&quot;&quot;
+    return embed_texts</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.ai.embed import get_embedder, embed_texts; print(get_embedder() is embed_texts)"</code> prints <code>True</code>.</p></li><li><h4>Write the deviation check</h4><p class="where"><b>Where:</b> <code>app/flows/deviation.py</code></p><ol class="do"><li>Create the file below. It is D6's <code>deviation_ok</code>: locked sections unchanged, the master's required skills still there, the cosine similarity of the two embeddings at least <code>min_similarity</code>, and the length of the version within <code>min_growth</code> to <code>max_growth</code> of the master. All four pass: <code>APPROVED</code>; otherwise <code>PENDING_HR</code> with the reason. The answer always carries the scores, so HR sees them.</li><li>The thresholds come from the request (<code>deviation_rules</code>), which CAP fills from Settings; D6's starting values 0.85, 0.7 and 1.4 are the defaults, and step 24 tunes them on real versions.</li><li><code>jd_text</code> builds one text per JD from its sections. <code>/ai/embed</code> and <code>/ai/check</code> both use it, so a stored master vector and a new one are made from the same text.</li><li>Who embeds what: CAP sends the master's stored vector and the model it was made with; jd-ai embeds only the version. If the vector is missing, or its model or size differs from <code>JD_AI_EMBEDDING_MODEL</code> (for example after a model change), jd-ai embeds the master text too, compares the two new vectors and returns the master's new vector in <code>new_master_embedding</code>, so CAP replaces the stored one.</li><li>If the version's text equals the master's, the similarity is 1.0 and no AI call is made.</li><li>The deviation is never part of G1's fix loop (C3.6): CAP asks for it at Approve and apply.</li></ol><p class="codefile">app/flows/deviation.py</p><pre><code>&quot;&quot;&quot;D6&#x27;s deviation check at Approve and apply (FR-5): a small change is APPROVED at once,
+a big one goes to HR (PENDING_HR). CAP asks for it; the score is never part of G1&#x27;s loop.&quot;&quot;&quot;
+import math
+
+from app.flows.checks import norm, parts
+from app.schemas import JD, Deviation, DeviationRules, MasterJD
+
+
+def jd_text(sections) -&gt; str:
+    &quot;&quot;&quot;One text per JD, built the same way for /ai/embed and /ai/check.&quot;&quot;&quot;
+    return &quot;\n&quot;.join(&quot; &quot;.join(parts(sec.model_dump())) for _, sec in sections)
+
+
+def cosine(a: list[float], b: list[float]) -&gt; float:
+    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(y * y for y in b))
+    return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
+
+
+def locked_equal(master: MasterJD, rendered: JD) -&gt; bool:
+    for key, sec in master.sections:
+        if sec.locked and parts(sec.model_dump()) != parts(getattr(rendered.sections, key).model_dump()):
+            return False
+    return True
+
+
+def skills_kept(master: MasterJD, rendered: JD) -&gt; bool:
+    required = {norm(s.name) for s in master.sections.skills_required.items}
+    have = ({norm(s.name) for s in rendered.sections.skills_required.items}
+            | {norm(i) for i in rendered.sections.skills_nice.items})
+    return required &lt;= have
+
+
+async def check_deviation(master: MasterJD, rendered: JD, rules: DeviationRules, embed, model: str,
+                          master_embedding: list[float] | None = None,
+                          master_embedding_model: str | None = None):
+    &quot;&quot;&quot;Returns (Deviation, the master&#x27;s new vector or None, log lines).
+
+    CAP sends the master&#x27;s stored vector and its model. jd-ai embeds only the version, unless the
+    stored vector is missing or was made with another model or size: then it embeds the master
+    too and returns the new vector, so CAP can store it.&quot;&quot;&quot;
+    m_text, r_text = jd_text(master.sections), jd_text(rendered.sections)
+    growth = round(len(r_text) / max(1, len(m_text)), 3)
+    new_master, lines = None, []
+    if norm(m_text) == norm(r_text):
+        similarity = 1.0  # nothing changed: no AI call
+    else:
+        reuse = master_embedding is not None and master_embedding_model == model
+        vectors, line = await embed([r_text] if reuse else [m_text, r_text])
+        lines.append(line)
+        version_vec = vectors[-1]
+        if reuse and len(master_embedding) == len(version_vec):
+            master_vec = master_embedding
+        else:
+            if reuse:  # same name, other size: embed the master again
+                again, line = await embed([m_text])
+                lines.append(line)
+                master_vec = again[0]
+            else:
+                master_vec = vectors[0]
+            new_master = master_vec
+        similarity = round(cosine(master_vec, version_vec), 4)
+
+    locked, skills = locked_equal(master, rendered), skills_kept(master, rendered)
+    if not locked:
+        decision, reason = &quot;PENDING_HR&quot;, &quot;A locked section changed&quot;
+    elif not skills:
+        decision, reason = &quot;PENDING_HR&quot;, &quot;A required skill was removed&quot;
+    elif similarity &lt; rules.min_similarity:
+        decision, reason = &quot;PENDING_HR&quot;, f&quot;Similarity {similarity} is below {rules.min_similarity}&quot;
+    elif not rules.min_growth &lt;= growth &lt;= rules.max_growth:
+        decision, reason = &quot;PENDING_HR&quot;, (f&quot;Length is {growth:.0%} of the master; allowed &quot;
+                                          f&quot;{rules.min_growth:.0%} to {rules.max_growth:.0%}&quot;)
+    else:
+        decision, reason = &quot;APPROVED&quot;, &quot;Small change&quot;
+    deviation = Deviation(similarity=similarity, growth=growth, locked_equal=locked,
+                          skills_kept=skills, decision=decision, reason=reason,
+                          embedding_model=model)
+    return deviation, new_master, lines</code></pre><p class="check"><b>Check:</b> <code>python -c "from app.flows.deviation import cosine; print(cosine([1, 0], [1, 0]))"</code> prints <code>1.0</code>.</p></li><li><h4>Wire /ai/draft, /ai/check and /ai/embed</h4><p class="where"><b>Where:</b> <code>app/api.py</code> (replace the whole file)</p><ol class="do"><li>Replace <code>app/api.py</code> with the version below. <code>/ai/draft</code> runs G1 with <code>llm=Depends(get_llm)</code>. <code>/ai/check</code> checks sentences a person typed (the word list first, then the AI review for the rest) and, when the request has <code>master</code> and <code>rendered</code>, runs the deviation check. <code>/ai/embed</code> returns one vector per JD with the model name and the size.</li><li>If the first draft call fails, there is no draft to return: the AI Core error goes back with its contract code (for example 503 with <code>Retry-After</code>). If G1 ever hits its recursion limit, the answer is 500 <code>FLOW_LIMIT</code>.</li><li>Both calls stay inside the contract's time-outs: 8 seconds for the work in <code>/ai/check</code> (10 in <code>contract/limits.json</code>) and 10 for <code>/ai/embed</code>.</li><li>The contract does not change: <code>Depends</code> parameters do not appear in OpenAPI. The contract test from step 3 proves it.</li></ol><p class="codefile">app/api.py</p><pre><code>&quot;&quot;&quot;The internal AI API (C3.3). Every route needs the AI.Invoke token (router dependency).&quot;&quot;&quot;
 import asyncio
 
 from fastapi import APIRouter, Depends, Request
@@ -2673,9 +2836,11 @@ from langgraph.errors import GraphRecursionError
 
 from app import samples
 from app import schemas as s
+from app.ai.embed import get_embedder
 from app.ai.llm import AICoreFailure, get_llm
 from app.errors import ApiError
 from app.flows.checks import find_promises, promise_words_hit
+from app.flows.deviation import check_deviation, jd_text
 from app.flows.draft import run_draft
 from app.security import require_ai_invoke
 from app.settings import settings
@@ -2696,6 +2861,12 @@ router = APIRouter(prefix=&quot;/ai&quot;, dependencies=[Depends(require_ai_invo
 def to_api_error(err: AICoreFailure) -&gt; ApiError:
     headers = {&quot;Retry-After&quot;: err.retry_after} if err.retry_after else None
     return ApiError(err.status, err.code, err.message, headers)
+
+
+def step_line(step: str, line: dict) -&gt; s.StepLog:
+    return s.StepLog(step=step, ms=line.get(&quot;ms&quot;, 0), model=line.get(&quot;model&quot;),
+                     prompt_tokens=line.get(&quot;prompt_tokens&quot;, 0),
+                     completion_tokens=line.get(&quot;completion_tokens&quot;, 0))
 
 
 @router.post(&quot;/draft&quot;, response_model=s.DraftResponse, summary=&quot;G1: draft, check and fix (FR-1)&quot;)
@@ -2719,29 +2890,43 @@ async def translate(body: s.TranslateRequest) -&gt; s.TranslateResponse:
 
 
 @router.post(&quot;/check&quot;, response_model=s.CheckResponse, summary=&quot;Typed promises (FR-15), deviation&quot;)
-async def check(body: s.CheckRequest, llm=Depends(get_llm)) -&gt; s.CheckResponse:
+async def check(body: s.CheckRequest, llm=Depends(get_llm),
+                embedder=Depends(get_embedder)) -&gt; s.CheckResponse:
     words = [t for t in body.sentences if promise_words_hit(t, body.promise_words)]
     hits = [s.PromiseHit(sentence=t, by=&quot;words&quot;, reason=&quot;word list&quot;) for t in words]
     rest, steps = [t for t in body.sentences if t not in words], []
-    if rest:
-        try:
+    deviation = new_master = None
+    try:
+        if rest:
             flags, line = await asyncio.wait_for(find_promises(rest, llm), timeout=8)
-        except TimeoutError:
-            raise ApiError(504, &quot;TIMEOUT&quot;, &quot;The AI review took too long&quot;) from None
-        except AICoreFailure as err:
-            raise to_api_error(err) from None
-        hits += [s.PromiseHit(sentence=t, by=&quot;model&quot;, reason=&quot;AI review&quot;)
-                 for t, flag in zip(rest, flags) if flag]
-        steps.append(s.StepLog(step=&quot;promise_review&quot;, ms=line.get(&quot;ms&quot;, 0), model=line.get(&quot;model&quot;),
-                               prompt_tokens=line.get(&quot;prompt_tokens&quot;, 0),
-                               completion_tokens=line.get(&quot;completion_tokens&quot;, 0)))
-    deviation = samples.check_response(body).deviation  # stub until the deviation check is built
-    return s.CheckResponse(promises=hits, deviation=deviation, steps=steps)
+            hits += [s.PromiseHit(sentence=t, by=&quot;model&quot;, reason=&quot;AI review&quot;)
+                     for t, flag in zip(rest, flags) if flag]
+            steps.append(step_line(&quot;promise_review&quot;, line))
+        if body.master and body.rendered:  # the deviation check at Approve and apply (FR-5)
+            deviation, new_master, lines = await asyncio.wait_for(check_deviation(
+                body.master, body.rendered, body.deviation_rules, embedder,
+                settings().embedding_model, body.master_embedding, body.master_embedding_model),
+                timeout=8)
+            steps += [step_line(&quot;deviation&quot;, line) for line in lines]
+    except TimeoutError:
+        raise ApiError(504, &quot;TIMEOUT&quot;, &quot;The check took too long&quot;) from None
+    except AICoreFailure as err:
+        raise to_api_error(err) from None
+    return s.CheckResponse(promises=hits, deviation=deviation, new_master_embedding=new_master,
+                           steps=steps)
 
 
 @router.post(&quot;/embed&quot;, response_model=s.EmbedResponse, summary=&quot;Embeddings for masters&quot;)
-async def embed(body: s.EmbedRequest) -&gt; s.EmbedResponse:
-    return samples.embed_response(body)
+async def embed(body: s.EmbedRequest, embedder=Depends(get_embedder)) -&gt; s.EmbedResponse:
+    try:
+        vectors, line = await asyncio.wait_for(
+            embedder([jd_text(jd.sections) for jd in body.jds]), timeout=10)
+    except TimeoutError:
+        raise ApiError(504, &quot;TIMEOUT&quot;, &quot;No embeddings within 10 seconds&quot;) from None
+    except AICoreFailure as err:
+        raise to_api_error(err) from None
+    return s.EmbedResponse(model=settings().embedding_model, dimensions=len(vectors[0]),
+                           vectors=vectors, steps=[step_line(&quot;embed&quot;, line)])
 
 
 @router.post(&quot;/research&quot;, response_model=s.ResearchResponse, summary=&quot;G3: market research (FR-2)&quot;)
@@ -2751,8 +2936,9 @@ async def research(body: s.ResearchRequest) -&gt; s.ResearchResponse:
 
 @router.post(&quot;/eval&quot;, response_model=s.EvalResponse, summary=&quot;Run the evaluation set&quot;)
 async def evaluate(body: s.EvalRequest) -&gt; s.EvalResponse:
-    return samples.eval_response(body)  # stub until step 12</code></pre><p class="check"><b>Check:</b> <code>python -m pytest -q tests/test_contract.py</code> passes without re-exporting the contract.</p></li><li><h4>Replace AI Core with a stub in tests</h4><p class="where"><b>Where:</b> <code>tests/fakes.py</code> and <code>tests/conftest.py</code> (add at the end)</p><ol class="do"><li>Create <code>tests/fakes.py</code> below. <code>FakeLLM</code> is called exactly like <code>ask_json</code> (<code>name</code>, <code>system</code>, <code>user</code>, <code>values</code>, <code>schema</code>, <code>temperature</code>). It replays scripted drafts for <code>jd_draft</code> and answers <code>promise_review</code> from a set of sentences.</li><li>Add the fixture below to the end of <code>tests/conftest.py</code>. It gives every API test a stub through <code>app.dependency_overrides[get_llm]</code>, so no test ever reaches AI Core.</li></ol><p class="codefile">tests/fakes.py</p><pre><code>&quot;&quot;&quot;A stand-in for app.ai.llm.ask_json: replays scripted answers, so every path runs offline.&quot;&quot;&quot;
+    return samples.eval_response(body)  # stub until step 12</code></pre><p class="check"><b>Check:</b> <code>python -m pytest -q tests/test_contract.py</code> passes without re-exporting the contract: the shapes of <code>/ai/check</code> and <code>/ai/embed</code> were already agreed in step 3.</p></li><li><h4>Replace AI Core with a stub in tests</h4><p class="where"><b>Where:</b> <code>tests/fakes.py</code> and <code>tests/conftest.py</code> (add at the end)</p><ol class="do"><li>Create <code>tests/fakes.py</code> below. <code>FakeLLM</code> is called exactly like <code>ask_json</code> (<code>name</code>, <code>system</code>, <code>user</code>, <code>values</code>, <code>schema</code>, <code>temperature</code>). It replays scripted drafts for <code>jd_draft</code> and answers <code>promise_review</code> from a set of sentences. <code>FakeEmbedder</code> is called like <code>embed_texts</code> and returns a bag-of-words vector per text, so similar texts score high.</li><li>Add the two fixtures below to the end of <code>tests/conftest.py</code>. They give every API test stubs through <code>app.dependency_overrides[get_llm]</code> and <code>app.dependency_overrides[get_embedder]</code>, so no test ever reaches AI Core. Keep them as two fixtures: step 12 replaces <code>offline_ai</code> on its own.</li></ol><p class="codefile">tests/fakes.py</p><pre><code>&quot;&quot;&quot;Stand-ins for AI Core (ask_json and embed_texts), so every path runs offline.&quot;&quot;&quot;
 import json
+import zlib
 
 from app import samples
 from app.schemas import JD
@@ -2794,14 +2980,44 @@ class FakeLLM:
             sentences = json.loads(values[&quot;sentences&quot;])
             return {&quot;results&quot;: [{&quot;index&quot;: i, &quot;promise&quot;: s in self.promises, &quot;reason&quot;: &quot;fake&quot;}
                                 for i, s in enumerate(sentences)]}, LINE
-        raise AssertionError(f&quot;unexpected model call {name}&quot;)</code></pre><p class="codefile">tests/conftest.py (add at the end)</p><pre><code>@pytest.fixture(autouse=True)
+        raise AssertionError(f&quot;unexpected model call {name}&quot;)
+
+
+class FakeEmbedder:
+    &quot;&quot;&quot;Same call as embed_texts: a bag-of-words vector per text, so similar texts score high.&quot;&quot;&quot;
+    def __init__(self, dims: int = 64):
+        self.dims, self.calls = dims, []
+
+    async def __call__(self, texts: list[str]):
+        self.calls.append(list(texts))
+        vectors = []
+        for text in texts:
+            vector = [0.0] * self.dims
+            for word in text.lower().split():
+                vector[zlib.crc32(word.encode()) % self.dims] += 1.0
+            vectors.append(vector)
+        return vectors, {&quot;step&quot;: &quot;embed&quot;, &quot;ms&quot;: 1, &quot;model&quot;: &quot;fake-embed&quot;, &quot;tokens&quot;: 10,
+                         &quot;prompt_tokens&quot;: 10, &quot;completion_tokens&quot;: 0}</code></pre><p class="codefile">tests/conftest.py (add at the end)</p><pre><code>@pytest.fixture(autouse=True)
 def offline_ai():
     &quot;&quot;&quot;No test reaches AI Core: by default the API gets a fake that returns the master.&quot;&quot;&quot;
     from app.ai.llm import get_llm
     from tests.fakes import FakeLLM, jd_with
     app.dependency_overrides[get_llm] = lambda: FakeLLM([jd_with()])
     yield
-    app.dependency_overrides.clear()</code></pre><p class="check"><b>Check:</b> Used by the next three tasks.</p></li><li><h4>Test the checks</h4><p class="where"><b>Where:</b> <code>tests/test_checks.py</code></p><ol class="do"><li>Create the file below. It runs every case in <code>shared/rule-cases.json</code>, and checks that a locked section is put back without a finding, that a lost placeholder is the model's fault, and that text a person typed is not.</li></ol><p class="codefile">tests/test_checks.py</p><pre><code>import asyncio
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def offline_embeddings(monkeypatch):
+    &quot;&quot;&quot;No test reaches AI Core for embeddings either: a bag-of-words stub.&quot;&quot;&quot;
+    from app.ai.embed import get_embedder
+    from tests.fakes import FakeEmbedder
+    monkeypatch.setenv(&quot;JD_AI_EMBEDDING_MODEL&quot;, &quot;fake-embed&quot;)
+    settings.cache_clear()
+    app.dependency_overrides[get_embedder] = lambda: FakeEmbedder()
+    yield
+    app.dependency_overrides.pop(get_embedder, None)
+    settings.cache_clear()</code></pre><p class="check"><b>Check:</b> Used by the next three tasks.</p></li><li><h4>Test the checks</h4><p class="where"><b>Where:</b> <code>tests/test_checks.py</code></p><ol class="do"><li>Create the file below. It runs every case in <code>shared/rule-cases.json</code>, and checks that a locked section is put back without a finding, that a lost placeholder is the model's fault, and that text a person typed is not.</li></ol><p class="codefile">tests/test_checks.py</p><pre><code>import asyncio
 import json
 from pathlib import Path
 
@@ -2932,7 +3148,7 @@ def test_master_mode_does_not_check_promises():
 def test_recursion_limit_is_a_backstop(monkeypatch):
     monkeypatch.setattr(g1, &quot;MAX_FIXES&quot;, 99)  # pretend the counter is broken
     with pytest.raises(GraphRecursionError):
-        run(FakeLLM([jd_with(team_context=&quot;He will lead the team.&quot;)]))</code></pre><p class="check"><b>Check:</b> <code>python -m pytest -q tests/test_draft_flow.py</code> shows 10 passed.</p></li><li><h4>Test the endpoints</h4><p class="where"><b>Where:</b> <code>tests/test_draft_endpoint.py</code></p><ol class="do"><li>Create the file below: <code>/ai/draft</code> runs G1 and returns a valid <code>DraftResponse</code>; a busy AI Core gives 503 with <code>Retry-After</code>; <code>/ai/check</code> flags a promise by the word list and a reworded one by the AI review.</li><li>Run the whole suite.</li></ol><p class="codefile">tests/test_draft_endpoint.py</p><pre><code>import pytest
+        run(FakeLLM([jd_with(team_context=&quot;He will lead the team.&quot;)]))</code></pre><p class="check"><b>Check:</b> <code>python -m pytest -q tests/test_draft_flow.py</code> shows 10 passed.</p></li><li><h4>Test the endpoints</h4><p class="where"><b>Where:</b> <code>tests/test_draft_endpoint.py</code></p><ol class="do"><li>Create the file below: <code>/ai/draft</code> runs G1 and returns a valid <code>DraftResponse</code>; a busy AI Core gives 503 with <code>Retry-After</code>; <code>/ai/check</code> flags a promise by the word list and a reworded one by the AI review.</li></ol><p class="codefile">tests/test_draft_endpoint.py</p><pre><code>import pytest
 
 from app import samples
 from app.ai.llm import AICoreFailure, get_llm
@@ -2972,7 +3188,108 @@ def test_check_flags_typed_promises(dev_client, use_fake):
     r = dev_client.post(&quot;/ai/check&quot;, json=body)
     hits = CheckResponse.model_validate(r.json()).promises
     assert [(h.sentence, h.by) for h in hits] == [(&quot;You will get a joining bonus.&quot;, &quot;words&quot;),
-                                                   (reworded, &quot;model&quot;)]</code></pre><p class="codefile">terminal</p><pre><code>python -m pytest -q        # expect: 53 passed, 1 skipped</code></pre><p class="check"><b>Check:</b> <code>53 passed, 1 skipped</code>.</p></li><li><h4>Try it against AI Core and measure</h4><p class="where"><b>Where:</b> Your laptop: jd-ai in local mode with your step 6 config file</p><ol class="do"><li>Start jd-ai in local mode and send twenty drafts of the sample request, as below.</li><li>Read the step lines: how long the draft call takes, how often a fix runs, and the tokens. Note the time of a whole fix round (fix plus check).</li><li>If a fix round at the 95th percentile takes longer than 5 seconds, raise <code>FIX_SECONDS</code> or choose a faster model; if drafts often stop with <code>deadline</code>, the model is too slow for FR-1.</li><li>Try instructions that ask for a bonus or a raise. The model must not write them; if it does, G1 must fix them or return a finding.</li></ol><p class="codefile">terminal</p><pre><code># Terminal 1: local mode with the real AI Core (your ~/.aicore/config.json from step 6)
+                                                   (reworded, &quot;model&quot;)]</code></pre><p class="check"><b>Check:</b> <code>python -m pytest -q tests/test_draft_endpoint.py</code> shows 3 passed.</p></li><li><h4>Test the embeddings and the deviation check</h4><p class="where"><b>Where:</b> <code>tests/test_deviation.py</code> and <code>tests/test_embed.py</code></p><ol class="do"><li>Create <code>test_deviation.py</code> below: an unchanged version is approved with no AI call; a small change is approved and the master's new vector comes back; a stored vector of the same model is reused; a stored vector of another model is replaced; the thresholds come from the request; a much longer version, a changed locked section and a removed required skill each go to HR.</li><li>Create <code>test_embed.py</code> below: the embeddings call is masked and sized, the vectors come back in input order, and the two endpoints answer through the API.</li><li>Run the whole suite.</li></ol><p class="codefile">tests/test_deviation.py</p><pre><code>&quot;&quot;&quot;D6&#x27;s deviation check (FR-5), with the embeddings replaced by FakeEmbedder.&quot;&quot;&quot;
+import asyncio
+
+from app import samples
+from app.flows import deviation as dv
+from app.schemas import DeviationRules
+from tests.fakes import FakeEmbedder, jd_with
+
+
+def run(version, rules=DeviationRules(), **stored):
+    embedder = FakeEmbedder()
+    out = asyncio.run(dv.check_deviation(samples.master(), version, rules, embedder, &quot;fake-embed&quot;,
+                                         **stored))
+    return out, embedder
+
+
+def test_unchanged_version_is_approved_without_an_ai_call():
+    (d, new, _), embedder = run(jd_with())
+    assert (d.decision, d.similarity, new, embedder.calls) == (&quot;APPROVED&quot;, 1.0, None, [])
+
+
+def test_small_change_is_approved_and_the_master_vector_comes_back():
+    (d, new, lines), embedder = run(samples.rendered())
+    assert d.decision == &quot;APPROVED&quot; and d.similarity &gt;= 0.85 and 0.7 &lt;= d.growth &lt;= 1.4
+    assert len(embedder.calls[0]) == 2 and new is not None and len(lines) == 1
+
+
+def test_stored_vector_of_the_same_model_is_reused():
+    stored = asyncio.run(FakeEmbedder()([dv.jd_text(samples.master().sections)]))[0][0]
+    (d, new, _), embedder = run(samples.rendered(), master_embedding=stored,
+                                master_embedding_model=&quot;fake-embed&quot;)
+    assert embedder.calls == [[dv.jd_text(samples.rendered().sections)]] and new is None
+
+
+def test_stored_vector_of_another_model_is_replaced():
+    (d, new, _), embedder = run(samples.rendered(), master_embedding=[1.0, 0.0],
+                                master_embedding_model=&quot;old-model&quot;)
+    assert len(embedder.calls[0]) == 2 and new is not None and d.embedding_model == &quot;fake-embed&quot;
+
+
+def test_thresholds_come_from_the_request():
+    (d, _, _), _ = run(samples.rendered(), rules=DeviationRules(min_similarity=0.999))
+    assert d.decision == &quot;PENDING_HR&quot; and d.reason.startswith(&quot;Similarity&quot;)
+
+
+def test_a_much_longer_version_goes_to_hr():
+    text = samples.master().sections.long_description.text + &quot; We also build reports.&quot; * 40
+    (d, _, _), _ = run(jd_with(long_description=text))
+    assert d.decision == &quot;PENDING_HR&quot; and d.growth &gt; 1.4
+
+
+def test_a_locked_change_goes_to_hr():
+    version = jd_with()
+    version.sections.responsibilities.items = [&quot;Manage the budget&quot;]
+    (d, _, _), _ = run(version)
+    assert (d.decision, d.locked_equal) == (&quot;PENDING_HR&quot;, False)
+
+
+def test_a_removed_required_skill_goes_to_hr():
+    version = jd_with()
+    version.sections.skills_required.items = version.sections.skills_required.items[:1]
+    (d, _, _), _ = run(version)
+    assert (d.decision, d.skills_kept) == (&quot;PENDING_HR&quot;, False)</code></pre><p class="codefile">tests/test_embed.py</p><pre><code>import asyncio
+from types import SimpleNamespace
+
+from app import samples
+from app.ai import embed
+from app.schemas import CheckResponse, EmbedResponse
+
+
+class FakeService:
+    &quot;&quot;&quot;Stands in for OrchestrationService.aembed: two vectors, out of order.&quot;&quot;&quot;
+    async def aembed(self, **kwargs):
+        data = [SimpleNamespace(index=1, embedding=[0.0, 1.0]),
+                SimpleNamespace(index=0, embedding=[1.0, 0.0])]
+        usage = SimpleNamespace(total_tokens=12, prompt_tokens=12)
+        return SimpleNamespace(final_result=SimpleNamespace(data=data, model=&quot;emb&quot;, usage=usage))
+
+
+def test_embeddings_are_masked_and_sized():
+    modules = embed.embedding_config().modules
+    assert modules.masking is not None
+    assert modules.embeddings.model.params.dimensions == 1536
+
+
+def test_vectors_come_back_in_input_order(monkeypatch):
+    monkeypatch.setattr(embed, &quot;service&quot;, lambda: FakeService())
+    vectors, line = asyncio.run(embed.embed_texts([&quot;first&quot;, &quot;second&quot;]))
+    assert vectors == [[1.0, 0.0], [0.0, 1.0]] and line[&quot;tokens&quot;] == 12
+
+
+def test_embed_endpoint(dev_client):
+    r = dev_client.post(&quot;/ai/embed&quot;, json=samples.embed_request().model_dump(mode=&quot;json&quot;))
+    out = EmbedResponse.model_validate(r.json())
+    assert (out.model, out.dimensions, len(out.vectors)) == (&quot;fake-embed&quot;, 64, 1)
+
+
+def test_check_endpoint_runs_the_deviation(dev_client):
+    r = dev_client.post(&quot;/ai/check&quot;, json=samples.check_request().model_dump(mode=&quot;json&quot;))
+    out = CheckResponse.model_validate(r.json())
+    assert out.deviation.decision == &quot;APPROVED&quot; and out.new_master_embedding is not None
+    assert [s.step for s in out.steps] == [&quot;promise_review&quot;, &quot;deviation&quot;]</code></pre><p class="codefile">terminal</p><pre><code>python -m pytest -q        # expect: 65 passed, 1 skipped</code></pre><p class="check"><b>Check:</b> <code>65 passed, 1 skipped</code>.</p></li><li><h4>Try it against AI Core and measure</h4><p class="where"><b>Where:</b> Your laptop: jd-ai in local mode with your step 6 config file</p><ol class="do"><li>Start jd-ai in local mode and send twenty drafts of the sample request, as below.</li><li>Read the step lines: how long the draft call takes, how often a fix runs, and the tokens. Note the time of a whole fix round (fix plus check).</li><li>If a fix round at the 95th percentile takes longer than 5 seconds, raise <code>FIX_SECONDS</code> or choose a faster model; if drafts often stop with <code>deadline</code>, the model is too slow for FR-1.</li><li>Try instructions that ask for a bonus or a raise. The model must not write them; if it does, G1 must fix them or return a finding.</li><li>Call <code>/ai/embed</code> and <code>/ai/check</code> with the example payloads (second block). Check that the size is 1536 and that the sample version, one added sentence, comes back <code>APPROVED</code> with a similarity above 0.85. Note the similarity of a few real-looking changes for HR's first view of the threshold.</li></ol><p class="codefile">terminal</p><pre><code># Terminal 1: local mode with the real AI Core (your ~/.aicore/config.json from step 6)
 export JD_DEV_AUTH=true JD_AI_MODEL=&lt;model name&gt;
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8080
 
@@ -2981,17 +3298,21 @@ for i in $(seq 1 20); do
   curl -s -o out.json -w &quot;%{time_total} s  &quot; -X POST http://127.0.0.1:8080/ai/draft \
        -H &quot;Content-Type: application/json&quot; -d @contract/examples/draft.request.json
   python -c &quot;import json; d=json.load(open(&#x27;out.json&#x27;)); print(d[&#x27;rounds&#x27;], d[&#x27;stopped&#x27;], [s[&#x27;step&#x27;] for s in d[&#x27;steps&#x27;]])&quot;
-done</code></pre><p class="check"><b>Check:</b> 19 of 20 drafts finish in under 15 seconds, and each answer lists its steps with model and tokens. Keep the numbers for step 12.</p></li><li><h4>Draw the graph for the docs</h4><p class="where"><b>Where:</b> <code>contract/g1.mmd</code></p><ol class="do"><li>Let the graph draw itself, as C3.6 asks, and commit the output with the contract, so the picture always matches the code.</li><li>Paste it into any Mermaid viewer to check it.</li></ol><p class="codefile">terminal</p><pre><code>python -c &quot;from app.flows.draft import draft_graph; print(draft_graph.get_graph().draw_mermaid())&quot; &gt; contract/g1.mmd</code></pre><p class="check"><b>Check:</b> The diagram shows <code>draft</code> to <code>check</code>, and dotted edges from <code>check</code> to <code>fix</code> and to the end, and from <code>fix</code> to <code>check</code> and to the end.</p></li></ol></div>
-<div class="part"><h3>Common mistakes</h3><div class="table-wrap"><table><thead><tr><th>What goes wrong</th><th>What to do</th></tr></thead><tbody><tr><td>A fix rewrites a sentence the manager typed.</td><td>That breaks C3.6. The typed text must reach <code>run_checks</code> through <code>current</code>; then its findings are <code>by_model: false</code> and never fixed. The test for a typed promise protects this.</td></tr><tr><td><code>GraphRecursionError</code> in production.</td><td>The counters are wrong (for example <code>rounds</code> not increased). Fix the code; the limit of 8 only stops the loop and gives 500 <code>FLOW_LIMIT</code>.</td></tr><tr><td>Drafts often stop with <code>deadline</code> or take more than 15 seconds.</td><td>The model is too slow. Measure (task 11), try a faster model or a lower reasoning effort, and keep the per-call cut-off at the deadline.</td></tr><tr><td>Every draft is blocked by a promise finding that says the AI review did not run.</td><td>The review call fails (wrong model name, rate limit, time-out). Look for <code>promise review failed</code> in the log; this fail-closed finding is on purpose.</td></tr><tr><td><i>Raise awareness</i> or <i>rewarding work</i> is flagged.</td><td>Word lists have false alarms (D6). The manager clicks Ask HR and HR overrules; add the sentence to <code>shared/rule-cases.json</code> with the agreed result.</td></tr><tr><td>German promises slip through the word list (for example <i>Jahresbonus</i>).</td><td>Word boundaries do not split German compounds, and the starter lists are English. The AI review catches many; agree German words with HR and add cases.</td></tr><tr><td>jd-srv and jd-ai disagree on a rule.</td><td>JavaScript and Python regular expressions differ (for example <code>\b</code> and letters such as ü). Both copies must pass <code>shared/rule-cases.json</code>; add the case that shows the difference.</td></tr><tr><td>A stub from another test file breaks with <code>unexpected keyword argument</code>.</td><td>Every <code>llm</code> stub must take exactly <code>name</code>, <code>system</code>, <code>user</code>, <code>values</code>, <code>schema</code> and <code>temperature</code>. Do not pass a time-out to <code>llm</code>; G1 uses <code>asyncio.wait_for</code> instead.</td></tr><tr><td>The tests call AI Core and fail without a key.</td><td>The <code>offline_ai</code> fixture is missing from <code>tests/conftest.py</code>, or a test cleared the overrides before its request. Keep the fixture as given.</td></tr></tbody></table></div></div>
-<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d7-1"><input type="checkbox" id="d7-1"><span><code>python -m pytest -q</code> shows 53 passed, 1 skipped; every G1 path in C3.6 has a test.</span></label></li><li><label for="d7-2"><input type="checkbox" id="d7-2"><span>Against AI Core, 19 of 20 drafts of the sample request finish in under 15 seconds, and the numbers are kept for step 12.</span></label></li><li><label for="d7-3"><input type="checkbox" id="d7-3"><span>Every <code>/ai/draft</code> answer lists its steps with model and tokens, the findings left, what the fixes changed and why the flow stopped.</span></label></li><li><label for="d7-4"><input type="checkbox" id="d7-4"><span><code>shared/rule-cases.json</code> is shared with the CAP developer, and the contract test passes unchanged.</span></label></li><li><label for="d7-5"><input type="checkbox" id="d7-5"><span><code>contract/g1.mmd</code> is committed.</span></label></li></ul><p class="caption">Tick the boxes as you go; they are saved in this browser only.</p></div>
-<div class="part"><h3>Hand over</h3><p>To the CAP developer (step 8): <code>/ai/draft</code> is live behind the same contract. Store <code>steps</code> in <code>AUDIT_LOG</code>; any finding blocks Approve and apply; show <code>fixed</code> on the Draft page; read <code>stopped</code> to explain the result; run jd-srv's rules again on the answer and test them against <code>shared/rule-cases.json</code>; call <code>/ai/check</code> for text a manager types. The deviation part of <code>/ai/check</code> is still a stub: build it before step 10. To steps 15 and 19: <code>app.flows.checks.run_checks</code> is the shared check; every <code>llm</code> stub must take the same keyword arguments as <code>ask_json</code>. To yourself for step 12: the measures come from <code>DraftResponse</code>.</p></div>
+done</code></pre><p class="codefile">terminal</p><pre><code># with JD_DEV_AUTH=true, JD_AI_EMBEDDING_MODEL=&lt;embedding model&gt; and jd-ai running locally
+curl -s -X POST http://127.0.0.1:8080/ai/embed -H &quot;Content-Type: application/json&quot; \
+     -d @contract/examples/embed.request.json | python -c &quot;import json,sys; d=json.load(sys.stdin); print(d[&#x27;model&#x27;], d[&#x27;dimensions&#x27;], len(d[&#x27;vectors&#x27;]))&quot;
+curl -s -X POST http://127.0.0.1:8080/ai/check -H &quot;Content-Type: application/json&quot; \
+     -d @contract/examples/check.request.json | python -c &quot;import json,sys; print(json.load(sys.stdin)[&#x27;deviation&#x27;])&quot;</code></pre><p class="check"><b>Check:</b> 19 of 20 drafts finish in under 15 seconds, and each answer lists its steps with model and tokens. Keep the numbers for step 12.</p></li><li><h4>Draw the graph for the docs</h4><p class="where"><b>Where:</b> <code>contract/g1.mmd</code></p><ol class="do"><li>Let the graph draw itself, as C3.6 asks, and commit the output with the contract, so the picture always matches the code.</li><li>Paste it into any Mermaid viewer to check it.</li></ol><p class="codefile">terminal</p><pre><code>python -c &quot;from app.flows.draft import draft_graph; print(draft_graph.get_graph().draw_mermaid())&quot; &gt; contract/g1.mmd</code></pre><p class="check"><b>Check:</b> The diagram shows <code>draft</code> to <code>check</code>, and dotted edges from <code>check</code> to <code>fix</code> and to the end, and from <code>fix</code> to <code>check</code> and to the end.</p></li></ol></div>
+<div class="part"><h3>Common mistakes</h3><div class="table-wrap"><table><thead><tr><th>What goes wrong</th><th>What to do</th></tr></thead><tbody><tr><td>A fix rewrites a sentence the manager typed.</td><td>That breaks C3.6. The typed text must reach <code>run_checks</code> through <code>current</code>; then its findings are <code>by_model: false</code> and never fixed. The test for a typed promise protects this.</td></tr><tr><td><code>GraphRecursionError</code> in production.</td><td>The counters are wrong (for example <code>rounds</code> not increased). Fix the code; the limit of 8 only stops the loop and gives 500 <code>FLOW_LIMIT</code>.</td></tr><tr><td>Drafts often stop with <code>deadline</code> or take more than 15 seconds.</td><td>The model is too slow. Measure (task 11), try a faster model or a lower reasoning effort, and keep the per-call cut-off at the deadline.</td></tr><tr><td>Every draft is blocked by a promise finding that says the AI review did not run.</td><td>The review call fails (wrong model name, rate limit, time-out). Look for <code>promise review failed</code> in the log; this fail-closed finding is on purpose.</td></tr><tr><td><i>Raise awareness</i> or <i>rewarding work</i> is flagged.</td><td>Word lists have false alarms (D6). The manager clicks Ask HR and HR overrules; add the sentence to <code>shared/rule-cases.json</code> with the agreed result.</td></tr><tr><td>German promises slip through the word list (for example <i>Jahresbonus</i>).</td><td>Word boundaries do not split German compounds, and the starter lists are English. The AI review catches many; agree German words with HR and add cases.</td></tr><tr><td>jd-srv and jd-ai disagree on a rule.</td><td>JavaScript and Python regular expressions differ (for example <code>\b</code> and letters such as ü). Both copies must pass <code>shared/rule-cases.json</code>; add the case that shows the difference.</td></tr><tr><td>A stub from another test file breaks with <code>unexpected keyword argument</code>.</td><td>Every <code>llm</code> stub must take exactly <code>name</code>, <code>system</code>, <code>user</code>, <code>values</code>, <code>schema</code> and <code>temperature</code>. Do not pass a time-out to <code>llm</code>; G1 uses <code>asyncio.wait_for</code> instead.</td></tr><tr><td>The tests call AI Core and fail without a key.</td><td>The <code>offline_ai</code> or <code>offline_embeddings</code> fixture is missing from <code>tests/conftest.py</code>, or a test cleared the overrides before its request. Keep both fixtures as given.</td></tr><tr><td>Every version goes to HR after the embedding model was changed.</td><td>Vectors of different models are not comparable. jd-ai notices a different model name or size and embeds the master again; CAP must store <code>new_master_embedding</code> with the model, and re-embed all active masters once with <code>/ai/embed</code> after a model change.</td></tr><tr><td>AI Core rejects the embeddings call with a 400 about the dimensions.</td><td>Not every embedding model takes the <code>dimensions</code> parameter. Choose one that does, or change <code>JD_AI_EMBEDDING_DIMENSIONS</code> and the size of <code>JD_MASTER.EMBEDDING</code> together with the CAP developer.</td></tr></tbody></table></div></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d7-1"><input type="checkbox" id="d7-1"><span><code>python -m pytest -q</code> shows 65 passed, 1 skipped; every G1 path in C3.6 has a test, and so does every deviation path.</span></label></li><li><label for="d7-2"><input type="checkbox" id="d7-2"><span>Against AI Core, 19 of 20 drafts of the sample request finish in under 15 seconds, and the numbers are kept for step 12.</span></label></li><li><label for="d7-3"><input type="checkbox" id="d7-3"><span>Every <code>/ai/draft</code> answer lists its steps with model and tokens, the findings left, what the fixes changed and why the flow stopped.</span></label></li><li><label for="d7-4"><input type="checkbox" id="d7-4"><span><code>shared/rule-cases.json</code> is shared with the CAP developer, and the contract test passes unchanged.</span></label></li><li><label for="d7-5"><input type="checkbox" id="d7-5"><span><code>contract/g1.mmd</code> is committed.</span></label></li><li><label for="d7-6"><input type="checkbox" id="d7-6"><span><code>/ai/embed</code> returns 1536 numbers per JD from the chosen embedding model, and <code>/ai/check</code> returns the deviation (APPROVED or PENDING_HR, similarity, growth, locked sections, skills) for the example payload.</span></label></li></ul><p class="caption">Tick the boxes as you go; they are saved in this browser only.</p></div>
+<div class="part"><h3>Hand over</h3><p>To the CAP developer. Step 8: <code>/ai/draft</code> is live behind the same contract; store <code>steps</code> in <code>AUDIT_LOG</code>; any finding blocks Approve and apply; show <code>fixed</code> on the Draft page; read <code>stopped</code> to explain the result; run jd-srv's rules again on the answer and test them against <code>shared/rule-cases.json</code>; call <code>/ai/check</code> with <code>sentences</code> for text a manager types. Step 10 (Approve and apply): call <code>/ai/check</code> with <code>master</code>, <code>rendered</code>, the master's stored vector and model, and <code>deviation_rules</code> from Settings; <code>APPROVED</code> may be written at once, <code>PENDING_HR</code> waits for HR (FR-5); if <code>new_master_embedding</code> comes back, store it with the model. Steps 16 and 17: whenever a master version is stored (the HR Head approves a master, or the nightly import finds a profile edited in Job Profile Builder), call <code>/ai/embed</code> with it and store the vector in <code>JD_MASTER.EMBEDDING</code> and the model in a new column such as <code>EMBEDDING_MODEL</code>. To the BTP developer (step 13): add <code>JD_AI_EMBEDDING_MODEL</code> (and <code>JD_AI_EMBEDDING_DIMENSIONS</code> if not 1536) to the jd-ai properties in <code>mta.yaml</code>. To step 24: the thresholds in <code>deviation_rules</code> are what <code>tune_deviation</code> tunes. To steps 15 and 19: <code>app.flows.checks.run_checks</code> is the shared check; every <code>llm</code> stub must take the same keyword arguments as <code>ask_json</code>. To yourself for step 12: the measures come from <code>DraftResponse</code>.</p></div>
 <div class="part"><h3>Official docs</h3><ul class="plain"><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph: Graph API overview (state, edges, recursion limit, runtime context)</a></li><li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">PyPI: langgraph</a></li><li><a href="https://sap.github.io/ai-sdk/docs/python/examples/orchestration-service2" target="_blank" rel="noopener">SAP Cloud SDK for AI (Python): Orchestration Service V2 API (async arun)</a></li><li><a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" target="_blank" rel="noopener">FastAPI: Testing Dependencies with Overrides</a></li></ul></div>
-<div class="part"><h3>To confirm</h3><p class="muted small-note">Check these in SAP's current documentation or on the tenant before relying on them.</p><ul class="plain verify"><li>The inclusive-language list in <code>checks.py</code> is a starter for English only: agree the lists per language with HR before relying on the inclusive check.</li><li><code>MAX_FIXES = 2</code> and <code>FIX_SECONDS = 5.0</code> are starting values from C3.6: measure a fix round at the 95th percentile on your model (task 11).</li><li>Whether the chosen model keeps unchanged sections identical in mode <code>refine</code>; locked sections are put back in code, but drift in unlocked text shows as changes on the Draft page.</li><li>That jd-srv's copy of the rules passes every case in <code>shared/rule-cases.json</code> (the CAP developer, step 8).</li><li>With the step 15 and 19 writers' code: their G2 test that counts AI calls for a clash expects one call; with the real <code>run_checks</code> there is a second one, the AI review of the merged text, and their stub must answer <code>promise_review</code>.</li></ul></div></section>
+<div class="part"><h3>To confirm</h3><p class="muted small-note">Check these in SAP's current documentation or on the tenant before relying on them.</p><ul class="plain verify"><li>The inclusive-language list in <code>checks.py</code> is a starter for English only: agree the lists per language with HR before relying on the inclusive check.</li><li><code>MAX_FIXES = 2</code> and <code>FIX_SECONDS = 5.0</code> are starting values from C3.6: measure a fix round at the 95th percentile on your model (task 11).</li><li>Whether the chosen model keeps unchanged sections identical in mode <code>refine</code>; locked sections are put back in code, but drift in unlocked text shows as changes on the Draft page.</li><li>That jd-srv's copy of the rules passes every case in <code>shared/rule-cases.json</code> (the CAP developer, step 8).</li><li>That the chosen embedding model (for example <code>text-embedding-3-large</code>, used in SAP's SDK examples) is offered through orchestration in your region and accepts <code>dimensions</code> 1536; no separate model deployment was found to be needed for orchestration, but check it in the Model Library.</li><li>That masking may stay on for embeddings (SAP's SDK shows masking for the embeddings endpoint; the content filter is not part of the embeddings configuration in SDK 7.4.1).</li><li>The new <code>EMBEDDING_MODEL</code> column next to <code>JD_MASTER.EMBEDDING</code> (D5 has only the vector), with the CAP developer.</li><li>The deviation thresholds 0.85 and 70 to 140% are D6's starting values: HR tunes them on real versions in step 24.</li><li>With the step 15 and 19 writers' code: G2's checks on merged text include the AI review, so their stubs must answer <code>promise_review</code> (the replay of steps 15, 19 and 24 passed with this step).</li></ul></div></section>
 
 <section id="step-8" class="step" data-owner="cap" data-phase="p1" data-title="Draft and refine actions; rule checks"><div class="chapter-head"><span class="num cap">8</span><div><h2>Draft and refine actions; rule checks</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-4">4</a>, <a href="#step-5">5</a>, <a href="#step-7">7</a></span><span>Effort: about 1 week</span></div></div></div>
 <div class="answer"><p><b>Goal:</b> A manager's draft and refinements are created through jd-ai's drafting flow G1, checked again in CAP, stored as versions and logged.</p></div>
 <div class="part"><h3>Before you start</h3><ul class="plain"><li>jd-srv and its data model (step 4).</li><li>The stub (step 5).</li><li>The drafting flow G1 and the shared file of rule test cases (step 7).</li></ul></div>
-<div class="part"><h3>What to build</h3><ul class="plain"><li>The actions <code>draft(roleId, mode, instruction)</code> and <code>Drafts.refine(instruction)</code>: gather the active master, the manager's current version, the locked sections, the rule settings and the <code>ACTIVE</code> market results, then call <code>/ai/draft</code>.</li><li>The rule checks in CAP, run again on what comes back: locked sections, required skills, the word list for promises (FR-15), inclusive language, pay range, length. They pass the same shared test cases as jd-ai's check step.</li><li>Store <code>JD_VARIANT</code> as a draft, with <code>REQUESTED_BY</code> from the token; keep each refinement as a version.</li><li>Write <code>AUDIT_LOG</code> with the prompt, model, tokens and jd-ai's step log.</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>The actions <code>draft(roleId, mode, instruction)</code> and <code>Drafts.refine(instruction)</code>: gather the active master, the manager's current version, the locked sections, the rule settings and the <code>ACTIVE</code> market results, then call <code>/ai/draft</code>.</li><li>The rule checks in CAP, run again on what comes back: locked sections, required skills, the word list for promises (FR-15), inclusive language, pay range, length. They pass the same shared test cases as jd-ai's check step.</li><li>Text a manager types on the Draft page also goes through <code>/ai/check</code> (its sentences, for reworded promises), next to the rule checks.</li><li>Store <code>JD_VARIANT</code> as a draft, with <code>REQUESTED_BY</code> from the token; keep each refinement as a version.</li><li>Write <code>AUDIT_LOG</code> with the prompt, model, tokens and jd-ai's step log.</li></ul></div>
 <div class="part"><h3>Done when</h3><ul class="done"><li><label for="d8-1"><input type="checkbox" id="d8-1"><span>A draft for a step-2 role returns in under 20 seconds (FR-1).</span></label></li><li><label for="d8-2"><input type="checkbox" id="d8-2"><span>No draft ever changes a locked section.</span></label></li><li><label for="d8-3"><input type="checkbox" id="d8-3"><span>The shared rule test cases pass in both services.</span></label></li><li><label for="d8-4"><input type="checkbox" id="d8-4"><span>Each draft has an audit line with tokens and the step log.</span></label></li></ul></div>
 <div class="part"><h3>Hand over</h3><p>The draft API for the Draft page (step 9).</p></div></section>
 
@@ -3004,8 +3325,8 @@ done</code></pre><p class="check"><b>Check:</b> 19 of 20 drafts finish in under 
 
 <section id="step-10" class="step" data-owner="cap" data-phase="p1" data-title="Approve and apply"><div class="chapter-head"><span class="num cap">10</span><div><h2>Approve and apply</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 1</span><span>Needs first: <a href="#step-9">9</a></span><span>Effort: about 1 week</span></div></div></div>
 <div class="answer"><p><b>Goal:</b> A manager approves a version and it is written to the chosen requisitions, or sent to HR when the change is big.</p></div>
-<div class="part"><h3>Before you start</h3><ul class="plain"><li>The Draft page (step 9).</li><li><code>/ai/check</code> for the deviation (step 7).</li></ul></div>
-<div class="part"><h3>What to build</h3><ul class="plain"><li><code>Drafts.apply(requisitions)</code>: the deviation score through <code>/ai/check</code>, then <code>APPROVED</code> or <code>PENDING_HR</code> (FR-5).</li><li>Render the JD per language and audience (D4); write it to each requisition as the manager (<code>SFSF_USER</code>) only when it differs; read it back and store the hashes in <code>REQ_JD_LINK</code>.</li><li>Posted requisitions go to the recruiter queue instead of being written.</li><li>Notifications when something waits: an email and a SuccessFactors to-do item (<code>TodoEntryV2</code>, category 41).</li></ul></div>
+<div class="part"><h3>Before you start</h3><ul class="plain"><li>The Draft page (step 9).</li><li><code>/ai/check</code> with the deviation, and <code>/ai/embed</code> (step 7).</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>Drafts.apply(requisitions)</code>: the deviation through <code>/ai/check</code>, sending the master, the rendered version, the master's stored embedding and its model, and the deviation rules from Settings; then <code>APPROVED</code> or <code>PENDING_HR</code> (FR-5). If <code>new_master_embedding</code> comes back, store it with its model.</li><li>Render the JD per language and audience (D4); write it to each requisition as the manager (<code>SFSF_USER</code>) only when it differs; read it back and store the hashes in <code>REQ_JD_LINK</code>.</li><li>Posted requisitions go to the recruiter queue instead of being written.</li><li>Notifications when something waits: an email and a SuccessFactors to-do item (<code>TodoEntryV2</code>, category 41).</li></ul></div>
 <div class="part"><h3>Done when</h3><ul class="done"><li><label for="d10-1"><input type="checkbox" id="d10-1"><span>A small change is written to two unposted requisitions as the manager and read back.</span></label></li><li><label for="d10-2"><input type="checkbox" id="d10-2"><span>A big change waits for HR.</span></label></li><li><label for="d10-3"><input type="checkbox" id="d10-3"><span>A posted requisition goes to the queue.</span></label></li><li><label for="d10-4"><input type="checkbox" id="d10-4"><span>A manager cannot apply to a requisition they may not edit in SuccessFactors.</span></label></li></ul></div>
 <div class="part"><h3>Hand over</h3><p>Applied versions, for new requisitions (step 11).</p></div></section>
 
@@ -3338,10 +3659,12 @@ from langgraph.errors import GraphRecursionError
 
 from app import samples
 from app import schemas as s
+from app.ai.embed import get_embedder
 from app.ai.llm import AICoreFailure, get_llm
 from app.errors import ApiError
 from app.eval.runner import Grader, get_grader, run_eval
 from app.flows.checks import find_promises, promise_words_hit
+from app.flows.deviation import check_deviation, jd_text
 from app.flows.draft import run_draft
 from app.security import require_ai_invoke
 from app.settings import settings
@@ -3362,6 +3685,12 @@ router = APIRouter(prefix=&quot;/ai&quot;, dependencies=[Depends(require_ai_invo
 def to_api_error(err: AICoreFailure) -&gt; ApiError:
     headers = {&quot;Retry-After&quot;: err.retry_after} if err.retry_after else None
     return ApiError(err.status, err.code, err.message, headers)
+
+
+def step_line(step: str, line: dict) -&gt; s.StepLog:
+    return s.StepLog(step=step, ms=line.get(&quot;ms&quot;, 0), model=line.get(&quot;model&quot;),
+                     prompt_tokens=line.get(&quot;prompt_tokens&quot;, 0),
+                     completion_tokens=line.get(&quot;completion_tokens&quot;, 0))
 
 
 @router.post(&quot;/draft&quot;, response_model=s.DraftResponse, summary=&quot;G1: draft, check and fix (FR-1)&quot;)
@@ -3385,29 +3714,43 @@ async def translate(body: s.TranslateRequest) -&gt; s.TranslateResponse:
 
 
 @router.post(&quot;/check&quot;, response_model=s.CheckResponse, summary=&quot;Typed promises (FR-15), deviation&quot;)
-async def check(body: s.CheckRequest, llm=Depends(get_llm)) -&gt; s.CheckResponse:
+async def check(body: s.CheckRequest, llm=Depends(get_llm),
+                embedder=Depends(get_embedder)) -&gt; s.CheckResponse:
     words = [t for t in body.sentences if promise_words_hit(t, body.promise_words)]
     hits = [s.PromiseHit(sentence=t, by=&quot;words&quot;, reason=&quot;word list&quot;) for t in words]
     rest, steps = [t for t in body.sentences if t not in words], []
-    if rest:
-        try:
+    deviation = new_master = None
+    try:
+        if rest:
             flags, line = await asyncio.wait_for(find_promises(rest, llm), timeout=8)
-        except TimeoutError:
-            raise ApiError(504, &quot;TIMEOUT&quot;, &quot;The AI review took too long&quot;) from None
-        except AICoreFailure as err:
-            raise to_api_error(err) from None
-        hits += [s.PromiseHit(sentence=t, by=&quot;model&quot;, reason=&quot;AI review&quot;)
-                 for t, flag in zip(rest, flags) if flag]
-        steps.append(s.StepLog(step=&quot;promise_review&quot;, ms=line.get(&quot;ms&quot;, 0), model=line.get(&quot;model&quot;),
-                               prompt_tokens=line.get(&quot;prompt_tokens&quot;, 0),
-                               completion_tokens=line.get(&quot;completion_tokens&quot;, 0)))
-    deviation = samples.check_response(body).deviation  # stub until the deviation check is built
-    return s.CheckResponse(promises=hits, deviation=deviation, steps=steps)
+            hits += [s.PromiseHit(sentence=t, by=&quot;model&quot;, reason=&quot;AI review&quot;)
+                     for t, flag in zip(rest, flags) if flag]
+            steps.append(step_line(&quot;promise_review&quot;, line))
+        if body.master and body.rendered:  # the deviation check at Approve and apply (FR-5)
+            deviation, new_master, lines = await asyncio.wait_for(check_deviation(
+                body.master, body.rendered, body.deviation_rules, embedder,
+                settings().embedding_model, body.master_embedding, body.master_embedding_model),
+                timeout=8)
+            steps += [step_line(&quot;deviation&quot;, line) for line in lines]
+    except TimeoutError:
+        raise ApiError(504, &quot;TIMEOUT&quot;, &quot;The check took too long&quot;) from None
+    except AICoreFailure as err:
+        raise to_api_error(err) from None
+    return s.CheckResponse(promises=hits, deviation=deviation, new_master_embedding=new_master,
+                           steps=steps)
 
 
 @router.post(&quot;/embed&quot;, response_model=s.EmbedResponse, summary=&quot;Embeddings for masters&quot;)
-async def embed(body: s.EmbedRequest) -&gt; s.EmbedResponse:
-    return samples.embed_response(body)
+async def embed(body: s.EmbedRequest, embedder=Depends(get_embedder)) -&gt; s.EmbedResponse:
+    try:
+        vectors, line = await asyncio.wait_for(
+            embedder([jd_text(jd.sections) for jd in body.jds]), timeout=10)
+    except TimeoutError:
+        raise ApiError(504, &quot;TIMEOUT&quot;, &quot;No embeddings within 10 seconds&quot;) from None
+    except AICoreFailure as err:
+        raise to_api_error(err) from None
+    return s.EmbedResponse(model=settings().embedding_model, dimensions=len(vectors[0]),
+                           vectors=vectors, steps=[step_line(&quot;embed&quot;, line)])
 
 
 @router.post(&quot;/research&quot;, response_model=s.ResearchResponse, summary=&quot;G3: market research (FR-2)&quot;)
@@ -3486,7 +3829,7 @@ def test_eval_endpoint(dev_client):
     app.dependency_overrides[get_llm] = lambda: EchoLLM()  # conftest removes it afterwards
     r = dev_client.post(&quot;/ai/eval&quot;, json={&quot;case_ids&quot;: IDS, &quot;label&quot;: &quot;api test&quot;})
     assert r.status_code == 200, r.text
-    assert EvalResponse.model_validate(r.json()).label == &quot;api test&quot;</code></pre><p class="codefile">terminal</p><pre><code>python -m pytest -q        # expect: 57 passed, 1 skipped</code></pre><p class="check"><b>Check:</b> <code>57 passed, 1 skipped</code>.</p></li><li><h4>Run the baseline</h4><p class="where"><b>Where:</b> Your laptop, with the step 6 config file</p><ol class="do"><li>Set the drafting and the grader model and run the whole set, as below. First run two cases to check the set-up.</li><li>Read <code>reports/&lt;date&gt;-&lt;run&gt;.md</code>: the measures against their targets, and the cases to look at with the reason each stopped.</li><li>For every failed case, read its draft in the <code>.json</code> file and decide: a prompt problem, a rule problem (false alarm) or a case problem. Fix prompts only in a later run, with a new <code>PROMPT_VERSION</code>.</li><li>Commit the report files of the baseline. They hold synthetic data only.</li></ol><p class="codefile">terminal</p><pre><code>export JD_AI_MODEL=&lt;drafting model&gt; JD_AI_GRADER_MODEL=&lt;a different model&gt;
+    assert EvalResponse.model_validate(r.json()).label == &quot;api test&quot;</code></pre><p class="codefile">terminal</p><pre><code>python -m pytest -q        # expect: 69 passed, 1 skipped</code></pre><p class="check"><b>Check:</b> <code>69 passed, 1 skipped</code>.</p></li><li><h4>Run the baseline</h4><p class="where"><b>Where:</b> Your laptop, with the step 6 config file</p><ol class="do"><li>Set the drafting and the grader model and run the whole set, as below. First run two cases to check the set-up.</li><li>Read <code>reports/&lt;date&gt;-&lt;run&gt;.md</code>: the measures against their targets, and the cases to look at with the reason each stopped.</li><li>For every failed case, read its draft in the <code>.json</code> file and decide: a prompt problem, a rule problem (false alarm) or a case problem. Fix prompts only in a later run, with a new <code>PROMPT_VERSION</code>.</li><li>Commit the report files of the baseline. They hold synthetic data only.</li></ol><p class="codefile">terminal</p><pre><code>export JD_AI_MODEL=&lt;drafting model&gt; JD_AI_GRADER_MODEL=&lt;a different model&gt;
 python -m app.eval.run --label &quot;baseline d6-1&quot;            # all cases; minutes, not seconds
 python -m app.eval.run --label &quot;smoke&quot; --cases D-abap-en-create,PR06   # two cases</code></pre><p class="check"><b>Check:</b> The report lists all 34 runnable cases (6 merge cases skipped), and you know which targets the baseline meets.</p></li><li><h4>HR spot check</h4><p class="where"><b>Where:</b> <code>reports/&lt;date&gt;-&lt;run&gt;-hr.csv</code>, with your HR contact</p><ol class="do"><li>Send HR the CSV and the matching drafts from the <code>.json</code> file. HR scores the four criteria by hand and adds a comment.</li><li>Compare HR's average with the model's score per case. If they differ by more than one point on average, the grader is not trusted yet: sharpen the rubric's 1, 3 and 5 wording with HR, raise <code>PROMPT_VERSION</code> and rerun the grading.</li><li>Keep the filled CSV next to the report. Repeat with a new sample after every run.</li></ol><p class="check"><b>Check:</b> HR's scores are recorded and the difference to the model's scores is written in the report.</p></li><li><h4>Send the results to CAP for EVAL_RUN</h4><p class="where"><b>Where:</b> With the CAP developer: jd-srv's admin action or job, and the CDS model of <code>EVAL_RUN</code></p><ol class="do"><li>Ask the CAP developer to add an action for <code>JD.Admin</code> (or a job) that calls <code>POST /ai/eval</code> with the body <code>{"label": "..."}</code> and stores the answer as one row, as in the mapping below.</li><li>D5 has only <code>SCHEMA_PASS</code>, <code>CHECKS_PASS</code> and <code>AVG_SCORE</code>; C3.6 and FR-15 add measures. Ask for the new columns in the mapping.</li><li>Run it once in the dev space after step 13, so the baseline is in <code>EVAL_RUN</code> next to the model and prompt version.</li></ol><p class="codefile">EVAL_RUN mapping (for the CAP developer)</p><pre><code>EVAL_RUN column     &lt;- /ai/eval answer (CAP stores one row per run)
 RUN_ID              &lt;- run_id
@@ -3510,7 +3853,7 @@ RESULTS (LargeString, optional) &lt;- results as JSON, for the report page</code
 [ ] HR spot check of the -hr.csv sample done
 [ ] the run sent to CAP (POST /ai/eval in the dev space) and stored in EVAL_RUN</code></pre><p class="check"><b>Check:</b> The checklist is in the template and the team has agreed to it.</p></li></ol></div>
 <div class="part"><h3>Common mistakes</h3><div class="table-wrap"><table><thead><tr><th>What goes wrong</th><th>What to do</th></tr></thead><tbody><tr><td>The grader gives almost every draft a 5.</td><td>The rubric is too vague. Add what a 3 and a 5 look like, keep temperature 0, use a different model from the drafting one, and trust it only once HR's spot checks agree.</td></tr><tr><td>Two runs differ although nothing changed.</td><td>Models are not fully repeatable. Run the set twice for a baseline, look at the spread, and do not call a change better unless it beats that spread.</td></tr><tr><td>Runs are compared across different case files.</td><td>Raise <code>version</code> in <code>cases.json</code> with every change and compare only runs on the same version.</td></tr><tr><td>The run stops with many <code>AI_CORE_BUSY</code> cases.</td><td>Lower <code>CONCURRENCY</code> in <code>runner.py</code> to 2, or run outside working hours.</td></tr><tr><td><code>Add these masters to ...</code> when starting a run.</td><td>A case names a role and language without a master file. Add the file (task 2) or run only some cases with <code>--cases</code>.</td></tr><tr><td>CAP's call to <code>/ai/eval</code> times out.</td><td>It takes minutes: call it from a background job with a 30-minute time-out, never from a user's request.</td></tr><tr><td>German drafts score lower on inclusiveness.</td><td>The starter inclusive list is English. Agree a German list with HR (step 7) before reading too much into German scores.</td></tr><tr><td>Someone adds a real JD or a person's name to a case.</td><td>Never: the set is synthetic and committed to Git. Real JDs are evaluated only in step 24, under the client's data protection rules.</td></tr></tbody></table></div></div>
-<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d12-1"><input type="checkbox" id="d12-1"><span><code>app/eval/cases.json</code> holds 40 cases and <code>app/eval/masters</code> six masters.</span></label></li><li><label for="d12-2"><input type="checkbox" id="d12-2"><span><code>python -m pytest -q</code> shows 57 passed, 1 skipped.</span></label></li><li><label for="d12-3"><input type="checkbox" id="d12-3"><span>A baseline report is committed, with every measure against its target, and HR's first spot check is recorded.</span></label></li><li><label for="d12-4"><input type="checkbox" id="d12-4"><span>The baseline is stored in <code>EVAL_RUN</code> through jd-srv.</span></label></li><li><label for="d12-5"><input type="checkbox" id="d12-5"><span>The team has agreed the rerun rule, and the checklist is in the pull request template.</span></label></li></ul><p class="caption">Tick the boxes as you go; they are saved in this browser only.</p></div>
+<div class="part"><h3>Done when</h3><ul class="done"><li><label for="d12-1"><input type="checkbox" id="d12-1"><span><code>app/eval/cases.json</code> holds 40 cases and <code>app/eval/masters</code> six masters.</span></label></li><li><label for="d12-2"><input type="checkbox" id="d12-2"><span><code>python -m pytest -q</code> shows 69 passed, 1 skipped.</span></label></li><li><label for="d12-3"><input type="checkbox" id="d12-3"><span>A baseline report is committed, with every measure against its target, and HR's first spot check is recorded.</span></label></li><li><label for="d12-4"><input type="checkbox" id="d12-4"><span>The baseline is stored in <code>EVAL_RUN</code> through jd-srv.</span></label></li><li><label for="d12-5"><input type="checkbox" id="d12-5"><span>The team has agreed the rerun rule, and the checklist is in the pull request template.</span></label></li></ul><p class="caption">Tick the boxes as you go; they are saved in this browser only.</p></div>
 <div class="part"><h3>Hand over</h3><p>To the CAP developer: the <code>/ai/eval</code> answer, the <code>EVAL_RUN</code> mapping and the new columns, and the admin-only call from a background job. To HR: the rubric and the spot-check CSV after every run. To yourself in step 15: the 6 merge cases start running when G2 exists; add translation cases then. To step 24 (rerun on real JDs): this baseline is what the real-JD run is compared with.</p></div>
 <div class="part"><h3>Official docs</h3><ul class="plain"><li><a href="https://sap.github.io/ai-sdk/docs/python/examples/evaluations" target="_blank" rel="noopener">SAP Cloud SDK for AI (Python): Generative AI Custom Evaluation (SAP's own evaluation service)</a></li><li><a href="https://sap.github.io/ai-sdk/docs/python/examples/orchestration-service2" target="_blank" rel="noopener">SAP Cloud SDK for AI (Python): Orchestration Service V2 API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph: Graph API overview</a></li><li><a href="https://learning.sap.com/courses/discovering-sap-s-generative-ai-hub/discovering-generative-ai-hub-interface" target="_blank" rel="noopener">SAP Learning: Discovering Generative AI Hub Interface (Model Library for choosing the grader)</a></li></ul></div>
 <div class="part"><h3>To confirm</h3><p class="muted small-note">Check these in SAP's current documentation or on the tenant before relying on them.</p><ul class="plain verify"><li>The rubric's wording, its 1, 3 and 5 anchors and the target of 4 of 5 with HR (B0 calls the targets examples to agree with the business).</li><li>The new <code>EVAL_RUN</code> columns with the CAP developer: D5 defines only <code>SCHEMA_PASS</code>, <code>CHECKS_PASS</code> and <code>AVG_SCORE</code>.</li><li>Whether SAP's evaluation service in the generative AI hub (it needs an object store such as S3 and evaluates prompt templates and orchestration configurations, not the G1 flow) should complement this harness later.</li><li>That the client allows the grader model, and that it differs from the drafting model.</li><li>That the masters from the step 2 and step 5 test data match the final section mapping (real-tenant check S1).</li></ul></div></section>
@@ -4503,14 +4846,14 @@ async def run_merge_case(case: dict, llm) -&gt; EvalCaseResult:
 <section id="step-16" class="step" data-owner="cap" data-phase="p2" data-title="HR page, HR Head approvals and re-merge (F3)"><div class="chapter-head"><span class="num cap">16</span><div><h2>HR page, HR Head approvals and re-merge (F3)</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 2</span><span>Needs first: <a href="#step-14">14</a>, <a href="#step-15">15</a></span><span>Effort: about 1.5 weeks</span></div></div></div>
 <div class="answer"><p><b>Goal:</b> HR approves big changes and drafts master changes; the HR Head approves them; an approved master reaches Job Profile Builder and every manager's version.</p></div>
 <div class="part"><h3>Before you start</h3><ul class="plain"><li>The rules for writing to Job Profile Builder (step 14).</li><li>The re-merge flow G2 (step 15).</li></ul></div>
-<div class="part"><h3>What to build</h3><ul class="plain"><li>Approvals: approve, or reject with a reason.</li><li>The master editor: <code>draftMaster(instruction)</code> through <code>/ai/draft</code> in master mode, then <code>submitMaster()</code> to the HR Head.</li><li>HR Head approvals: <code>approveMaster()</code> and <code>rejectMaster(reason)</code>; nobody approves their own request (FR-16).</li><li>On approval: write the master to Job Profile Builder as the HR Head, following step 14's rules, and read it back. Then a background job calls <code>/ai/merge</code> in batches and stores each result (moved, or <code>NEEDS_REBASE</code> with the AI's proposal).</li><li>Re-render open, unposted requisitions; posted ones wait for the recruiter. Notify the managers with clashes.</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li>Approvals: approve, or reject with a reason.</li><li>The master editor: <code>draftMaster(instruction)</code> through <code>/ai/draft</code> in master mode, then <code>submitMaster()</code> to the HR Head.</li><li>HR Head approvals: <code>approveMaster()</code> and <code>rejectMaster(reason)</code>; nobody approves their own request (FR-16).</li><li>On approval: write the master to Job Profile Builder as the HR Head, following step 14's rules, and read it back. Then a background job calls <code>/ai/merge</code> in batches and stores each result (moved, or <code>NEEDS_REBASE</code> with the AI's proposal).</li><li>Each approved master version gets its embedding through <code>/ai/embed</code>, stored with the model that made it; after a model change, re-embed every active master once.</li><li>Re-render open, unposted requisitions; posted ones wait for the recruiter. Notify the managers with clashes.</li></ul></div>
 <div class="part"><h3>Done when</h3><ul class="done"><li><label for="d16-1"><input type="checkbox" id="d16-1"><span>The mock's HR and HR Head walkthrough steps work against jd-srv.</span></label></li><li><label for="d16-2"><input type="checkbox" id="d16-2"><span>An approved master appears in Job Profile Builder and reads back the same.</span></label></li><li><label for="d16-3"><input type="checkbox" id="d16-3"><span>Managers' versions move onto it; a clash reaches the manager with the AI's proposal.</span></label></li></ul></div>
 <div class="part"><h3>Hand over</h3><p>Master versions and re-merge, for the nightly import (step 17).</p></div></section>
 
 <section id="step-17" class="step" data-owner="cap" data-phase="p2" data-title="Nightly import (F0), second language, internal and external postings"><div class="chapter-head"><span class="num cap">17</span><div><h2>Nightly import (F0), second language, internal and external postings</h2><div class="step-meta"><span class="own cap">CAP developer</span><span>Phase 2</span><span>Needs first: <a href="#step-16">16</a></span><span>Effort: about 1 week</span></div></div></div>
 <div class="answer"><p><b>Goal:</b> Edits made directly in SuccessFactors become master versions by morning, every version exists in a second language, and each JD gives an internal and an external posting.</p></div>
 <div class="part"><h3>Before you start</h3><ul class="plain"><li>The HR page and re-merge (step 16).</li><li>Translation through <code>/ai/translate</code> (step 15).</li><li>The posting fields (step 14).</li></ul></div>
-<div class="part"><h3>What to build</h3><ul class="plain"><li><code>POST /jobs/nightly</code>: read job profiles changed in SuccessFactors (by hash), store them as new master versions marked as edited in SuccessFactors, and start the re-merge (F0, FR-13).</li><li>A second language: translate each master and version through <code>/ai/translate</code>; flag a missing translation, never skip it (FR-8).</li><li>Internal and external postings (FR-11): the same locked core, with internal-only and external-only sections; checks on both.</li></ul></div>
+<div class="part"><h3>What to build</h3><ul class="plain"><li><code>POST /jobs/nightly</code>: read job profiles changed in SuccessFactors (by hash), store them as new master versions marked as edited in SuccessFactors, embed them through <code>/ai/embed</code>, and start the re-merge (F0, FR-13).</li><li>A second language: translate each master and version through <code>/ai/translate</code>; flag a missing translation, never skip it (FR-8).</li><li>Internal and external postings (FR-11): the same locked core, with internal-only and external-only sections; checks on both.</li></ul></div>
 <div class="part"><h3>Done when</h3><ul class="done"><li><label for="d17-1"><input type="checkbox" id="d17-1"><span>An edit made in Job Profile Builder appears as a new master version the next morning.</span></label></li><li><label for="d17-2"><input type="checkbox" id="d17-2"><span>Each approved version has its second language.</span></label></li><li><label for="d17-3"><input type="checkbox" id="d17-3"><span>Internal and external texts differ only where the rules allow.</span></label></li></ul></div>
 <div class="part"><h3>Hand over</h3><p>Phase 2 complete; the jobs are scheduled in step 18.</p></div></section>
 

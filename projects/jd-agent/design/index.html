@@ -3845,7 +3845,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
         <thead><tr><th>Table</th><th>What it holds</th></tr></thead>
         <tbody>
           <tr><td><code>ROLE_CACHE</code></td><td>Role IDs with their names in each language and job codes, for display and search; refreshed nightly</td></tr>
-          <tr><td><code>JD_MASTER</code></td><td>Every master version per role and language: sections as JSON, status (draft, in approval, active, retired), whether it came from the assistant or from an edit in SuccessFactors, and a hash of what SuccessFactors holds</td></tr>
+          <tr><td><code>JD_MASTER</code></td><td>Every master version per role and language: sections as JSON, status (draft, in approval, active, retired), whether it came from the assistant or from an edit in SuccessFactors, a hash of what SuccessFactors holds, and its embedding with the model that made it (for the deviation check)</td></tr>
           <tr><td><code>JD_VARIANT</code></td><td>Managers' versions as a list of changes on a master version, with their scope (manager, location, org unit or job code), status (draft, waiting for HR, approved, needs rebase, retired), deviation score, and who asked and who approved</td></tr>
           <tr><td><code>REQ_JD_LINK</code></td><td>For each requisition: which master and version it got, a fingerprint, hashes that reveal hand edits, whether it is posted, and its sync status</td></tr>
           <tr><td><code>MARKET_BENCHMARK</code></td><td>Per role, country, location and quarter: counts of skills and responsibilities, salary percentiles and sources</td></tr>
@@ -3953,7 +3953,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
         <thead><tr><th>Phase</th><th>SuccessFactors</th><th>BTP</th><th>CAP</th><th>AI</th></tr></thead>
         <tbody>
           <tr><td><b>Sprint 0</b><br>1 week</td><td>Mock data and object shapes; first section mapping</td><td>Subaccount, IAS and XSUAA, Application Router, HANA Cloud, AI Core, jd-ai's internal route</td><td>jd-srv with the CDS model; the mock SuccessFactors; an app shell showing the signed-in user</td><td>jd-ai returning schema-valid JSON with masking on; the contract with CAP</td></tr>
-          <tr><td><b>Phase 1</b><br>4–5 weeks</td><td>Requisition write rules and permissions; prepares the event set-up</td><td>Role collections, pipeline (part-time)</td><td>My roles and Draft pages, apply, the write decision, new requisitions (F1, F2)</td><td>The drafting flow G1: draft and refine prompts, the self-check and its limits, AI checks; the first evaluation set</td></tr>
+          <tr><td><b>Phase 1</b><br>4–5 weeks</td><td>Requisition write rules and permissions; prepares the event set-up</td><td>Role collections, pipeline (part-time)</td><td>My roles and Draft pages, apply, the write decision, new requisitions (F1, F2)</td><td>The drafting flow G1: draft and refine prompts, the self-check and its limits, AI checks; embeddings and the deviation check; the first evaluation set</td></tr>
           <tr><td><b>Phase 2</b><br>3 weeks</td><td>Writing masters to Job Profile Builder; internal and external posting texts</td><td>Job Scheduling jobs (part-time)</td><td>HR page and master editor, nightly import, master changes and re-merge (F0, F3), a second language</td><td>The re-merge flow G2 (the merge prompt, versions in parallel); translation</td></tr>
           <tr><td><b>Phase 3</b><br>2–3 weeks</td><td>–</td><td>The market data API key as a user-provided service, bound only to jd-ai</td><td>Stores the facts, counts them and keeps the results pending for the HR Head; evidence on the Draft page</td><td>The market research flow G3: the search, facts from postings, the widen step and its budget; evidence in the prompts</td></tr>
           <tr><td><b>Phase 4</b><br>optional</td><td>Access to <code>JobApplication</code> for the technical user</td><td>–</td><td>Hire aggregates (at least 5 hires)</td><td>Patterns from hires</td></tr>
@@ -4297,7 +4297,7 @@ async def widen_node(state: ResearchState) -&gt; dict:
           <tr><td>5</td><td>CAP</td><td><a href="../build/index.html#step-5">Test data and a SuccessFactors stub for automated tests</a><span class="muted"></span></td><td>2</td></tr>
           <tr><td>6</td><td>AI</td><td><a href="../build/index.html#step-6">First real AI Core call</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>1, 3</td></tr>
           <tr><th colspan="4">Phase 1 · 4 to 5 weeks</th></tr>
-          <tr><td>7</td><td>AI</td><td><a href="../build/index.html#step-7">Drafting flow G1</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>6</td></tr>
+          <tr><td>7</td><td>AI</td><td><a href="../build/index.html#step-7">Drafting flow G1, embeddings and the deviation check</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>6</td></tr>
           <tr><td>8</td><td>CAP</td><td><a href="../build/index.html#step-8">Draft and refine actions; rule checks</a><span class="muted"></span></td><td>4, 5, 7</td></tr>
           <tr><td>9</td><td>CAP</td><td><a href="../build/index.html#step-9">Workbench pages: My roles and Draft</a><span class="muted"></span></td><td>8</td></tr>
           <tr><td>10</td><td>CAP</td><td><a href="../build/index.html#step-10">Approve and apply</a><span class="muted"></span></td><td>9</td></tr>

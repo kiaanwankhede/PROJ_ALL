@@ -30,7 +30,7 @@ PLAN = [
     (4, "cap", "CAP service and data model", [2, 3], "s0"),
     (5, "cap", "Test data and a SuccessFactors stub for automated tests", [2], "s0"),
     (6, "ai", "First real AI Core call", [1, 3], "s0"),
-    (7, "ai", "Drafting flow G1", [6], "p1"),
+    (7, "ai", "Drafting flow G1, embeddings and the deviation check", [6], "p1"),
     (8, "cap", "Draft and refine actions; rule checks", [4, 5, 7], "p1"),
     (9, "cap", "Workbench pages: My roles and Draft", [8], "p1"),
     (10, "cap", "Approve and apply", [9], "p1"),

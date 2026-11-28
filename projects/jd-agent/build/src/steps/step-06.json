@@ -243,7 +243,7 @@
         {
           "file": "mta.yaml (jd-ai module, additions)",
           "lang": "yaml",
-          "text": "# Proposal for the BTP developer (step 13): add to the jd-ai module in mta.yaml\n    properties:\n      AICORE_RESOURCE_GROUP: <resource group>   # not part of the binding: always set it\n      JD_AI_MODEL: <model name>                 # and JD_AI_MODEL_VERSION if you pin a version\n      LANGSMITH_TRACING: \"false\"\n    requires:\n      - name: <xsuaa-instance>\n      - name: <ai-core-instance>                # SAP AI Core, extended plan: the binding fills\n                                                # VCAP_SERVICES with the label \"aicore\"\n"
+          "text": "# Proposal for the BTP developer (step 13): add to the jd-ai module in mta.yaml\n    properties:\n      AICORE_RESOURCE_GROUP: <resource group>   # not part of the binding: always set it\n      JD_AI_MODEL: <model name>                 # and JD_AI_MODEL_VERSION if you pin a version\n      JD_AI_EMBEDDING_MODEL: <embedding model>  # for /ai/embed and the deviation check (step 7)\n      LANGSMITH_TRACING: \"false\"\n    requires:\n      - name: <xsuaa-instance>\n      - name: <ai-core-instance>                # SAP AI Core, extended plan: the binding fills\n                                                # VCAP_SERVICES with the label \"aicore\"\n"
         }
       ],
       "check": "The BTP developer has the note. In step 13, <code>cf env jd-ai</code> shows an <code>aicore</code> entry under <code>VCAP_SERVICES</code> (its values are secrets: do not copy them anywhere)."
