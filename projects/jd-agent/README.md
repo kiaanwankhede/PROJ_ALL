@@ -87,22 +87,20 @@ Sections C3.1 to C3.5 in tab 4 of the design (version 4.3).
 - **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/extract`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2, the market data API and email. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`), and who may read the audit log is still to decide.
 - **Database (C3.4):** SuccessFactors keeps the official text: masters in Job Profile Builder, and each requisition's own JD. HANA Cloud holds nine tables as a CDS model in an HDI container bound only to the CAP service: `ROLE_CACHE`, `JD_MASTER`, `JD_VARIANT`, `REQ_JD_LINK`, `MARKET_BENCHMARK`, `POSTING_SEEN`, `HIRE_PROFILE` (optional), `EVAL_RUN` and `AUDIT_LOG`. No candidate personal data is stored.
 
-## Solution 2: who is needed
+## Solution 2: who builds it
 
-Worked out from Solution 2's parts, the checks on a real tenant and the delivery plan. It's a proposal to agree with the client; the full version, with each role's work by phase, is section C3.5 in tab 4 of the design.
+Four people implement Solution 2, one per layer (section C3.5 in tab 4 of the design, with each role's responsibilities, deliverables, skills, handovers and work per phase). It's a proposal to agree with the client.
 
-| Build role | What they own |
-|---|---|
-| SAP BTP developer / administrator | Subaccount, Cloud Foundry, Application Router with IAS sign-in, XSUAA scopes (including `AI.Invoke`), the internal route and network policy for the AI service, the SuccessFactors Extensibility service and destinations, Job Scheduling, HANA Cloud and AI Core instances, the MTA deployment |
-| CAP developer (Node.js) | `jd-srv`: the CDS model, the OData service and its scopes, SuccessFactors calls, versions, rendering, sync, notifications, rule-based checks, audit log, the calls to the AI service, and the mock SuccessFactors |
-| AI developer (Python) | `jd-ai`: AI Core orchestration, the prompts, the AI checks, facts from postings, embeddings, guardrails, the evaluation set, the internal AI API |
-| SAPUI5 / Fiori developer | The JD Workbench as a freestyle SAPUI5 app: drafting, compare and apply, HR approvals and master editor, recruiter queue; Fiori elements for settings and the audit log |
-| SuccessFactors Recruiting and Job Profile Builder consultant | Functional set-up (Job Profile Builder, requisition templates, locked sections) and integration (OData, permissions, events, quick link); real-tenant checks S1 to S5, S7, S8 |
-| Tester (part-time) and lead / architect (often one of the developers) | Phase tests, user acceptance tests; keeping the design consistent |
+| Role | Owns | Builds or configures | Involvement |
+|---|---|---|---|
+| SuccessFactors consultant | SuccessFactors set-up and its side of the integration | Job Profile Builder, requisition templates, permissions, events, quick link; real-tenant checks S1 to S9 | Part-time; heavy on the real tenant |
+| SAP BTP developer | The platform and its security | Subaccount, IAS and XSUAA (including `AI.Invoke`), Application Router, destinations, HANA Cloud and AI Core instances, the AI service's private route, MTA and pipeline | Heavy in Sprint 0 and on the real tenant |
+| CAP developer | The application, everything except the AI | `jd-srv` (CDS model, OData API, business rules, sync, SuccessFactors calls, notifications, audit log), the SAPUI5 workbench, the mock SuccessFactors | Full-time |
+| AI developer (Python) | The AI and its quality | `jd-ai` (prompts, AI Core orchestration, AI checks, facts from postings, embeddings, evaluation set) | Full-time in Sprint 0 and Phase 1; part-time after |
 
-**Client side:** an HR or talent acquisition product owner (answers the business decisions), the HR Head / HR business partner, a talent acquisition admin, pilot hiring managers, HR and recruiters, the SuccessFactors administrator, the SAP BTP account owner, legal and data protection, and a reviewer per extra language. If Germany is in scope, involve the works council early.
+**The most important handover** is the contract between the CAP service and the AI service: the request and response JSON of each call, agreed by the end of Sprint 0. Long AI work, such as re-merging many versions after a master change, runs in the background rather than inside a user's request.
 
-**Smallest team that works:** three people. One is a CAP full-stack developer (CAP and SAPUI5) who also sets up BTP, one an AI developer (Python), and one a SuccessFactors consultant (part-time until the real tenant). Four or five people fit the 10 to 12 week plan better.
+**Smallest team that works:** three people. One is a CAP developer who also does the BTP set-up, one an AI developer, and one a SuccessFactors consultant (part-time until the real tenant). For the 10 to 12 week plan, add a part-time BTP developer and a SAPUI5 developer for Phases 1 and 2.
 
 ## Rules for managers
 
@@ -183,4 +181,5 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: Version 4: the design reorganised into five tabs (client requirements, details and validations, Solutions 1 to 3), with a compact header, an at-a-glance card and a nine-step summary of Solution 2. It is now the project's page on the hub.
 - 2026-11-28: Version 4.2: Solution 2's app setup (no CAP; when CAP fits), screens, APIs and database (C3.1 to C3.4). Found two gaps: no scope for recruiters, and none for reading the audit log.
 - 2026-11-28: Version 4.3: Solution 2 refined so the UI never calls the AI service directly. The SAPUI5 app calls a CAP service, which calls an internal Python AI service; the setup, APIs, database and team are updated to match.
+- 2026-11-28: Version 4.4: C3.5 now covers only the four people who implement Solution 2 (SuccessFactors, BTP, CAP, AI): responsibilities, deliverables, skills, handovers and work per phase. Client roles were removed from the section.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.

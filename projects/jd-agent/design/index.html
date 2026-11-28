@@ -305,6 +305,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tab-intro + .group-head { border-top: 0; padding-top: 28px; }
 .num.sub { font-size: 0.78rem; letter-spacing: -0.02em; }
 ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.role .panel h4 { margin-top: 4px; }
+.role .panel h4 + ul { margin-top: 6px; }
+.role .panel ul + h4 { margin-top: 14px; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: center; }
 .hero-text { display: grid; gap: 14px; }
 .glance { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; display: grid; }
@@ -331,7 +334,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again. The client's requirements and the details every solution builds in come first, then three ways to build it.</p>
       <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
       <details class="doc-notes"><summary>Versions and how to read the screen maps</summary>
-      <p class="caption"><b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
+      <p class="caption"><b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
       <p class="caption">Screen maps are my own sketches of each SAP screen's layout, not SAP's screenshots. The numbered key explains each part, and the “See the real screen” links open SAP's real screenshots in a new tab. Links marked with a year show an older version of the screen.</p>
       </details>
     </div>
@@ -341,8 +344,8 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <div><dt>Platform</dt><dd>SuccessFactors, SAP AI Core, HANA Cloud</dd></div>
       <div><dt>Delivery</dt><dd>Mock-first, about 10 to 12 weeks</dd></div>
       <div><dt>Built with</dt><dd>SAPUI5 app and CAP service, with an internal Python AI service (<a href="#setup">C3.1</a>)</dd></div>
-      <div><dt>Team</dt><dd>5 build roles, plus the client's HR, IT and legal (<a href="#team">C3.5</a>)</dd></div>
-      <div><dt>Status</dt><dd>Design, version 4.3</dd></div>
+      <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
+      <div><dt>Status</dt><dd>Design, version 4.4</dd></div>
     </dl>
   </div>
 </header>
@@ -3850,66 +3853,103 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 </section>
 
 <section id="team">
-  <div class="chapter-head"><span class="num b sub">C3.5</span><div><h2>Who is needed</h2><p class="muted">The people who build Solution 2 and the people on the client's side, worked out from its parts (<a href="#setup">C3.1</a>), the checks on a real tenant and the delivery plan. A proposal to agree with the client.</p></div></div>
+  <div class="chapter-head"><span class="num b sub">C3.5</span><div><h2>Who builds it</h2><p class="muted">The four people who implement Solution 2, one per layer of <a href="#setup">C3.1</a>: SuccessFactors, BTP, CAP and AI. A proposal to agree with the client.</p></div></div>
 
-  <div class="answer"><p><b>In short:</b> five build roles: an SAP BTP developer, a CAP developer, an AI developer (Python), a SAPUI5 / Fiori developer and a SuccessFactors Recruiting consultant, plus a part-time tester. On the client's side: an HR product owner, HR and talent acquisition, the SuccessFactors and BTP administrators, legal and data protection, and a pilot group of hiring managers, HR and recruiters. In a small team one person can hold two build roles (see the last part).</p></div>
+  <div class="answer"><p><b>In short:</b> a SuccessFactors consultant, an SAP BTP developer, a CAP developer (who also builds the SAPUI5 workbench) and an AI developer (Python). Each owns one part and tests it; they meet at four handovers, of which the contract between the CAP service and the AI service matters most.</p></div>
 
   <div class="part">
-    <h3>Build team</h3>
+    <h3>The four roles at a glance</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Role</th><th>What they build or own in Solution 2</th><th>Involvement</th></tr></thead>
+        <thead><tr><th>Role</th><th>Owns</th><th>Builds or configures</th><th>Involvement</th></tr></thead>
         <tbody>
-          <tr><td><b>SAP BTP developer / administrator</b></td><td>The subaccount and Cloud Foundry space; the Application Router with IAS sign-in; XSUAA with the scopes for people and <code>AI.Invoke</code> for jd-srv; the internal route and network policy that keep jd-ai private; the SuccessFactors Extensibility service and the destinations; Job Scheduling; the HANA Cloud and AI Core instances; the MTA deployment (<a href="#setup">C3.1</a>, <a href="#d9">D9</a>).</td><td>Heavy in Sprint 0 and when the real tenant is connected; part-time in between</td></tr>
-          <tr><td><b>CAP developer</b> (Node.js)</td><td>jd-srv: the CDS model of the tables; the OData service for the pages and its scopes; SuccessFactors calls as the user and as the technical user; versions and the patch policy, rendering, the sync (events, poller, nightly import, write decision), notifications, the rule-based checks and the audit log; the calls to jd-ai; the mock SuccessFactors (<a href="#d4">D4</a>, <a href="#d5">D5</a>).</td><td>Full-time, all phases</td></tr>
-          <tr><td><b>AI developer</b> (Python)</td><td>jd-ai: the AI Core orchestration call (templates, data masking, content filtering, JSON output); the system, merge and translation prompts; the AI checks (reworded promises, deviation); facts from market postings; embeddings; guardrails; the evaluation set; the internal AI API (<a href="#d6">D6</a>, <a href="#d7">D7</a>).</td><td>Full-time in Sprint 0 and Phase 1; part-time in Phase 2; again for the market evidence in Phase 3</td></tr>
-          <tr><td><b>SAPUI5 / Fiori developer</b></td><td>The JD Workbench as a freestyle SAPUI5 app on the OData service: my roles and requisitions; the instruction box and quick asks; versions; master and version side by side with locked sections greyed; evidence and checks; approve and apply; HR approvals and the master editor; the recruiter queue. Fiori elements for the settings and the audit log (<a href="#screens">C3.2</a>).</td><td>Part-time in Sprint 0 (the shell); full-time in Phases 1 and 2</td></tr>
-          <tr><td><b>SuccessFactors Recruiting and Job Profile Builder consultant</b></td><td>Functional: Job Profile Builder (families, roles, profile templates, content), requisition templates and the Job Profile tab, field permissions, and which sections HR locks. Technical: OData V2 (<code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>TodoEntryV2</code>), role-based permissions and the technical user, requisition events (Integration Center, Event Hub) and the home-page quick link. Makes the mock realistic, then runs checks S1 to S5, S7 and S8 on the tenant (<a href="#d2">D2</a>, <a href="#rt">S1 to S9</a>).</td><td>Part-time from Sprint 0; heavy when the real tenant is connected</td></tr>
-          <tr><td><b>Tester</b></td><td>The pass/fail test at the end of each phase, end-to-end tests against the mock, then the user acceptance tests with the pilot group on the real tenant.</td><td>Part-time from Phase 1</td></tr>
-          <tr><td><b>Lead / solution architect</b></td><td>Keeps the design decisions, the write rules and the interfaces between jd-srv and jd-ai consistent; plans the phases and reviews the work. In a small team the CAP or the BTP developer takes this on.</td><td>Part-time, all phases</td></tr>
+          <tr><td><b>SuccessFactors consultant</b></td><td>SuccessFactors set-up and its side of the integration</td><td>Job Profile Builder, requisition templates, permissions, events, the quick link; checks S1 to S9</td><td>Part-time; heavy on the real tenant</td></tr>
+          <tr><td><b>SAP BTP developer</b></td><td>The platform and its security</td><td>Subaccount, IAS and XSUAA, Application Router, destinations, HANA Cloud and AI Core instances, jd-ai's private route, deployment</td><td>Heavy in Sprint 0 and on the real tenant</td></tr>
+          <tr><td><b>CAP developer</b></td><td>The application, everything except the AI</td><td>jd-srv (CDS model, OData API, business rules, sync, SuccessFactors calls) and the SAPUI5 workbench</td><td>Full-time</td></tr>
+          <tr><td><b>AI developer</b></td><td>The AI and its quality</td><td>jd-ai (prompts, AI Core calls, AI checks, evaluation)</td><td>Full-time in Sprint 0 and Phase 1; part-time after</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="part role">
+    <h3>1 · SuccessFactors consultant</h3>
+    <p class="muted">Recruiting and Job Profile Builder. Makes SuccessFactors ready for the assistant, and makes sure what the assistant writes lands where people expect it.</p>
+    <div class="two">
+      <div class="panel"><h4>Responsibilities</h4><ul class="plain"><li>Job Profile Builder: families, roles, job profile templates and content; maps each profile section to a section of the JD model and marks the sections HR locks (<a href="#d4">D4</a>).</li><li>Recruiting: requisition templates, the Job Profile tab, field permissions (a manager can lose edit rights after approval), internal and external posting texts (<a href="#a2">A2</a>).</li><li>The SuccessFactors side of the integration: the OData V2 objects the app uses (<code>RoleEntity</code>, <code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>TodoEntryV2</code>), role-based permissions for the technical user and for calls made as managers and recruiters, the requisition event (Integration Center or Event Hub), the home-page quick link and to-do category 41 (<a href="#d2">D2</a>).</li><li>Gives the CAP developer realistic data and object shapes for the mock SuccessFactors.</li><li>On the real tenant: runs checks S1 to S5, S7 and S8, and the acceptance tests with the client's users (<a href="#rt">S1 to S9</a>).</li></ul></div>
+      <div class="panel"><h4>Delivers</h4><ul class="plain"><li>The SuccessFactors configuration: Job Profile Builder, requisition templates, permissions</li><li>The mapping from Job Profile Builder sections to the JD model</li><li>The event set-up and the quick link</li><li>The results of the real-tenant checks</li></ul><h4>Skills</h4><ul class="plain"><li>SuccessFactors Recruiting and Job Profile Builder (functional)</li><li>Role-based permissions</li><li>OData V2 and Integration Center</li></ul></div>
+    </div>
+    <p class="caption"><b>Works with:</b> the CAP developer on object shapes and what may be written, and as whom; the BTP developer on the trust between IAS, BTP and SuccessFactors, and on user mapping (S5). Needs tenant access from the client's SuccessFactors administrator. <b>When:</b> part-time from Sprint 0; heavy when the real tenant is connected.</p>
+  </div>
+
+  <div class="part role">
+    <h3>2 · SAP BTP developer</h3>
+    <p class="muted">Builds and secures the platform that the three apps run on.</p>
+    <div class="two">
+      <div class="panel"><h4>Responsibilities</h4><ul class="plain"><li>The subaccount, the Cloud Foundry space and the entitlements: AI Core (extended plan), HANA Cloud, Job Scheduling, the SuccessFactors Extensibility service.</li><li>Sign-in and permissions: trust to IAS; XSUAA in <code>xs-security.json</code> with the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.Recruiter</code>, <code>JD.Admin</code> and <code>AI.Invoke</code>, and their role collections; the Application Router (<code>xs-app.json</code>).</li><li>The connection to SuccessFactors: the Extensibility service, the destinations <code>SFSF_USER</code> (calls as the signed-in user) and <code>SFSF_TECH</code>, and principal propagation (<a href="#d9">D9</a>).</li><li>Keeps jd-ai private: internal route only, a network policy that admits only jd-srv, and AI Core bound only to jd-ai (<a href="#setup">C3.1</a>).</li><li>The HANA Cloud instance and the AI Core instance with its resource group.</li><li>The MTA, the deployment pipeline, logs and alerts.</li></ul></div>
+      <div class="panel"><h4>Delivers</h4><ul class="plain"><li>The subaccounts, set up and documented</li><li><code>xs-security.json</code>, <code>xs-app.json</code> and <code>mta.yaml</code></li><li>The deployment pipeline</li><li>A runbook: how to deploy, rotate keys, add a user</li></ul><h4>Skills</h4><ul class="plain"><li>SAP BTP, Cloud Foundry environment</li><li>XSUAA and IAS</li><li>Destinations and principal propagation</li><li>MTA and CI/CD</li></ul></div>
+    </div>
+    <p class="caption"><b>Works with:</b> the CAP developer on routes, bindings and scopes; the AI developer on AI Core and the internal route; the SuccessFactors consultant on trust and user mapping. Needs the entitlements from the client's BTP account owner. <b>When:</b> heavy in Sprint 0 and when the real tenant is connected; part-time in between.</p>
+  </div>
+
+  <div class="part role">
+    <h3>3 · CAP developer</h3>
+    <p class="muted">Builds the application people use: the CAP service and the SAPUI5 workbench, everything except the AI.</p>
+    <div class="two">
+      <div class="panel"><h4>Responsibilities</h4><ul class="plain"><li>The CDS model of the tables, deployed to HANA Cloud (<a href="#d5">D5</a>, <a href="#database">C3.4</a>).</li><li>The OData V4 service for the workbench, with a scope on every entity and action: <code>draft</code>, <code>refine</code>, <code>apply</code>, <code>approve</code>, <code>reject</code>, <code>draftMaster</code>, <code>approveMaster</code>, <code>decide</code> (<a href="#apis">C3.3</a>).</li><li>The business rules: versions and the patch policy, the resolution rule, the fingerprint and the write decision (<a href="#d4">D4</a>); rendering safe HTML per language and audience; the rule-based checks (locked sections, required skills, the word list for promises, pay range, length).</li><li>The sync with SuccessFactors: the requisition event, the 10-minute check and the nightly import (<a href="#f0">F0</a>, <a href="#f2">F2</a>); calls as the user or the technical user, with a read-back after each write.</li><li>Notifications (email and SuccessFactors to-do items) and the audit log.</li><li>The calls to jd-ai, following the agreed contract.</li><li>The SAPUI5 app: My roles, Draft, HR and the recruiter queue on the OData service; Fiori elements for the settings and the audit log (<a href="#screens">C3.2</a>).</li><li>The mock SuccessFactors, unit tests for the rules and end-to-end tests against the mock.</li></ul></div>
+      <div class="panel"><h4>Delivers</h4><ul class="plain"><li>jd-srv (the CAP service)</li><li>The SAPUI5 workbench</li><li>The mock SuccessFactors</li><li>Unit and end-to-end tests</li></ul><h4>Skills</h4><ul class="plain"><li>CAP in Node.js, CDS and OData V4</li><li>SAP Cloud SDK (destinations, calls as the user)</li><li>SAPUI5 and SAP Fiori design</li><li>SAP HANA Cloud</li></ul></div>
+    </div>
+    <p class="caption"><b>Works with:</b> the AI developer on the jd-ai contract; the SuccessFactors consultant on objects and permissions; the BTP developer on deployment and scopes. If the four pages are too much alongside the service, a separate SAPUI5 developer can take the workbench in Phases 1 and 2. <b>When:</b> full-time, all phases.</p>
+  </div>
+
+  <div class="part role">
+    <h3>4 · AI developer</h3>
+    <p class="muted">Builds the internal AI service in Python and makes the AI's output reliable.</p>
+    <div class="two">
+      <div class="panel"><h4>Responsibilities</h4><ul class="plain"><li>jd-ai (FastAPI) and its internal API: <code>/ai/draft</code>, <code>/ai/merge</code>, <code>/ai/translate</code>, <code>/ai/check</code>, <code>/ai/extract</code>, <code>/ai/embed</code>, <code>/ai/eval</code>, each checking the <code>AI.Invoke</code> token (<a href="#apis">C3.3</a>).</li><li>SAP AI Core: the orchestration deployment and the model choice; templates, data masking, content filtering and JSON output validated against the JD schema (<a href="#d6">D6</a>).</li><li>The prompts: system, merge and translation; the AI review in the no-promises check (FR-15) and the deviation check.</li><li>Facts from market postings, with no posting text kept, and embeddings (<a href="#d7">D7</a>).</li><li>Guardrails and the evaluation set: schema pass, checks pass and scores, rerun before any prompt or model change (<code>EVAL_RUN</code>).</li><li>Tokens and cost per draft, logged for the audit log.</li></ul></div>
+      <div class="panel"><h4>Delivers</h4><ul class="plain"><li>jd-ai</li><li>The prompts and the AI Core configuration</li><li>The evaluation set and its reports</li><li>The jd-ai API contract (OpenAPI), agreed with the CAP developer</li></ul><h4>Skills</h4><ul class="plain"><li>Python and FastAPI</li><li>Prompting and structured JSON output</li><li>SAP AI Core and the SAP Cloud SDK for AI</li><li>Evaluating AI output</li></ul></div>
+    </div>
+    <p class="caption"><b>Works with:</b> the CAP developer on the contract and on what each step receives; the BTP developer on AI Core and the internal route. <b>When:</b> full-time in Sprint 0 and Phase 1; part-time in Phase 2 (merge and translation prompts); again in Phase 3 (market facts).</p>
+  </div>
+
+  <div class="part">
+    <h3>Handovers between the roles</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Between</th><th>What they agree</th><th>By</th></tr></thead>
+        <tbody>
+          <tr><td>CAP and AI</td><td>The jd-ai contract: the request and response JSON of each call (OpenAPI), errors and time limits. Long AI work, such as re-merging many versions after a master change, runs in the background rather than inside a user's request.</td><td>End of Sprint 0</td></tr>
+          <tr><td>CAP and SuccessFactors</td><td>The objects and fields, what may be written and as whom, how a requisition's profile is keyed (S2), the event's content</td><td>Sprint 0 on the mock; confirmed on the tenant</td></tr>
+          <tr><td>BTP, CAP and AI</td><td>Scopes and role collections, routes, bindings, the network policy for jd-ai</td><td>Sprint 0</td></tr>
+          <tr><td>BTP and SuccessFactors</td><td>Trust between IAS, BTP and SuccessFactors; mapping IAS users to SuccessFactors users (S5); the technical user</td><td>When the real tenant is connected</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <div class="part">
-    <h3>When each role is needed</h3>
-    <div class="phases">
-      <div class="phase"><div class="when"><b>Sprint 0</b><span>1 week</span></div><div class="what"><p>BTP developer: subaccount, IAS sign-in, HANA Cloud, AI Core, the internal route for jd-ai. CAP developer: jd-srv with the CDS model and the mock SuccessFactors. AI developer: jd-ai returning schema-valid JSON with masking on, called from jd-srv. SAPUI5 developer: an app shell showing the signed-in user. SuccessFactors consultant: realistic mock data.</p></div></div>
-      <div class="phase"><div class="when"><b>Phase 1</b><span>4–5 weeks</span></div><div class="what"><p>Drafting in the workbench, approve and apply, new requisitions (steps 4 to 6): CAP, AI and SAPUI5 developers full-time; the tester joins; pilot managers try the demo.</p></div></div>
-      <div class="phase"><div class="when"><b>Phase 2</b><span>3 weeks</span></div><div class="what"><p>HR's master editor, the nightly import, a second language, internal and external postings: CAP and SAPUI5 developers; the AI developer for the merge and translation prompts; the SuccessFactors consultant for writes to Job Profile Builder; the HR Head and a language reviewer.</p></div></div>
-      <div class="phase"><div class="when"><b>Phase 3</b><span>2–3 weeks</span></div><div class="what"><p>The market check: the CAP developer fetches and counts, the AI developer extracts the facts; the product owner signs off the market data source and budget.</p></div></div>
-      <div class="phase"><div class="when"><b>Phase 4</b><span>optional</span></div><div class="what"><p>Past-hire patterns: CAP and AI developers, only after legal and data protection approve the use of hire data.</p></div></div>
-      <div class="phase"><div class="when"><b>Real tenant</b><span>when access exists</span></div><div class="what"><p>SuccessFactors consultant and administrator with the BTP developer: checks S1 to S5, S7 and S8, calls as the signed-in user, the quick link and the requisition events; then user acceptance tests with the pilot group.</p></div></div>
-    </div>
-  </div>
-
-  <div class="part">
-    <h3>Client team</h3>
+    <h3>What each role does per phase</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Role</th><th>Why they are needed</th></tr></thead>
+        <thead><tr><th>Phase</th><th>SuccessFactors</th><th>BTP</th><th>CAP</th><th>AI</th></tr></thead>
         <tbody>
-          <tr><td><b>Product owner</b> (HR or talent acquisition)</td><td>Answers the decisions the business must make first (<a href="#b0">B0</a>): who owns the role master; whether a version is per person, team, location or position; the market data source and budget; whether to keep SAP's Enhance Job Description licence; whether and when to move to SmartRecruiters.</td></tr>
-          <tr><td><b>HR Head / HR business partner</b></td><td>Owns the role masters and approves large deviations.</td></tr>
-          <tr><td><b>Talent acquisition admin</b></td><td>Sets the locked sections, the approval thresholds and the market data sources.</td></tr>
-          <tr><td><b>Pilot hiring managers, HR and recruiters</b></td><td>Try each phase's demo and run the user acceptance tests. Their rating of drafts is one of the measures (4 out of 5 or higher).</td></tr>
-          <tr><td><b>SuccessFactors administrator</b></td><td>Gives access to the tenant; creates the technical user and its permissions; grants managers and recruiters the API permissions that calls made as them need (check S5); adds the home-page quick link and the requisition events.</td></tr>
-          <tr><td><b>SAP BTP account owner</b></td><td>Assigns and pays for the entitlements: AI Core (extended plan), HANA Cloud, Job Scheduling and the SuccessFactors Extensibility service.</td></tr>
-          <tr><td><b>Legal and data protection</b></td><td>Decide whether hire data may be used, and in which countries; advise which countries' pay-transparency rules apply; read the audit log.</td></tr>
-          <tr><td><b>Language reviewers</b></td><td>One HR reviewer per extra language checks the translated JDs from Phase 2 (FR-8).</td></tr>
+          <tr><td><b>Sprint 0</b><br>1 week</td><td>Mock data and object shapes; first section mapping</td><td>Subaccount, IAS and XSUAA, Application Router, HANA Cloud, AI Core, jd-ai's internal route</td><td>jd-srv with the CDS model; the mock SuccessFactors; an app shell showing the signed-in user</td><td>jd-ai returning schema-valid JSON with masking on; the contract with CAP</td></tr>
+          <tr><td><b>Phase 1</b><br>4–5 weeks</td><td>Requisition write rules and permissions; prepares the event set-up</td><td>Role collections, pipeline (part-time)</td><td>My roles and Draft pages, apply, the write decision, new requisitions (F1, F2)</td><td>Draft and refine prompts, AI checks, the first evaluation set</td></tr>
+          <tr><td><b>Phase 2</b><br>3 weeks</td><td>Writing masters to Job Profile Builder; internal and external posting texts</td><td>Job Scheduling jobs (part-time)</td><td>HR page and master editor, nightly import, master changes and re-merge (F0, F3), a second language</td><td>Merge and translation prompts</td></tr>
+          <tr><td><b>Phase 3</b><br>2–3 weeks</td><td>–</td><td>Credentials for the market data API</td><td>Fetches and counts postings; evidence on the Draft page</td><td>Facts from postings; evidence in the prompts</td></tr>
+          <tr><td><b>Phase 4</b><br>optional</td><td>Access to <code>JobApplication</code> for the technical user</td><td>–</td><td>Hire aggregates (at least 5 hires)</td><td>Patterns from hires</td></tr>
+          <tr><td><b>Real tenant</b></td><td>Checks S1 to S5, S7, S8; events, quick link, permissions; acceptance tests</td><td>Trust and calls as the user on the real tenant; user mapping (S5)</td><td>Switches from the mock; fixes what the checks find</td><td>Reruns the evaluation on real JDs</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="caption">If Germany is in scope, involve the works council early: a tool that records which manager changed what can count as a technical system able to monitor employees, which needs its agreement (Works Constitution Act, section 87(1) no. 6).</p>
   </div>
 
   <div class="part">
     <h3>The smallest team that works</h3>
     <ul class="plain">
-      <li><b>Three people:</b> a CAP full-stack developer (CAP and SAPUI5) who also sets up BTP; an AI developer (Python) for jd-ai; and a SuccessFactors Recruiting consultant (functional and technical), part-time until the real tenant.</li>
-      <li><b>Four or five people</b> fit the 10 to 12 week plan better: split BTP and SAPUI5 from the CAP developer, and add a part-time tester.</li>
-      <li><b>For a portfolio build on the mock,</b> one developer can cover every build role. The client roles are needed only for a real roll-out.</li>
+      <li><b>Three people:</b> a CAP developer who also does the BTP set-up, an AI developer, and a SuccessFactors consultant part-time until the real tenant.</li>
+      <li><b>For the 10 to 12 week plan,</b> add a part-time BTP developer and, for Phases 1 and 2, a SAPUI5 developer for the workbench pages.</li>
+      <li><b>For a portfolio build on the mock,</b> one developer can cover all four roles.</li>
     </ul>
   </div>
 </section>
