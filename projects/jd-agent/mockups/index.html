@@ -276,11 +276,11 @@ tr.clickable:hover td { background: var(--brand-soft); }
     manager: { name: 'Priya Kumar', id: 'PKUMAR01', title: 'Hiring manager, Pune', initials: 'PK', scope: 'JD.Manager', home: 'roles',
       pages: [['roles', 'My roles'], ['draft', 'Draft: Senior ABAP Developer']] },
     hr: { name: 'Anil Rao', id: 'ARAO02', title: 'HR business partner', initials: 'AR', scope: 'JD.HR', home: 'approvals',
-      pages: [['approvals', 'Approvals'], ['masters', 'Role masters']] },
+      pages: [['approvals', 'Approvals'], ['masters', 'Role masters'], ['market', 'Market research']] },
     recruiter: { name: 'Meera Shah', id: 'MSHAH03', title: 'Recruiter', initials: 'MS', scope: 'JD.Recruiter', home: 'queue',
       pages: [['queue', 'Recruiter queue']] },
     admin: { name: 'Tom Becker', id: 'TBECKER04', title: 'Talent acquisition admin', initials: 'TB', scope: 'JD.Admin', home: 'settings',
-      pages: [['settings', 'Settings'], ['audit', 'Audit log']] }
+      pages: [['settings', 'Settings'], ['market', 'Market research'], ['audit', 'Audit log']] }
   };
   const OUTSIDE = [['sf-home', 'SuccessFactors home'], ['email', 'Email'], ['sf-req', 'Requisition 2041 in SuccessFactors']];
   const SUBPAGE = { 'approval-review': 'approvals' };
@@ -329,8 +329,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const fresh = () => ({
     persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0,
     instruction: VERSIONS[1].label, note: null, showFail: false, applied: false, newReq: false,
-    hr: null, masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
+    hr: null, research: false, masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
     auditOpen: null, t: 0, tour: null, audit: [
+      { at: '1 Oct 02:00', user: 'Service (technical user)', ch: 'SYNC', act: 'RESEARCH', obj: 'Quarterly market check: active roles in 3 cities. Senior ABAP Developer, Pune: 142 postings, 8 AI calls', ai: { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings.', tokens: 38400 } },
       { at: '26 Nov 16:12', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'DRAFT', obj: 'Senior ABAP Developer, Bengaluru version 1', ai: { prompt: 'Rewrite the summary to focus on our retail rollout; describe the team of six.', tokens: 9840 } },
       { at: '26 Nov 16:20', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'APPLY', obj: 'Senior ABAP Developer, Bengaluru: big change (similarity 0.78, length 145%), sent to HR' },
       { at: '27 Nov 11:05', user: 'Service (technical user)', ch: 'SYNC', act: 'MANUAL_EDIT', obj: 'Requisition 2050: JD edited in SuccessFactors, sent to the recruiter queue' },
@@ -402,6 +403,11 @@ tr.clickable:hover td { background: var(--brand-soft); }
     } else {
       log(ANIL, 'WEB', 'REJECT', `Senior ABAP Developer, Bengaluru version: rejected ("${reason}")`);
     }
+  }
+  function doResearch () {
+    if (S.research) return;
+    S.research = true;
+    log(`${me().name} (${me().id})`, 'WEB', 'RESEARCH', 'Senior ABAP Developer, Pune: market research run on demand. 9 new postings since 1 Oct; the 142 already read were skipped', { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings.', tokens: 5200 });
   }
   function masterDraftV4 () {
     if (S.masterDraft) return;
@@ -669,7 +675,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
           <div class="card" id="evidence"><h2>Evidence</h2><p class="small muted">Market benchmark · Senior ABAP Developer · Pune · 2026 Q4 · 142 similar postings (example figures)</p>
             <div class="bars">${[['CDS views', 74], ['RAP', 61], ['SAP Fiori', 38], ['SAP BTP', 33]].map(([k, n]) => `<div class="bar"><span>${k}</span><span class="track"><span class="fill" style="display:block;width:${n}%"></span></span><span class="small muted">${n}%</span></div>`).join('')}</div>
             <p class="small"><b>Salary range in postings:</b> ₹ 22–34 lakh a year (25th to 75th percentile)</p>
-            ${v ? '<p class="small muted">Used in the draft: RAP is common in Pune postings.</p>' : ''}</div>
+            <p class="small"><b>Gaps in the master:</b> RAP is in 61% of postings (market standard) but missing; Web Dynpro is in only 3%.</p>
+            ${v ? '<p class="small muted">Used in the draft: RAP is common in Pune postings.</p>' : ''}
+            <p class="small muted">Last checked ${S.research ? 'today, on demand' : '1 Oct 2026, quarterly'}. HR can run it again on demand.</p></div>
           <div class="card" id="apply"><h2>Approve and apply</h2>${applyBody}</div>
         </div>
       </div>`;
@@ -756,6 +764,62 @@ tr.clickable:hover td { background: var(--brand-soft); }
       ${stage}`;
   }
 
+  // ------------------------------------------------------------------ market research (HR and admin)
+  const MARKET_SKILLS = [
+    ['CDS views', 74, 'Required skills'], ['RAP', 61, null], ['ABAP Objects', 58, 'Required skills'],
+    ['SAP Fiori and UI5', 38, 'Nice-to-have skills'], ['SAP BTP', 33, 'Nice-to-have skills'],
+    ['Clean core and extensibility', 24, null], ['Web Dynpro', 3, 'Nice-to-have skills']
+  ];
+  const meter = n => `<span class="row" style="gap:8px;flex-wrap:nowrap"><span class="track" style="display:block;width:110px"><span class="fill" style="display:block;width:${n}%"></span></span><span class="small muted">${n}%</span></span>`;
+  const category = n => (n >= 30 ? pill('ok', 'Market standard') : n >= 10 ? pill('info', 'Differentiator') : pill('grey', 'Rare'));
+  function market () {
+    const ran = S.research;
+    const rows = MARKET_SKILLS.map(([skill, n, inMaster]) => {
+      let ours;
+      if (inMaster) ours = n < 10 ? `${inMaster} ${pill('warn', 'Rare in postings')}` : `${inMaster} &#10003;`;
+      else ours = n >= 30 ? pill('warn', 'Missing: a gap') : '<span class="muted">Not in the master</span>';
+      return `<tr><td><b>${skill}</b></td><td>${meter(n)}</td><td>${category(n)}</td><td>${ours}</td></tr>`;
+    }).join('');
+    return `
+      <div class="ph"><div><h1>Market research</h1><div class="meta">How a role compares with similar job postings, per country and city. Licensed source only; only counts and percentiles are kept, never the posting text.</div></div></div>
+      <div class="card" id="research-run">
+        <div class="row">
+          <label class="small muted">Role <select aria-label="Role"><option>Senior ABAP Developer</option><option disabled>SAP Integration Consultant</option><option disabled>Data Engineer</option></select></label>
+          <label class="small muted">Location <select aria-label="Location"><option>Pune, India</option><option disabled>Bengaluru, India</option><option disabled>Hyderabad, India</option></select></label>
+          <span class="small muted">Period: 2026 Q4</span>
+        </div>
+        <dl class="kv">
+          <dt>Last run</dt><dd>${ran ? `Today, on demand by ${esc(me().name)}` : '1 Oct 2026, quarterly'} · next quarterly run 1 Jan 2027</dd>
+          <dt>Postings</dt><dd>${ran ? 151 : 142} similar postings in Pune; at least 50 are needed &#10003;${ran ? ' · 9 new since 1 Oct; the 142 already read were skipped' : ''}</dd>
+          <dt>AI calls</dt><dd>${ran ? '1, for the 9 new postings' : '8, for 142 postings'} (about 20 postings per call)</dd>
+          <dt>Source</dt><dd>Adzuna developer API, a licensed source. Links to the postings are kept; their text is not.</dd>
+        </dl>
+        <div class="row"><button class="btn primary" type="button" data-act="research" ${ran ? 'disabled' : ''}>Research now</button><span class="small muted">On demand: HR and the admin can run it. Postings already read are skipped, so a rerun costs little.</span></div>
+      </div>
+      <div class="card" id="gaps"><h2>Compared with the master (version ${masterVersion()})</h2>
+        <div class="note warn"><b>Gaps</b><span>RAP is in 61% of postings (market standard) but missing from the master. Web Dynpro is in only 3%: consider removing it.</span></div>
+        <div class="tw"><table><thead><tr><th>Skill</th><th>In postings</th><th>Category</th><th>In the master</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="small muted">Market standard: in 30% or more of postings. Differentiator: 10% to 30%. Skills are matched to the Talent Intelligence Hub library, so synonyms count once.</p>
+        <div class="row"><button class="btn" type="button" data-act="toast" data-text="Opens the master editor with the gaps as the instruction (mock).">Use the gaps in a master change</button></div>
+      </div>
+      <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+        <div class="card"><h2>Pay in postings</h2>
+          <dl class="kv"><dt>25th percentile</dt><dd>₹ 22 lakh a year</dd><dt>Median</dt><dd>₹ 27 lakh a year</dd><dt>75th percentile</dt><dd>₹ 34 lakh a year</dd></dl>
+          <p class="small muted">From the 96 postings that state pay. Requisition 2041's official range, ${PAY_2041}, sits inside the market's middle half.</p></div>
+        <div class="card"><h2>Responsibilities and work model</h2>
+          <ul class="checks">
+            <li>${icon('ok')}<div><b>Build RAP-based extensions</b><span class="d">48% of postings</span></div></li>
+            <li>${icon('ok')}<div><b>Migrate custom code to S/4HANA</b><span class="d">41%</span></div></li>
+            <li>${icon('ok')}<div><b>5 to 8 years' experience</b><span class="d">63%</span></div></li>
+            <li>${icon('ok')}<div><b>Hybrid work</b><span class="d">71% (on site 22%, remote 7%)</span></div></li>
+          </ul></div>
+        <div class="card"><h2>Patterns from past hires</h2>
+          <p class="muted">Off. Needs legal and data protection approval first (FR-3).</p>
+          <p class="small muted">When on: anonymous patterns from at least 5 hires in the last 24 months; never gender, age, nationality or photos.</p></div>
+      </div>
+      <p class="sketch">Example figures.</p>`;
+  }
+
   // ------------------------------------------------------------------ recruiter
   function queue () {
     const q = S.queue;
@@ -798,7 +862,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
       <div class="card"><h2>Evidence and languages</h2>
         <div class="form">
           <div class="frow"><span>Market data source</span><span class="row"><label><input type="radio" name="mkt" checked> Adzuna (developer plan)</label><label><input type="radio" name="mkt"> Lightcast (licence)</label></span></div>
-          <div class="frow"><span>Market check</span><span>Every quarter</span></div>
+          <div class="frow"><span>Market check</span><span>Every quarter, and on demand by HR or the admin (Market research page)</span></div>
+          <div class="frow"><span>Market standard skill</span><span>In 30% or more of postings; a differentiator is in 10% to 30%</span></div>
+          <div class="frow"><span>Postings needed</span><span>At least 50 per role and country</span></div>
           <div class="frow"><label for="hires">Patterns from past hires</label><span><input id="hires" type="checkbox" disabled> <span class="small muted">Off: needs legal and data protection approval first</span></span></div>
           <div class="frow"><span>Languages</span><span>English (now), German (Phase 2)</span></div>
         </div></div>
@@ -815,7 +881,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       </tbody></table></div>`;
   }
 
-  const SCREENS = { 'sf-home': sfHome, email: emails, 'sf-req': sfReq, roles, draft, approvals, 'approval-review': approvalReview, masters, queue, settings, audit };
+  const SCREENS = { 'sf-home': sfHome, email: emails, 'sf-req': sfReq, roles, draft, approvals, 'approval-review': approvalReview, masters, market, queue, settings, audit };
 
   // ------------------------------------------------------------------ walkthrough
   const TOUR = [
@@ -831,6 +897,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
     { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary with a different focus and made the text much longer. That is a big change, so it waits for HR.' },
     { s: 'approval-review', set: () => hrDecide('approved'), focus: '#hr-result', text: "Anil Rao, HR business partner, compares the master with Rahul's version, reads the checks and approves. The service writes it to Rahul's requisitions and tells him by email and a SuccessFactors to-do." },
+    { s: 'market', focus: '#gaps', text: 'Anil opens Market research for Senior ABAP Developer in Pune: 142 similar postings from a licensed source, read every quarter. RAP is market standard but missing from the master, and Web Dynpro is rare. HR and the admin can also run it on demand.' },
     { s: 'masters', set: masterDraftV4, focus: '#master-editor', text: "Anil also changes the master itself: one instruction, one AI draft of version 4. The impact panel shows which managers' versions and requisitions it will touch." },
     { s: 'masters', set: masterApprove, focus: '#remerge', text: "After approval, version 4 is written to Job Profile Builder, and in the background each manager's version is moved onto it. Priya's clashes: she and HR both changed the summary." },
     { p: 'manager', s: 'draft', focus: '#clash', text: "Priya gets an email and a to-do. She compares her summary with HR's new one and chooses which to keep." },
@@ -928,6 +995,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       hrDecide(d, reason.trim());
       render();
     },
+    research: () => { doResearch(); render(); toast('Done: 9 new postings read in 1 AI call; the rest came from the cache.'); },
     'master-draft': () => { masterDraftV4(); render(); },
     'master-send': () => { masterSend(); render(); },
     'master-approve': () => { masterApprove(); render(); },

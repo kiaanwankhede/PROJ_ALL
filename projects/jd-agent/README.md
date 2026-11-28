@@ -7,7 +7,7 @@
 | Path | What it is |
 |---|---|
 | [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
-| [`mockups/index.html`](mockups/index.html) | **Clickable mock screens** of the JD Workbench, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/>. They cover every screen for the hiring manager, HR, the recruiter and the talent acquisition admin, plus the SuccessFactors home page, emails and a requisition, with an 18-step walkthrough. Hand-written HTML |
+| [`mockups/index.html`](mockups/index.html) | **Clickable mock screens** of the JD Workbench, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/>. They cover every screen for the hiring manager, HR, the recruiter and the talent acquisition admin, plus the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough, and market research. Hand-written HTML |
 | `index.html` | Forwards the old project address to `design/` |
 | `README.md` | This summary of the design |
 | `project.json` | The project's details for the hub |
@@ -183,5 +183,6 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: Version 4.2: Solution 2's app setup (no CAP; when CAP fits), screens, APIs and database (C3.1 to C3.4). Found two gaps: no scope for recruiters, and none for reading the audit log.
 - 2026-11-28: Version 4.3: Solution 2 refined so the UI never calls the AI service directly. The SAPUI5 app calls a CAP service, which calls an internal Python AI service; the setup, APIs, database and team are updated to match.
 - 2026-11-28: Version 4.4: C3.5 now covers only the four people who implement Solution 2 (SuccessFactors, BTP, CAP, AI): responsibilities, deliverables, skills, handovers and work per phase. Client roles were removed from the section.
-- 2026-11-28: Clickable mock screens added (`mockups/`): every screen for each person, the SuccessFactors home page, emails and a requisition, with an 18-step walkthrough of the whole story. Linked from the design's Screens section.
+- 2026-11-28: Clickable mock screens added (`mockups/`): every screen for each person, the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough of the whole story. Linked from the design's Screens section.
+- 2026-11-28: Mock screens: added Market research (HR and the admin; run on demand, gaps against the master, pay, responsibilities), gap hints on the Draft page, and a walkthrough step. On-demand runs by HR and the admin are my proposal; the design says only "each quarter (or on demand)".
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
