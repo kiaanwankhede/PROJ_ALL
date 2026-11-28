@@ -25,16 +25,12 @@
   "updated": "2026-11-28",
   "links": [
     {
-      "label": "Design document (live)",
-      "url": "https://kiaanwankhede.github.io/PROJ_JD/"
+      "label": "Design document (version 3.1)",
+      "url": "https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/"
     },
     {
-      "label": "Repository: PROJ_JD (design in docs/)",
-      "url": "https://github.com/kiaanwankhede/PROJ_JD"
-    },
-    {
-      "label": "Latest work branch: ccr-3d1b79f5-1qlci9",
-      "url": "https://github.com/kiaanwankhede/PROJ_JD/tree/ccr-3d1b79f5-1qlci9"
+      "label": "Design document source",
+      "url": "https://github.com/kiaanwankhede/PROJ_ALL/blob/main/projects/jd-agent/design/index.html"
     }
   ],
   "page_mode": "generated"
