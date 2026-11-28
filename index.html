@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Projects Hub</title>
+<meta name="description" content="Central page for all AI projects: every project's page, plus the list of real-world AI projects built by individuals to pick from.">
+<style>
+:root{
+  --ground:#F2F4F7; --surface:#FFFFFF; --surface-2:#EAEEF3;
+  --ink:#141C25; --ink-2:#3F4E5E; --ink-3:#5F6E80;
+  --rule:#D3DBE4; --accent:#1B5C8C; --accent-soft:#DDEAF5;
+  --ok:#1D6638; --ok-soft:#DCF0E2;
+  --warn:#8A4B00; --warn-soft:#F9E8D2;
+  --lg:#3343AE; --lg-soft:#E4E7FA;
+  --mcp:#09675F; --mcp-soft:#D6F0EC;
+  --display:ui-sans-serif,"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+    --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+    --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+    --ok:#80D69D; --ok-soft:#113220;
+    --warn:#F0BB72; --warn-soft:#382610;
+    --lg:#AAB4FF; --lg-soft:#212852;
+    --mcp:#6CD3C5; --mcp-soft:#0E332F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+  --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+  --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+  --ok:#80D69D; --ok-soft:#113220;
+  --warn:#F0BB72; --warn-soft:#382610;
+  --lg:#AAB4FF; --lg-soft:#212852;
+  --mcp:#6CD3C5; --mcp-soft:#0E332F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header{background:var(--surface);border-bottom:1px solid var(--rule)}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;padding:28px 0 22px;align-items:end}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.stand{margin:0;max-width:64ch;color:var(--ink-2)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--surface)}
+.stat{padding:10px 10px 9px;border-right:1px solid var(--rule)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-family:var(--display);font-size:1.5rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:12px;color:var(--ink-3);line-height:1.25;margin-top:3px}
+main{padding:22px 0 40px}
+h2{font-family:var(--display);font-size:1.25rem;margin:0 0 12px;letter-spacing:-.01em}
+section{margin-bottom:30px}
+.listcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:16px 18px}
+.listcard h3{font-family:var(--display);font-size:1.1rem;margin:0 0 4px}
+.listcard p{margin:0;color:var(--ink-2);font-size:14.5px}
+.tabcounts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tabcounts span{font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.btn{display:inline-block;padding:8px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 14px}
+.toolbar input[type=search]{flex:1 1 240px;min-width:180px;padding:8px 11px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px}
+.toolbar select{padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px}
+.count{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.card h3{font-family:var(--display);font-size:1.05rem;line-height:1.25;margin:0}
+.card h3 a{color:var(--ink);text-decoration:none}
+.card h3 a:hover{color:var(--accent);text-decoration:underline}
+.card p{margin:0;color:var(--ink-2);font-size:14px}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-family:var(--mono);font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.badge.s-idea{color:var(--ink-3)}
+.badge.s-deep-dive{color:var(--lg);background:var(--lg-soft);border-color:color-mix(in srgb,var(--lg) 40%,transparent)}
+.badge.s-building{color:var(--warn);background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.s-done{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.s-paused{color:var(--ink-3);border-style:dashed}
+.origin{font-size:13px;color:var(--ink-3)}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:11.5px;padding:0 7px;border-radius:4px;background:var(--surface-2);color:var(--ink-2)}
+.cardfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:6px}
+.cardfoot .date{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-left:auto}
+.empty{background:var(--surface);border:1px dashed var(--rule);border-radius:8px;padding:22px;color:var(--ink-2)}
+.empty b{color:var(--ink)}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+footer{border-top:1px solid var(--rule);padding:16px 0 28px;color:var(--ink-3);font-size:13px}
+@media (max-width:860px){.head{grid-template-columns:1fr;align-items:start}.listcard{grid-template-columns:1fr}}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(2){border-right:0}.stat:nth-child(n+3){border-top:1px solid var(--rule)}.count{margin-left:0;width:100%}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="title"></h1>
+        <p class="stand">Every project I work on or deep dive gets its own folder and page here. Pick new ones from the project list of real-world AI projects built by individuals.</p>
+      </div>
+      <div class="stats" id="stats" aria-label="Counts"></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="list-h">
+    <h2 id="list-h">Project list</h2>
+    <div class="listcard" id="listcard"></div>
+  </section>
+  <section aria-labelledby="proj-h">
+    <h2 id="proj-h">My projects</h2>
+    <div class="toolbar" role="search" aria-label="Filter projects">
+      <label class="sr" for="q">Search projects</label>
+      <input type="search" id="q" placeholder="Search projects, tags, stack…">
+      <label class="sr" for="status">Status</label>
+      <select id="status"><option value="">Status: all</option></select>
+      <label class="sr" for="kind">Kind</label>
+      <select id="kind"><option value="">Kind: all</option></select>
+      <label class="sr" for="sort">Sort</label>
+      <select id="sort">
+        <option value="updated">Sort: recently updated</option>
+        <option value="created">Sort: newest</option>
+        <option value="title">Sort: title A–Z</option>
+      </select>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div id="projects"></div>
+  </section>
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">How a project gets here</h2>
+    <ol class="steps">
+      <li>Pick a row in the project list (for example <code>H-09</code>) or describe a new idea.</li>
+      <li>Ask Claude to work on it or deep dive it. Claude runs <code>python3 scripts/proj.py new &lt;slug&gt; --from H-09</code>, which creates <code>projects/&lt;slug&gt;/</code> pre-filled from the list.</li>
+      <li>The write-up and code go in that folder. <code>python3 scripts/proj.py build</code> regenerates this page, the project's page and the link from the list, so every project is always reachable from here.</li>
+    </ol>
+  </section>
+</main>
+<footer class="wrap" id="foot"></footer>
+<script type="application/json" id="hub-data">{"site":{"title":"AI Projects","repo":"kiaanwankhede/PROJ_ALL","branch":"main"},"catalogue":{"title":"AI projects built by individuals","description":"91 real-world GenAI and agent projects built by solo developers, freelancers and individual-led open source, each with its sources, stack, a résumé bullet and how to rebuild it.","url":"catalogue/index.html","total":91,"with_page":0,"tabs":[{"key":"HCM","label":"HCM","count":24},{"key":"AICORE","label":"SAP AI Core","count":2},{"key":"JOULE","label":"Joule","count":1},{"key":"OTHER","label":"Other domains","count":64}]},"projects":[]}</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById('hub-data').textContent);
+var P = D.projects, C = D.catalogue, S = D.site;
+var STATUS_ORDER = ['idea','deep-dive','building','done','paused'];
+var STATUS_LABEL = {'idea':'Idea','deep-dive':'Deep dive','building':'Building','done':'Done','paused':'Paused'};
+function el(tag, attrs, kids){
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    if (k === 'text') n.textContent = attrs[k];
+    else if (k === 'cls') n.className = attrs[k];
+    else n.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function(c){ if (c == null) return; n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return n;
+}
+document.title = S.title;
+document.getElementById('title').textContent = S.title;
+document.getElementById('eyebrow').textContent = 'Central page · ' + S.repo;
+var byStatus = {}; P.forEach(function(p){ byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
+var stats = document.getElementById('stats');
+[[P.length, 'my projects'], [(byStatus['deep-dive'] || 0) + (byStatus['building'] || 0), 'in progress'], [byStatus['done'] || 0, 'done'], [C.total, 'projects in the list']].forEach(function(s){
+  stats.appendChild(el('div', {cls:'stat'}, [el('b', {text:String(s[0])}), el('span', {text:s[1]})]));
+});
+var lc = document.getElementById('listcard');
+var tc = el('div', {cls:'tabcounts'});
+C.tabs.forEach(function(t){ tc.appendChild(el('span', {text: t.label + ': ' + t.count})); });
+lc.appendChild(el('div', null, [
+  el('h3', {text: C.title}),
+  el('p', {text: C.description + ' ' + C.with_page + ' of them have a project page here.'}),
+  tc
+]));
+lc.appendChild(el('a', {cls:'btn primary', href: C.url, text: 'Open the project list →'}));
+var sSel = document.getElementById('status'), kSel = document.getElementById('kind');
+STATUS_ORDER.forEach(function(s){ if (byStatus[s]) sSel.appendChild(el('option', {value:s, text:STATUS_LABEL[s] + ' (' + byStatus[s] + ')'})); });
+var kinds = {}; P.forEach(function(p){ kinds[p.kind] = (kinds[p.kind] || 0) + 1; });
+Object.keys(kinds).sort().forEach(function(k){ kSel.appendChild(el('option', {value:k, text:k + ' (' + kinds[k] + ')'})); });
+function hay(p){ return [p.title, p.summary, p.slug, p.kind, p.status, (p.tags || []).join(' '), (p.stack || []).join(' '), p.origin ? p.origin.id + ' ' + p.origin.name : ''].join(' ').toLowerCase(); }
+function render(){
+  var q = document.getElementById('q').value.trim().toLowerCase(), st = sSel.value, kd = kSel.value, so = document.getElementById('sort').value;
+  var rows = P.filter(function(p){ return (!q || hay(p).indexOf(q) !== -1) && (!st || p.status === st) && (!kd || p.kind === kd); });
+  rows.sort(function(a, b){ if (so === 'title') return a.title.localeCompare(b.title); var x = a[so] || '', y = b[so] || ''; return x < y ? 1 : x > y ? -1 : a.title.localeCompare(b.title); });
+  var box = document.getElementById('projects'); box.textContent = '';
+  document.getElementById('count').textContent = rows.length === P.length ? P.length + ' projects' : rows.length + ' of ' + P.length + ' shown';
+  if (!P.length) {
+    box.appendChild(el('div', {cls:'empty'}, [el('b', {text:'No projects yet. '}), 'Pick one from the project list and ask Claude to deep dive it, for example “deep dive H-09”. Its folder and page will appear here automatically.']));
+    return;
+  }
+  if (!rows.length) { box.appendChild(el('div', {cls:'empty', text:'No projects match these filters.'})); return; }
+  var grid = el('div', {cls:'grid'});
+  rows.forEach(function(p){
+    var badges = el('div', {cls:'badges'}, [el('span', {cls:'badge s-' + p.status, text: STATUS_LABEL[p.status] || p.status}), p.kind !== p.status ? el('span', {cls:'badge', text:p.kind}) : null]);
+    var card = el('article', {cls:'card', id:'p-' + p.slug}, [
+      badges,
+      el('h3', null, [el('a', {href:p.page, text:p.title})]),
+      el('p', {text:p.summary})
+    ]);
+    if (p.origin) card.appendChild(el('div', {cls:'origin'}, ['From the list: ', el('a', {href:p.origin.url, text:p.origin.id + ' · ' + p.origin.name})]));
+    if ((p.tags || []).length) { var tg = el('div', {cls:'tags'}); p.tags.forEach(function(t){ tg.appendChild(el('span', {cls:'tag', text:t})); }); card.appendChild(tg); }
+    card.appendChild(el('div', {cls:'cardfoot'}, [
+      el('a', {cls:'btn primary', href:p.page, text:'Open page'}),
+      el('a', {cls:'btn', href:p.code, target:'_blank', rel:'noopener noreferrer', text:'Code ↗'}),
+      el('span', {cls:'date', text:'updated ' + p.updated})
+    ]));
+    grid.appendChild(card);
+  });
+  box.appendChild(grid);
+}
+['q','status','kind','sort'].forEach(function(id){ document.getElementById(id).addEventListener(id === 'q' ? 'input' : 'change', render); });
+render();
+var foot = document.getElementById('foot');
+foot.appendChild(el('p', null, ['Generated by ', el('code', {text:'scripts/proj.py build'}), ' from each ', el('code', {text:'projects/*/project.json'}), '. Source: ', el('a', {href:'https://github.com/' + S.repo, text:'github.com/' + S.repo}), '.']));
+})();
+</script>
+</body>
+</html>

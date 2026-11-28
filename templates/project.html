@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{SUMMARY}}">
+<style>
+:root{
+  --ground:#F2F4F7; --surface:#FFFFFF; --surface-2:#EAEEF3;
+  --ink:#141C25; --ink-2:#3F4E5E; --ink-3:#5F6E80;
+  --rule:#D3DBE4; --accent:#1B5C8C; --accent-soft:#DDEAF5;
+  --ok:#1D6638; --ok-soft:#DCF0E2;
+  --warn:#8A4B00; --warn-soft:#F9E8D2;
+  --lg:#3343AE; --lg-soft:#E4E7FA;
+  --display:ui-sans-serif,"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+    --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+    --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+    --ok:#80D69D; --ok-soft:#113220;
+    --warn:#F0BB72; --warn-soft:#382610;
+    --lg:#AAB4FF; --lg-soft:#212852;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+  --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+  --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+  --ok:#80D69D; --ok-soft:#113220;
+  --warn:#F0BB72; --warn-soft:#382610;
+  --lg:#AAB4FF; --lg-soft:#212852;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+header{background:var(--surface);border-bottom:1px solid var(--rule);padding:18px 0 22px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:0 0 14px}
+.nav a{font-weight:600}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.summary{margin:0 0 12px;color:var(--ink-2);font-size:1.05rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.badge{font-family:var(--mono);font-size:11.5px;font-weight:600;padding:1px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.badge.s-deep-dive{color:var(--lg);background:var(--lg-soft);border-color:color-mix(in srgb,var(--lg) 40%,transparent)}
+.badge.s-building{color:var(--warn);background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.s-done{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.s-paused{border-style:dashed}
+.date{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn{display:inline-block;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+main{padding:10px 0 40px}
+article h1{font-size:1.6rem;margin:26px 0 10px}
+article h2{font-family:var(--display);font-size:1.3rem;margin:30px 0 10px;padding-top:6px;border-top:1px solid var(--rule)}
+article h3{font-family:var(--display);font-size:1.08rem;margin:22px 0 8px}
+article h4,article h5,article h6{font-size:1rem;margin:18px 0 6px}
+article p,article li{color:var(--ink)}
+article ul,article ol{padding-left:22px}
+article li{margin:3px 0}
+article blockquote{margin:14px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 6px 6px 0;color:var(--ink-2)}
+article code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+article pre{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-x:auto;line-height:1.45}
+article pre code{background:transparent;padding:0;font-size:13px}
+article img{max-width:100%;height:auto}
+article hr{border:0;border-top:1px solid var(--rule);margin:24px 0}
+.tablewrap{overflow-x:auto;margin:14px 0;border:1px solid var(--rule);border-radius:8px;background:var(--surface)}
+article table{border-collapse:collapse;width:100%;font-size:14px}
+article th,article td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--rule)}
+article th{background:var(--surface-2);border-top:0;font-weight:600}
+footer{border-top:1px solid var(--rule);padding:16px 0 28px;color:var(--ink-3);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav" aria-label="Site"><a href="../../index.html">&larr; All my projects</a><a href="../../catalogue/index.html">Project list</a></nav>
+    <h1>{{TITLE}}</h1>
+    <p class="summary">{{SUMMARY}}</p>
+    <div class="badges">{{BADGES}}</div>
+    <div class="links">{{LINKS}}</div>
+  </div>
+</header>
+<main class="wrap">
+<article>
+{{BODY}}
+</article>
+</main>
+<footer class="wrap"><p>This page is generated from <code>projects/{{SLUG}}/README.md</code> and <code>project.json</code> by <code>scripts/proj.py build</code>; edit those files, not this page.</p></footer>
+</body>
+</html>
