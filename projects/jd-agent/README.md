@@ -6,7 +6,7 @@
 
 | Path | What it is |
 |---|---|
-| [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
+| [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4.6 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
 | [`mockups/index.html`](mockups/index.html) | **Clickable mock screens** of the JD Workbench, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/>. They cover every screen for the hiring manager, HR, the recruiter and the talent acquisition admin, plus the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough, and market research. Hand-written HTML |
 | `index.html` | Forwards the old project address to `design/` |
 | `README.md` | This summary of the design |
@@ -59,34 +59,40 @@ Each solution has its own tab in the design (tabs 3 to 5). The parts all three s
 
 ## Solution 2: how it works
 
-**People:** hiring manager (writes their version), HR (owns the master and approves big changes), recruiter (creates requisitions in SuccessFactors, as today).
+**People:** hiring manager (writes their version), HR (owns the master and approves big changes), HR Head (approves master changes and market results), recruiter (creates requisitions in SuccessFactors, as today).
 
-**Pieces:** SuccessFactors (already exists), **JD Workbench** and the **jd-assistant service** (the two pieces to build, the service in Python), plus SAP AI Core (writes text), HANA Cloud (versions, history and audit log) and Job Scheduling (timers), all on SAP BTP. Sign-in goes through IAS, the same sign-in SuccessFactors uses.
+**Pieces:** SuccessFactors (already exists), the **JD Workbench** (a SAPUI5 app), a **CAP service** and an internal **Python AI service** (the three pieces to build, see below), plus SAP AI Core (writes text), HANA Cloud (versions, history and audit log) and Job Scheduling (timers), all on SAP BTP. Sign-in goes through IAS, the same sign-in SuccessFactors uses.
 
 **The steps:**
 
 1. **The problem and the idea**: the three layers above.
 2. **The pieces**: who and what is involved.
 3. **Where the JD is stored**: SuccessFactors holds the official current text. HANA holds the master versions, the managers' changes, which requisition got which JD, and the audit log, all by ID.
-4. **A manager creates their version**: open the workbench from a SuccessFactors home-page quick link, type an instruction, and the AI drafts only the open sections. Checks run (locked parts untouched, required skills kept, no promises, inclusive language, length), then the manager compares the draft with the master.
+4. **A manager creates their version**: open the workbench from a SuccessFactors home-page quick link, type an instruction, and the AI drafts only the open sections. Checks run (locked parts untouched, required skills kept, no promises, inclusive language, length), and the AI fixes its own mistakes, at most twice, before the manager compares the draft with the master.
 5. **Approve and apply**: a small change applies at once, and a big change waits for HR. The JD is built per requisition (blanks filled, each language, internal and external posting) and written to SuccessFactors. Jobs already posted are left for the recruiter.
 6. **A new requisition is created**: the service hears about it, or checks every 10 minutes, and applies the manager's version. Hand-edited requisitions are left alone. No AI is needed.
-7. **HR changes the master**: managers' versions are moved onto the new master automatically. Clashes go to the manager, unposted requisitions update, and posted ones wait for the recruiter.
-8. **Background jobs**: every night, HR's direct edits in SuccessFactors become new master versions. Every quarter, a market check of similar postings keeps only counts (common skills, salary ranges).
+7. **HR changes the master**: once the HR Head approves, managers' versions are moved onto the new master automatically, in parallel. Clashes go to the manager, unposted requisitions update, and posted ones wait for the recruiter.
+8. **Background jobs**: every night, HR's direct edits in SuccessFactors become new master versions. Every quarter (and whenever HR runs it), a market check of similar postings keeps only counts (common skills, salary ranges); if fewer than 50 match, it widens the search within a budget. The HR Head approves new results.
 9. **How it gets built**: see the delivery plan below.
 
 ## Solution 2: how it's built
 
-Sections C3.1 to C3.5 in tab 4 of the design (version 4.3).
+Sections C3.1 to C3.6 in tab 4 of the design (versions 4.3 to 4.6).
 
 - **App setup (C3.1): three layers.** A **SAPUI5 app** (the JD Workbench) calls only a **CAP service** (`jd-srv`, Node.js) through the SAP Application Router with IAS sign-in. The CAP service holds the business logic, the HANA tables and the calls to SuccessFactors. For every AI step it calls an **internal Python AI service** (`jd-ai`, FastAPI), the only part that calls SAP AI Core. The AI service is never exposed to the UI:
   - it has only an internal Cloud Foundry route, and a network policy lets only the CAP service reach it
   - every call needs a technical token (`AI.Invoke`)
-  - it has no database or SuccessFactors access
+  - it has no database or SuccessFactors access; its one outside call is a read-only search of the market data API, for market research
 - **Why this split:** the UI never reaches the AI, CAP handles the SAP plumbing (sign-in, scopes, OData, HANA, calls as the user), and the AI work stays in Python where it can be tested and changed on its own. The cost is two services to run, and Solution 3 now shares only the AI service. Chosen on 28 November 2026 over a single Python service, a Python business layer, or CAP only.
 - **Screens (C3.2):** people open the JD Workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, with single sign-on. It has four pages: My roles and Draft for hiring managers, HR (approvals and the master editor), and the recruiter queue.
-- **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/extract`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2, the market data API and email. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`) and no HR Head scope (now `JD.HRHead`, for approving master changes and market results), and who may read the audit log is still to decide.
+- **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/research`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2 and email; the AI service calls the market data API, read-only. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`) and no HR Head scope (now `JD.HRHead`, for approving master changes and market results), and who may read the audit log is still to decide.
 - **Database (C3.4):** SuccessFactors keeps the official text: masters in Job Profile Builder, and each requisition's own JD. HANA Cloud holds nine tables as a CDS model in an HDI container bound only to the CAP service: `ROLE_CACHE`, `JD_MASTER`, `JD_VARIANT`, `REQ_JD_LINK`, `MARKET_BENCHMARK`, `POSTING_SEEN`, `HIRE_PROFILE` (optional), `EVAL_RUN` and `AUDIT_LOG`. No candidate personal data is stored.
+- **AI flows (C3.6, version 4.6):** three AI steps run as LangGraph graphs inside the AI service, because the next step depends on what the AI returned:
+  - **G1, drafting with a self-check:** draft, check, and fix the AI's own rule breaks, at most twice and within 15 of FR-1's 20 seconds. It never rewrites what a person typed and never shrinks a change to avoid HR's approval; CAP runs the rule checks again before storing.
+  - **G2, re-merge in parallel:** after a master change, one branch per manager's version (LangGraph `Send`), at most 5 at a time. The AI merges only sections both HR and the manager changed, and those versions go to the manager.
+  - **G3, market research with a search step:** search the market data API (read-only), read postings into facts and, if fewer than 50 match, let the AI pick how to widen the search from allowed options (a similar title, a nearby city, a longer period), within 4 searches and 200 postings. The results wait for the HR Head.
+  - Every model call still goes through AI Core orchestration. The graphs keep no state between requests, approvals stay in CAP rather than in LangGraph interrupts, and no traces leave the client's account (LangSmith off).
+  - G1 and G2 are workflows the code controls; only G3's widen step lets the AI choose the next action. The other AI steps stay single calls.
 
 ## Solution 2: who builds it
 
@@ -97,7 +103,7 @@ Four people implement Solution 2, one per layer (section C3.5 in tab 4 of the de
 | SuccessFactors consultant | SuccessFactors set-up and its side of the integration | Job Profile Builder, requisition templates, permissions, events, quick link; real-tenant checks S1 to S9 | Part-time; heavy on the real tenant |
 | SAP BTP developer | The platform and its security | Subaccount, IAS and XSUAA (including `AI.Invoke`), Application Router, destinations, HANA Cloud and AI Core instances, the AI service's private route, MTA and pipeline | Heavy in Sprint 0 and on the real tenant |
 | CAP developer | The application, everything except the AI | `jd-srv` (CDS model, OData API, business rules, sync, SuccessFactors calls, notifications, audit log), the SAPUI5 workbench, the mock SuccessFactors | Full-time |
-| AI developer (Python) | The AI and its quality | `jd-ai` (prompts, AI Core orchestration, AI checks, facts from postings, embeddings, evaluation set) | Full-time in Sprint 0 and Phase 1; part-time after |
+| AI developer (Python) | The AI and its quality | `jd-ai` (prompts, the three LangGraph flows, AI Core orchestration, AI checks, market research, embeddings, evaluation set) | Full-time in Sprint 0 and Phase 1; part-time after |
 
 **The most important handover** is the contract between the CAP service and the AI service: the request and response JSON of each call, agreed by the end of Sprint 0. Long AI work, such as re-merging many versions after a master change, runs in the background rather than inside a user's request.
 
@@ -149,7 +155,7 @@ The plan is mock-first, because there is no SuccessFactors tenant yet. Each phas
 
 ## Costs
 
-- SAP AI Core (Generative AI Hub) is charged in capacity units through BTP, but only for drafts, refinements, master changes, merges and evidence.
+- SAP AI Core (Generative AI Hub) is charged in capacity units through BTP, but only for drafts, refinements, master changes, merges and evidence. The LangGraph flows add a bounded number of calls: a draft makes at most two extra calls for fixes, plus the short reviews, and a market research run at most 13 calls per role and city.
 - The smallest HANA Cloud instance is enough for the MVP.
 - For comparison, SAP's Enhance Job Description comes with **Joule Premium for HCM**: EUR 3.50 per SuccessFactors user up to 5,000 users, falling to EUR 0.70 above 75,000 (list price).
 - The design's own takeaway: the custom build is not automatically cheaper. Its case is what SAP doesn't offer: instructions, role-level reuse, manager versions under HR control, importing outside edits, and evidence.
@@ -170,7 +176,9 @@ The plan is mock-first, because there is no SuccessFactors tenant yet. Each phas
 
 Designed and built a role-based job-description assistant on SAP BTP for SuccessFactors: one HR-owned master per role, governed hiring-manager versions and AI-free requisition filling. It cut JD creation from [x] to [y] minutes across [n] requisitions, with [z]% passing compliance checks before posting.
 
-_Replace [x], [y], [n] and [z] with what you measure once it's built._
+Built the AI service in Python with LangGraph on SAP AI Core: a drafting flow that checks its own output and fixes rule breaks (at most two rounds, within a 20-second limit), a parallel re-merge of managers' versions after a master change, and a market research step that widens its search within a fixed budget. Across [m] evaluation cases, drafts passing every check rose from [a]% at the first try to [b]% after the fixes, at [s] seconds per draft (95th percentile).
+
+_Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) with what you measure once it's built._
 
 ## Log
 
@@ -187,4 +195,5 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: Clickable mock screens added (`mockups/`): every screen for each person, the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough of the whole story. Linked from the design's Screens section.
 - 2026-11-28: Mock screens: added Market research (HR and the admin; run on demand, gaps against the master, pay, responsibilities), gap hints on the Draft page, and a walkthrough step. On-demand runs by HR and the admin are my proposal; the design says only "each quarter (or on demand)".
 - 2026-11-28: Version 4.5 (decided): HR runs market research, and new results (on demand or quarterly) are used only after the HR Head approves them. The HR Head also approves every master change. New requirement FR-16 and scope `JD.HRHead`. The mock gets Nina Das (HR Head) and her approvals page.
+- 2026-11-28: Version 4.6: three AI steps become LangGraph flows in the AI service (new section C3.6): G1 drafting with a self-check (at most 2 fixes, within FR-1's time), G2 re-merge in parallel, G3 market research with a widen step and a budget. The market data API moves from the CAP service to the AI service (read-only), and `/ai/research` replaces `/ai/extract`. LangGraph added to the AI developer's skills and to each phase's AI work.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
