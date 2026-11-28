@@ -338,7 +338,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again. The client's requirements and the details every solution builds in come first, then three ways to build it.</p>
       <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
       <details class="doc-notes"><summary>Versions and how to read the screen maps</summary>
-      <p class="caption"><b>Version 4.6, 28 November 2026:</b> three AI steps run as LangGraph flows in the AI service: drafting with a self-check (G1), re-merge in parallel (G2) and market research that widens its search within a budget (G3). The AI service now calls the market data API itself, read-only, through the new <code>/ai/research</code> (<a href="#ai-flows">C3.6</a>). <b>Version 4.5, 28 November 2026:</b> HR runs market research on demand, and the HR Head approves new results and every master change, with a new scope <code>JD.HRHead</code> (FR-16). <b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
+      <p class="caption"><b>Version 4.7, 28 November 2026:</b> the 25 build steps, each one developer's work (<a href="#build">C3.7</a>), and a separate build guide with a beginner's walkthrough for every BTP, SuccessFactors and AI step. Development assumes a SuccessFactors test instance from day one. The research for the guide corrected the design: the technical user's connection to SuccessFactors, no <code>sso-configuration</code> plan, a scope for scheduled jobs, SuccessFactors API limits and the market data licence. It also found the biggest open risk: writing the JD to a requisition's Job Profile tab through the API (check S2). <b>Version 4.6, 28 November 2026:</b> three AI steps run as LangGraph flows in the AI service: drafting with a self-check (G1), re-merge in parallel (G2) and market research that widens its search within a budget (G3). The AI service now calls the market data API itself, read-only, through the new <code>/ai/research</code> (<a href="#ai-flows">C3.6</a>). <b>Version 4.5, 28 November 2026:</b> HR runs market research on demand, and the HR Head approves new results and every master change, with a new scope <code>JD.HRHead</code> (FR-16). <b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
       <p class="caption">Screen maps are my own sketches of each SAP screen's layout, not SAP's screenshots. The numbered key explains each part, and the “See the real screen” links open SAP's real screenshots in a new tab. Links marked with a year show an older version of the screen.</p>
       </details>
     </div>
@@ -346,11 +346,12 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <div><dt>Client need</dt><dd>One JD per role, reused on every requisition, with HR in control</dd></div>
       <div><dt>Recommended</dt><dd><a href="#solution2">Solution 2</a>: SAP BTP, no Joule</dd></div>
       <div><dt>Platform</dt><dd>SuccessFactors, SAP AI Core, HANA Cloud</dd></div>
-      <div><dt>Delivery</dt><dd>Mock-first, about 10 to 12 weeks</dd></div>
+      <div><dt>Delivery</dt><dd>About 10 to 12 weeks, on a SuccessFactors test instance from day one</dd></div>
       <div><dt>Built with</dt><dd>SAPUI5 app and CAP service, with an internal Python AI service that uses LangGraph (<a href="#setup">C3.1</a>, <a href="#ai-flows">C3.6</a>)</dd></div>
       <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
       <div><dt>Mock screens</dt><dd><a href="../mockups/index.html">Clickable, with a walkthrough</a></dd></div>
-      <div><dt>Status</dt><dd>Design, version 4.6</dd></div>
+      <div><dt>Build guide</dt><dd><a href="../build/index.html">25 steps, with walkthroughs</a> (<a href="#build">C3.7</a>)</dd></div>
+      <div><dt>Status</dt><dd>Design, version 4.7</dd></div>
     </dl>
   </div>
 </header>
@@ -716,7 +717,7 @@ config = OrchestrationConfig(template=template, data_masking=masking, filtering=
 result = OrchestrationService(config=config).run(template_values=[
     TemplateValue("mode", mode), TemplateValue("master", master_json), ...])
 draft = JDSchema.model_validate_json(result.orchestration_result.choices[0].message.content)</code></pre>
-    <p class="caption">Class and parameter names checked against SAP's API reference for the Python SDK (<code>gen_ai_hub.orchestration</code>). The SDK also has an <code>orchestration_v2</code> package with the same concepts.</p>
+    <p class="caption">Class and parameter names checked against SAP's API reference for the Python SDK (<code>gen_ai_hub.orchestration</code>). The SDK also has an <code>orchestration_v2</code> package with the same concepts. Version 4.7: SAP's SDK documentation says version 1 of the orchestration API was decommissioned in October 2026 (SAP Note 3634540), so jd-ai uses <code>orchestration_v2</code>; build step 6 has the code (<a href="#build">C3.7</a>).</p>
   </div>
   <div class="part">
     <h3>System prompt</h3>
@@ -819,7 +820,7 @@ def no_promises(master, draft) -&gt; list[Finding]:
         <tr><td><code>RoleEntity</code> <span class="v">✓</span></td><td>Query only</td><td><code>externalCode</code>, <code>name</code>, <code>family</code>, <code>status</code>, job code mappings</td><td>F0: list roles. Roles stay in SuccessFactors; the assistant never writes them.</td></tr>
         <tr><td><code>JobProfile</code> <span class="v">✓</span></td><td>GET, UPSERT / MERGE</td><td><code>externalCode</code>, <code>name</code>, <code>draft</code>, <code>position</code> (role or position profile), <code>subModule</code> (<code>jobReqProfile</code> = a requisition's own profile); links <code>jobProfileRoleMappings</code>, <code>shortDescriptions</code>, <code>longDescriptions</code>, <code>headers</code>, <code>footers</code> (per-locale <code>JobProfileLocalizedData</code>), <code>skillContents</code>, <code>competencyContents</code>, <code>jobResponsibilityContents</code>, <code>educationDegreeContents</code>, <code>employmentConditionContents</code>…</td><td>F0: read the role master. F3: write HR's approved master.</td></tr>
         <tr><td><code>JobRequisition</code> <span class="v">✓</span></td><td>Query, Insert, Upsert, Merge</td><td><code>jobReqId</code>, <code>templateId</code>, <code>jobRoleEntity/externalCode</code> (links the role and its profile), <code>hiringManager</code> (<code>JobRequisitionOperator</code>), <code>jobCode</code>, location (<code>JobReqFOLocation</code>, or a standard location field with the unified data model), status fields, <code>jobReqLocale</code></td><td>F1, F2, F3: read a requisition as IDs; write its JD.</td></tr>
-        <tr><td><code>JobRequisitionLocale</code> <span class="v">✓</span></td><td>Query, Insert, Upsert</td><td><code>locale</code>, <code>jobTitle</code>, <code>externalTitle</code>, <code>jobDescription</code>, <code>externalJobDescription</code>, <code>intJobDesHeader</code>, <code>intJobDescFooter</code>, <code>extJobDescHeader</code>, <code>extJobDescFooter</code>, <code>status</code></td><td>JD text on templates without Job Profile Builder.</td></tr>
+        <tr><td><code>JobRequisitionLocale</code> <span class="v">✓</span></td><td>Query, Insert, Upsert</td><td><code>locale</code>, <code>jobTitle</code>, <code>externalTitle</code>, <code>jobDescription</code>, <code>externalJobDescription</code>, <code>intJobDesHeader</code> (or <code>intJobDescHeader</code>; check S2), <code>intJobDescFooter</code>, <code>extJobDescHeader</code>, <code>extJobDescFooter</code>, <code>status</code></td><td>JD text on templates without Job Profile Builder.</td></tr>
         <tr><td><code>JobApplication</code> <span class="v">✓</span></td><td>Query</td><td><code>jobReqId</code>, <code>candidateId</code>, <code>hiredOn</code>, <code>startDate</code>, <code>jobAppStatus</code>, <code>resume</code> / <code>jobApplicationResume</code>, anonymization flag</td><td>F4, optional: recent hires; anonymized applications are skipped.</td></tr>
         <tr><td>Intelligent Services events <span class="v">✓</span></td><td>Publish</td><td><b>Update of Job Requisition</b>, <b>Update of Job Application Status</b>, <b>Initiate Job Posting</b></td><td>F2 uses Update of Job Requisition. The other two are not needed by the core.</td></tr>
       </tbody>
@@ -933,7 +934,8 @@ CREATE TABLE AUDIT_LOG (
       <h4>Market benchmark</h4>
       <ul class="plain">
         <li>Search words: the role's names and job code titles plus the city. Results are stored by role ID, country and location code.</li>
-        <li>Licensed sources only, for example Adzuna's developer API or Lightcast. No scraping of LinkedIn or job boards that forbid it.</li>
+        <li>Licensed sources only, under a commercial licence, for example from Adzuna or Lightcast: Adzuna's developer terms do not cover commercial analysis without a written agreement. No scraping of LinkedIn or job boards that forbid it.</li>
+        <li>Adzuna's search returns only about 500 characters of each description, which may be too little to count skills. Build step 19 tries it on the pilot roles, with Lightcast as the alternative.</li>
         <li>AI Core reads about 20 postings per call into a small schema: skills, responsibilities, years, seniority, salary, work model.</li>
         <li>Skills are matched to the Talent Intelligence Hub library, so “ABAP OO” and “Object-oriented ABAP” count once.</li>
         <li>A skill in 30% or more of postings is market standard; 10 to 30% is a differentiator. Salary P25, P50 and P75 where posted.</li>
@@ -988,8 +990,8 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       <ul class="plain">
         <li><code>JD_MCP</code>: Joule → service, client credentials (SAP's recommendation for MCP), in both the Joule Studio and Joule subaccounts.</li>
         <li><code>SFSF_USER</code>: review page → SuccessFactors as the signed-in user (OAuth2 SAML bearer, principal propagation).</li>
-        <li><code>SFSF_TECH</code>: events, nightly sync, re-render after approval, evidence jobs.</li>
-        <li>XSUAA scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.Admin</code>; HR approval needs <code>JD.HR</code>.</li>
+        <li><code>SFSF_TECH</code>: events, nightly sync, re-render after approval, evidence jobs. From version 4.7 an OAuth 2.0 client-credentials destination through IAS, because SAP is removing the <code>SystemUser</code> property the older set-up used.</li>
+        <li>XSUAA scopes for people: <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code>, <code>JD.Admin</code>; for apps: <code>AI.Invoke</code> (jd-srv to jd-ai) and <code>JD.Jobs</code> (Job Scheduling to jd-srv); <code>uaa.user</code> in every role collection. HR approval needs <code>JD.HR</code>; master changes and market results need <code>JD.HRHead</code>.</li>
         <li>AI Core and HANA credentials from service bindings, never in code; every action in <code>AUDIT_LOG</code> with its channel.</li>
       </ul>
     </div>
@@ -1002,13 +1004,13 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   <div class="chapter-head"><span class="num a">S</span><div><h2>Checks on a real tenant</h2><p class="muted">What to confirm once a SuccessFactors tenant is available. Facts marked ◐ in this document depend on these checks.</p></div></div>
   <div class="panel">
       <ul class="plain">
-        <li><b>S1</b> Read and upsert a role's <code>JobProfile</code>: draft and activation, text-length limits, whether editing a library item changes existing profiles.</li>
-        <li><b>S2</b> Requisition JD write path (Job Profile tab, or Details with Talent Intelligence Hub); which HTML tags survive; property names for the manager's user ID and location code.</li>
+        <li><b>S1</b> Read and upsert a role's <code>JobProfile</code>: draft and activation, text-length limits, whether editing a library item changes existing profiles. A section holds at most 4,000 bytes, HTML tags included.</li>
+        <li><b>S2</b> Requisition JD write path (Job Profile tab, or Details with Talent Intelligence Hub); which HTML tags survive; property names for the manager's user ID and location code. SAP KBA 3658100 says the sections on a requisition's Job Profile tab cannot be updated through the OData API; if so, the JD goes to the description fields of <code>JobRequisitionLocale</code>, or the template changes (<a href="#build">C3.7</a>). The internal header field is spelled <code>intJobDesHeader</code> in SAP's reference and <code>intJobDescHeader</code> in its samples: use the tenant's Data Dictionary.</li>
         <li><b>S3</b> Integration Center event integration for "Update of Job Requisition"; delay; whether creation fires it.</li>
         <li><b>S4</b> Hired applications and resume access, anonymization.</li>
         <li><b>S5</b> IAS user ↔ SuccessFactors user mapping; principal propagation from BTP to SuccessFactors; which API permissions managers and recruiters need for calls made as them.</li>
         <li><b>S6</b> Joule Studio MCP destinations in both subaccounts on the target tenant.</li>
-        <li><b>S7</b> All solutions: whether SAP Cloud Application Event Hub publishes job requisition events for this tenant, now that Intelligent Services is at end of development; when “Update of Job Requisition” fires for a new requisition.</li>
+        <li><b>S7</b> All solutions: whether SAP Cloud Application Event Hub publishes job requisition events for this tenant, now that Intelligent Services is at end of development (its maintenance ends on 19 November 2027; Event Hub lists <code>sap.sf.recruiting.JobRequisition.Updated.v1</code>); when “Update of Job Requisition” fires for a new requisition.</li>
         <li><b>S8</b> Solution 2: the quick link or UI Integration Card that opens the JD Workbench; deep links to one requisition's draft; where category 41 to-do items appear.</li>
         <li><b>S9</b> Solution 3: an OAuth client with the service's certificate; a signed SAML assertion returns a token that carries the user's permissions; Entra user ↔ SuccessFactors user ID mapping; whether OpenID Connect can replace the assertion.</li>
       </ul>
@@ -3180,7 +3182,7 @@ Show the market evidence when a draft uses it.</code></pre>
     <li><b>A new requisition is created.</b> The service hears about it, or checks every 10 minutes, and applies the manager's version. No AI is needed (<a href="#f2">F2</a>).</li>
     <li><b>HR changes the master.</b> HR drafts the change and the HR Head approves it in the workbench. Managers' versions move onto the new master automatically, in parallel; clashes go to the manager (<a href="#f3">F3</a>, <a href="#ai-flows">C3.6</a>).</li>
     <li><b>Background jobs.</b> Every night, HR's direct edits in SuccessFactors become new master versions (<a href="#f0">F0</a>). Every quarter, and whenever HR runs it, a market check of similar postings keeps only counts; if fewer than 50 match, it widens the search within a budget, and the HR Head approves the results (<a href="#f4">F4</a>, <a href="#ai-flows">C3.6</a>).</li>
-    <li><b>How it gets built.</b> Sprint 0 (1 week), Phase 1 (4 to 5 weeks: steps 4 to 6), Phase 2 (3 weeks: step 7, the nightly job, a second language, internal and external postings), Phase 3 (2 to 3 weeks: the market check), then tests on a real tenant (<a href="#c5">C5</a>, <a href="#rt">S1 to S9</a>).</li>
+    <li><b>How it gets built.</b> Sprint 0 (1 week), Phase 1 (4 to 5 weeks: steps 4 to 6), Phase 2 (3 weeks: step 7, the nightly job, a second language, internal and external postings), Phase 3 (2 to 3 weeks: the market check), then tests on a real tenant (<a href="#c5">C5</a>, <a href="#rt">S1 to S9</a>). The 25 build steps, one developer each, are in <a href="#build">C3.7</a>, with walkthroughs in the build guide.</li>
   </ol>
   <p class="caption">From the step-by-step walk-through of Solution 2, 26 to 28 November 2026.</p>
 </div>
@@ -3296,7 +3298,7 @@ Show the market evidence when a draft uses it.</code></pre>
           <tr><td><code>notify</code></td><td>When something waits (an HR approval, a rebase, a recruiter decision): an email with a deep link, and a SuccessFactors to-do item through <code>TodoEntryV2</code>, category 41 “Complete Task for External Integration”, status 2 so it is visible. The technical user needs the permission “OData API To-Do External Categories Import”. <span class="v">✓</span></td><td>New; replaces Joule's <code>pending_reviews</code></td></tr>
           <tr><td><code>mcp_tools</code></td><td>Not needed.</td><td>Removed</td></tr>
           <tr><td><b>Entry point</b></td><td>A custom quick link on the SuccessFactors home page (Admin Center → Manage Home Page → Quick Links) that opens the workbench URL, or a UI Integration Card, which SAP recommends for apps on BTP. The old home-page tiles are discontinued, and SAP Build Work Zone is not needed for a link. <span class="v">✓</span></td><td>New</td></tr>
-          <tr><td><b>Connection to SuccessFactors</b></td><td>The SAP SuccessFactors Extensibility service on BTP creates the OAuth 2.0 SAML bearer destination (<code>api-access</code> plan) and the single sign-on between the subaccount and SuccessFactors through IAS (<code>sso-configuration</code> plan). <span class="v">✓</span></td><td>The same as Solution 1, set up by one service</td></tr>
+          <tr><td><b>Connection to SuccessFactors</b></td><td>The SAP SuccessFactors Extensibility service on BTP (<code>api-access</code> plan) creates the OAuth 2.0 SAML bearer destination for calls as the signed-in user. <span class="v">✓</span> Single sign-on comes from IAS, which SuccessFactors and the subaccount both trust. Version 4.7: the <code>sso-configuration</code> plan is not needed, and the technical user's destination uses OAuth 2.0 client credentials through IAS (<a href="#build">C3.7</a>).</td><td>The same as Solution 1</td></tr>
         </tbody>
       </table>
     </div>
@@ -3664,8 +3666,8 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>BTP services it uses</h3>
     <ul class="plain">
-      <li><b>XSUAA</b> with sign-in through IAS: the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code> and <code>JD.Admin</code> for people, and <code>AI.Invoke</code> for jd-srv calling jd-ai, in <code>xs-security.json</code> (<a href="#d9">D9</a>).</li>
-      <li><b>Destination</b>: <code>SFSF_USER</code>, the OAuth 2.0 SAML bearer destination that the SuccessFactors Extensibility service creates, for calls as the signed-in user; <code>SFSF_TECH</code> for the technical user. CAP and the SAP Cloud SDK pass the user's identity on to SuccessFactors.</li>
+      <li><b>XSUAA</b> with sign-in through IAS: the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code> and <code>JD.Admin</code> for people, <code>AI.Invoke</code> for jd-srv calling jd-ai and <code>JD.Jobs</code> for the Job Scheduling service calling jd-srv, in <code>xs-security.json</code> (<a href="#d9">D9</a>). Every role collection also carries <code>uaa.user</code>, which calls as the signed-in user need.</li>
+      <li><b>Destination</b>: <code>SFSF_USER</code>, the OAuth 2.0 SAML bearer destination that the SuccessFactors Extensibility service creates, for calls as the signed-in user; <code>SFSF_TECH</code> for the technical user, an OAuth 2.0 client-credentials destination through IAS (version 4.7, <a href="#build">C3.7</a>). CAP and the SAP Cloud SDK pass the user's identity on to SuccessFactors.</li>
       <li><b>SAP HANA Cloud</b>: the D5 tables as a CDS model in an HDI container, bound only to jd-srv (<a href="#database">C3.4</a>).</li>
       <li><b>SAP AI Core</b> (extended plan): the orchestration service, bound only to jd-ai.</li>
       <li><b>A user-provided service</b> <code>market-api</code>: the market data API's key, bound only to jd-ai, so the key is never in Git and jd-ai needs no Destination binding (<a href="#ai-flows">C3.6</a>).</li>
@@ -3801,7 +3803,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
       <li><code>POST /events/requisition</code>: SuccessFactors sends "Update of Job Requisition" (Integration Center, or SAP Cloud Application Event Hub; check S7), and CAP decides whether to write (<a href="#f2">F2</a>).</li>
       <li><code>POST /jobs/nightly</code> and <code>POST /jobs/market</code>: started by Job Scheduling for the nightly import of masters edited in SuccessFactors (<a href="#f0">F0</a>) and the quarterly market check (<a href="#f4">F4</a>). <code>POST /jobs/poll</code> runs the 10-minute check for new requisitions, if Job Scheduling starts it rather than CAP itself.</li>
     </ul>
-    <p class="caption">A small REST service in CAP, called with a technical token, not a person's.</p>
+    <p class="caption">A small REST service in CAP, called with a technical token, not a person's. The job endpoints need the scope <code>JD.Jobs</code>, which only the Job Scheduling service has; a job that runs longer than 15 seconds answers at once and reports its result later.</p>
   </div>
 
   <div class="part">
@@ -3813,7 +3815,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><b>SuccessFactors OData V2</b>: <code>RoleEntity</code>, <code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code></td><td>jd-srv</td><td>Read roles, masters and requisitions; write HR's approved master to Job Profile Builder; write each requisition's JD and read it back (<a href="#d2">D2</a>). As the signed-in user (<code>SFSF_USER</code>) when a person acts; as the technical user (<code>SFSF_TECH</code>) for events, the nightly sync, re-rendering after an HR approval and evidence jobs (<a href="#d9">D9</a>)</td></tr>
           <tr><td><b>SuccessFactors OData V2</b>: <code>TodoEntryV2</code></td><td>jd-srv</td><td>The to-do items that tell someone a thing waits (technical user)</td></tr>
           <tr><td><b>SuccessFactors OData V2</b>: <code>JobApplication</code></td><td>jd-srv</td><td>Recent hires, only if past-hire patterns are switched on (Phase 4; technical user)</td></tr>
-          <tr><td><b>Market data API</b>: Adzuna (developer plan) or Lightcast (licence)</td><td>jd-ai only, read-only, inside G3 (<a href="#ai-flows">C3.6</a>)</td><td>Similar postings for market research, on demand and quarterly (Phase 3, <a href="#d7">D7</a>)</td></tr>
+          <tr><td><b>Market data API</b>: Adzuna or Lightcast, under a commercial licence</td><td>jd-ai only, read-only, inside G3 (<a href="#ai-flows">C3.6</a>)</td><td>Similar postings for market research, on demand and quarterly (Phase 3, <a href="#d7">D7</a>)</td></tr>
           <tr><td><b>Email</b></td><td>jd-srv</td><td>The notification with a link to the item that waits (the mail service is not fixed in the design)</td></tr>
           <tr><td><b>SAP AI Core</b> orchestration</td><td>jd-ai only</td><td>Every AI step: template, data masking, content filter, JSON output (<a href="#d6">D6</a>)</td></tr>
         </tbody>
@@ -4273,6 +4275,91 @@ async def widen_node(state: ResearchState) -&gt; dict:
       <li><a href="#database">C3.4</a>: no new tables. CAP sends the IDs in <code>POSTING_SEEN</code> to G3 and stores the facts that come back; <code>MARKET_BENCHMARK</code> also keeps G3's searches and their reasons.</li>
       <li><a href="#team">C3.5</a>: LangGraph joins the AI developer's skills and each phase's AI work; the BTP developer binds the market data key to jd-ai; the CAP developer runs the rule checks again on every draft.</li>
     </ul>
+  </div>
+</section>
+
+<section id="build">
+  <div class="chapter-head"><span class="num b sub">C3.7</span><div><h2>Build steps</h2><p class="muted">The 25 steps that build Solution 2, each one developer's work, in the order they can run. Added with version 4.7.</p></div></div>
+
+  <div class="answer"><p><b>In short:</b> Sprint 0 sets up the platform and the SuccessFactors connection, the test data, both services and the first real AI call. Phases 1 to 3 add the features in the order of <a href="#team">C3.5</a>, and go-live connects production. Each step has one owner, and <b>Needs first</b> shows what must be finished before it starts, so steps owned by different people run side by side. The <a href="../build/index.html">build guide</a> has a step-by-step walkthrough for every BTP, SuccessFactors and AI step, written for someone new to the area.</p></div>
+
+  <div class="part">
+    <h3>The steps</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Who</th><th>Step</th><th>Needs first</th></tr></thead>
+        <tbody>
+          <tr><th colspan="4">Sprint 0 · 1 week</th></tr>
+          <tr><td>1</td><td>BTP</td><td><a href="../build/index.html#step-1">Platform set-up and the SuccessFactors connection</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>–</td></tr>
+          <tr><td>2</td><td>SuccessFactors</td><td><a href="../build/index.html#step-2">Section mapping and test data</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>–</td></tr>
+          <tr><td>3</td><td>AI</td><td><a href="../build/index.html#step-3">AI service skeleton and the AI contract</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>–</td></tr>
+          <tr><td>4</td><td>CAP</td><td><a href="../build/index.html#step-4">CAP service and data model</a><span class="muted"></span></td><td>2, 3</td></tr>
+          <tr><td>5</td><td>CAP</td><td><a href="../build/index.html#step-5">Test data and a SuccessFactors stub for automated tests</a><span class="muted"></span></td><td>2</td></tr>
+          <tr><td>6</td><td>AI</td><td><a href="../build/index.html#step-6">First real AI Core call</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>1, 3</td></tr>
+          <tr><th colspan="4">Phase 1 · 4 to 5 weeks</th></tr>
+          <tr><td>7</td><td>AI</td><td><a href="../build/index.html#step-7">Drafting flow G1</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>6</td></tr>
+          <tr><td>8</td><td>CAP</td><td><a href="../build/index.html#step-8">Draft and refine actions; rule checks</a><span class="muted"></span></td><td>4, 5, 7</td></tr>
+          <tr><td>9</td><td>CAP</td><td><a href="../build/index.html#step-9">Workbench pages: My roles and Draft</a><span class="muted"></span></td><td>8</td></tr>
+          <tr><td>10</td><td>CAP</td><td><a href="../build/index.html#step-10">Approve and apply</a><span class="muted"></span></td><td>9</td></tr>
+          <tr><td>11</td><td>CAP</td><td><a href="../build/index.html#step-11">New requisitions (F2) and the recruiter queue</a><span class="muted"></span></td><td>10</td></tr>
+          <tr><td>12</td><td>AI</td><td><a href="../build/index.html#step-12">First evaluation set</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>7</td></tr>
+          <tr><td>13</td><td>BTP</td><td><a href="../build/index.html#step-13">First deployment to BTP</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>1, 11</td></tr>
+          <tr><th colspan="4">Phase 2 · 3 weeks</th></tr>
+          <tr><td>14</td><td>SuccessFactors</td><td><a href="../build/index.html#step-14">Writing to Job Profile Builder; internal and external posting texts</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>2</td></tr>
+          <tr><td>15</td><td>AI</td><td><a href="../build/index.html#step-15">Re-merge flow G2 and translation</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>7</td></tr>
+          <tr><td>16</td><td>CAP</td><td><a href="../build/index.html#step-16">HR page, HR Head approvals and re-merge (F3)</a><span class="muted"></span></td><td>14, 15</td></tr>
+          <tr><td>17</td><td>CAP</td><td><a href="../build/index.html#step-17">Nightly import (F0), second language, internal and external postings</a><span class="muted"></span></td><td>16</td></tr>
+          <tr><td>18</td><td>BTP</td><td><a href="../build/index.html#step-18">Scheduled jobs, the market data key, monitoring</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>13</td></tr>
+          <tr><th colspan="4">Phase 3 · 2 to 3 weeks</th></tr>
+          <tr><td>19</td><td>AI</td><td><a href="../build/index.html#step-19">Market research flow G3</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>7, 18</td></tr>
+          <tr><td>20</td><td>CAP</td><td><a href="../build/index.html#step-20">Market research page, HR Head approval, evidence on the Draft page</a><span class="muted"></span></td><td>18, 19</td></tr>
+          <tr><th colspan="4">Go-live</th></tr>
+          <tr><td>21</td><td>SuccessFactors</td><td><a href="../build/index.html#step-21">Real-tenant checks and production set-up</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>2</td></tr>
+          <tr><td>22</td><td>BTP</td><td><a href="../build/index.html#step-22">Test and production subaccounts; connect production SuccessFactors</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>13, 21</td></tr>
+          <tr><td>23</td><td>CAP</td><td><a href="../build/index.html#step-23">Cut-over to production; fix what the checks find</a><span class="muted"></span></td><td>22</td></tr>
+          <tr><td>24</td><td>AI</td><td><a href="../build/index.html#step-24">Rerun the evaluation on real JDs</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>23</td></tr>
+          <tr><td>25</td><td>SuccessFactors</td><td><a href="../build/index.html#step-25">Acceptance tests with the client's users; go-live</a><span class="muted"> ·&nbsp;walkthrough</span></td><td>23, 24</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">Assumes a SuccessFactors test instance from day one (28 November 2026). So the connection is part of step 1, and the mock SuccessFactors shrinks to test data for automated tests (step 5). The real-tenant checks (<a href="#rt">S1 to S9</a>) can start on the test instance as soon as step 2 is done.</p>
+  </div>
+
+  <div class="part">
+    <h3>What the research for the build guide found</h3>
+    <p>Writing the walkthroughs meant checking each step against SAP's current documentation. These findings change or sharpen the design; the sections they touch are corrected in version 4.7.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Finding</th><th>What it changes</th><th>Where it is handled</th></tr></thead>
+        <tbody>
+          <tr><td><b>Writing the JD to a requisition</b> (the biggest open risk). SAP KBA 3658100 says the sections on a requisition's Job Profile tab cannot be updated through the OData API.</td><td>If the tenant uses Job Profile Builder on requisitions, flow F2 may have to write the requisition's description fields (<code>JobRequisitionLocale</code>) instead, or the template may change. Settle it in Sprint 0.</td><td>Check S2; steps 2, 14, 21</td></tr>
+          <tr><td><b>The technical user's connection.</b> SAP announced it would remove the destination property <code>SystemUser</code>, which the Extensibility service's technical user relies on, by the end of September 2026.</td><td><code>SFSF_TECH</code> becomes an OAuth 2.0 client-credentials destination through IAS. <code>SFSF_USER</code> stays as it is.</td><td>Step 1</td></tr>
+          <tr><td><b>Single sign-on.</b> The Extensibility service's <code>sso-configuration</code> plan is for SuccessFactors acting as the identity provider.</td><td>With IAS signing in to both, only the <code>api-access</code> plan is needed. This corrects <a href="#c3">C3</a>.</td><td>Step 1</td></tr>
+          <tr><td><b>Scopes.</b> Calls as the signed-in user need <code>uaa.user</code>, and the Job Scheduling service needs a scope of its own.</td><td>Every role collection carries <code>uaa.user</code>. A seventh scope, <code>JD.Jobs</code>, is granted only to the scheduler; a job that runs longer than 15 seconds answers at once and reports back later.</td><td>Steps 1, 18</td></tr>
+          <tr><td><b>SuccessFactors API limits.</b> 600 calls a minute per tenant; 50 for <code>JobRequisition</code>; 25 for upserts, <code>$batch</code> and <code>JobRequisitionLocale</code>. They are soft limits for now.</td><td>Re-rendering many requisitions after a master change is queued and throttled.</td><td>Steps 13, 16, 18, 22</td></tr>
+          <tr><td><b>Section size.</b> A job profile section holds at most 4,000 bytes, HTML tags included.</td><td>The length check counts bytes, not characters.</td><td>Check S1; steps 7, 14</td></tr>
+          <tr><td><b>Events.</b> Intelligent Services Center ended development on 13 November 2026; its maintenance ends on 19 November 2027. SAP Cloud Application Event Hub lists <code>sap.sf.recruiting.JobRequisition.Updated.v1</code>.</td><td>New event set-ups go to Event Hub.</td><td>Checks S3, S7; step 21</td></tr>
+          <tr><td><b>Market data licence.</b> Adzuna's developer terms do not cover commercial analysis without a written agreement.</td><td>The client needs a commercial licence, from Adzuna or Lightcast, before market research runs real searches.</td><td>Step 19</td></tr>
+          <tr><td><b>Posting text.</b> Adzuna's search returns only about 500 characters of each description.</td><td>That may be too little to count skills reliably. It is tried on the pilot roles, with Lightcast as the alternative.</td><td>Step 19</td></tr>
+          <tr><td><b>AI SDK.</b> SAP's SDK documentation says version 1 of the orchestration API was decommissioned in October 2026 (SAP Note 3634540); the Python SDK's v1 client (<code>gen_ai_hub.orchestration</code>) is deprecated in favour of <code>orchestration_v2</code>.</td><td>jd-ai uses <code>orchestration_v2</code>. The concepts in <a href="#d6">D6</a> stay; only the model helper's code differs from D6's sketch.</td><td>Step 6</td></tr>
+          <tr><td><b>Logging.</b> SAP's Application Logging service is deprecated.</td><td>Logs and alerts use SAP Cloud Logging and SAP Alert Notification.</td><td>Step 18</td></tr>
+          <tr><td><b>LangGraph fan-out.</b> An uncaught error in one branch cancels the whole batch.</td><td>Each G2 branch catches its own errors, as <a href="#ai-flows">C3.6</a> already shows.</td><td>Step 15</td></tr>
+          <tr><td><b>Internal route names.</b> The <code>apps.internal</code> domain is shared by every app on the landscape.</td><td>jd-ai's route gets a unique host name, and jd-srv reads the address from the MTA.</td><td>Steps 1, 13</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">KBA: an SAP knowledge base article. Each walkthrough's "To confirm" list holds the details still to check on the tenant or in SAP's documentation.</p>
+  </div>
+
+  <div class="part">
+    <h3>What each walkthrough covers</h3>
+    <ul class="plain">
+      <li><b>Before you start:</b> the access, decisions and earlier steps it needs.</li>
+      <li><b>Words to know:</b> each new SAP or AI term, in a sentence or two.</li>
+      <li><b>Walkthrough:</b> numbered tasks, each with where to go, what to do, the configuration or code to use, and how to check it worked.</li>
+      <li><b>Common mistakes</b>, <b>Done when</b>, <b>Hand over</b>, the <b>official docs</b> it is based on, and what to <b>confirm</b> on the tenant.</li>
+    </ul>
+    <p class="caption">The CAP developer's steps are shorter: what to build, and when it is done.</p>
   </div>
 </section>
 </div>

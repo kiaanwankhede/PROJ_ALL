@@ -1,0 +1,139 @@
+{
+  "owner": "ai",
+  "accounts": [
+    "Space Developer in the jd-agent Cloud Foundry dev space, to read jd-ai's logs (<code>cf logs jd-ai --recent</code>): from the BTP developer.",
+    "SAP AI Launchpad: the subscription in the subaccount and its role collections assigned to you, so you see <b>Generative AI Hub</b>, <b>SAP AI Core Administration</b> and <b>ML Operations</b>: from the BTP developer.",
+    "An SAP AI Core service key for local development (extended plan instance, the agreed resource group), handed over through the team's password manager, never by chat or email: from the BTP developer.",
+    "Write access to the repository folder for jd-ai and to <code>shared/</code>: from the project lead.",
+    "An SAP account (SAP for Me) to read SAP Notes such as 3437766 (models in the generative AI hub) and 3634540 (orchestration V1 decommissioned): from the client's SAP administrator.",
+    "An HR contact for the inclusive-language lists, the rubric and the spot checks: from the project lead.",
+    "No SuccessFactors access is needed: jd-ai never calls SuccessFactors. Ask the SuccessFactors consultant and the CAP developer for test masters as JSON instead."
+  ],
+  "tools": [
+    {
+      "name": "Python 3.12",
+      "why": "jd-ai's language; Cloud Foundry runs the same line from <code>runtime.txt</code>. 3.12 gets security fixes until October 2028.",
+      "install": "Download from <a href=\"https://www.python.org/downloads/\">python.org</a>, then create a virtual environment per project with <code>python3.12 -m venv .venv</code>."
+    },
+    {
+      "name": "pip and venv",
+      "why": "Install the pinned packages (<code>sap-ai-sdk-gen</code>, <code>sap-xssec</code>, <code>langgraph</code>, <code>fastapi</code>) into a project-only environment.",
+      "install": "Included with Python. Activate the environment, then <code>pip install -r requirements-dev.txt</code>."
+    },
+    {
+      "name": "Git",
+      "why": "Version jd-ai, the contract and the evaluation reports; never the keys.",
+      "install": "Install from <a href=\"https://git-scm.com/downloads\">git-scm.com</a>; check with <code>git --version</code>."
+    },
+    {
+      "name": "cf CLI v8",
+      "why": "Read jd-ai's logs and environment in the dev space and check the buildpack (<code>cf buildpacks</code>). The BTP developer deploys; you look.",
+      "install": "Follow <a href=\"https://docs.cloudfoundry.org/cf-cli/install-go-cli.html\">Installing the cf CLI</a> (on macOS: <code>brew install cloudfoundry/tap/cf-cli@8</code>); check with <code>cf --help</code>."
+    },
+    {
+      "name": "SAP AI Launchpad",
+      "why": "Connect to AI Core, pick the resource group, check the orchestration deployment, compare models in the <b>Model Library</b> and try prompts in <b>Chat</b>.",
+      "install": "Nothing to install: open it from the SAP BTP cockpit (<b>Instances and Subscriptions</b>, SAP AI Launchpad, <b>Go to Application</b>) once the BTP developer has subscribed and given you the role collections."
+    },
+    {
+      "name": "Visual Studio Code with the Python extension",
+      "why": "Edit and debug jd-ai, run the tests and pick the project's virtual environment as interpreter.",
+      "install": "See <a href=\"https://code.visualstudio.com/docs/python/python-tutorial\">Getting Started with Python in VS Code</a>; choose the interpreter with <b>Python: Select Interpreter</b>."
+    },
+    {
+      "name": "curl",
+      "why": "Call jd-ai locally (<code>/health</code>, <code>/ai/draft</code>) with the example payloads from <code>contract/examples</code>.",
+      "install": "Already on macOS, Linux and current Windows; check with <code>curl --version</code>."
+    }
+  ],
+  "learn": [
+    {
+      "label": "Tutorial: Set up Generative AI Hub in SAP AI Core",
+      "url": "https://developers.sap.com/tutorials/ai-core-genaihub-provisioning.html",
+      "why": "The extended plan, the service key, and the orchestration deployment that onboarding creates in the resource group default."
+    },
+    {
+      "label": "Tutorial: Setup Generative AI Hub in SAP AI Launchpad",
+      "url": "https://developers.sap.com/tutorials/ai-launchpad-provisioning.html",
+      "why": "Connecting AI Launchpad to AI Core with the service key and finding Generative AI Hub and Orchestration."
+    },
+    {
+      "label": "Tutorial: Consumption of GenAI models using Orchestration (V2), a Beginner's Guide",
+      "url": "https://developers.sap.com/tutorials/ai-core-orchestration-consumption-v2.html",
+      "why": "The orchestration V2 API from Python, and how to create an orchestration deployment in another resource group."
+    },
+    {
+      "label": "SAP Cloud SDK for AI (Python): Orchestration Service V2 API",
+      "url": "https://sap.github.io/ai-sdk/docs/python/examples/orchestration-service2",
+      "why": "Templates, JSON schema output, data masking, content filtering, errors and async calls: everything <code>app/ai/llm.py</code> uses."
+    },
+    {
+      "label": "SAP Learning: Discovering Generative AI Hub Interface",
+      "url": "https://learning.sap.com/courses/discovering-sap-s-generative-ai-hub/discovering-generative-ai-hub-interface",
+      "why": "Model Library, Chat, Prompt Editor and Orchestration in AI Launchpad, for choosing and trying models."
+    },
+    {
+      "label": "LangGraph: Graph API overview",
+      "url": "https://docs.langchain.com/oss/python/langgraph/graph-api",
+      "why": "State, nodes, conditional edges, the recursion limit and runtime context: what G1, G2 and G3 are built from."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "SAP BTP",
+      "meaning": "SAP Business Technology Platform: SAP's cloud where jd-srv, jd-ai and their services (XSUAA, HANA Cloud, AI Core) run."
+    },
+    {
+      "term": "Subaccount",
+      "meaning": "A part of the client's BTP account with its own services, users and region. Test and production get their own subaccounts (step 22)."
+    },
+    {
+      "term": "Cloud Foundry space",
+      "meaning": "Where the apps run inside a subaccount. jd-ai runs there with an internal route only, reachable from jd-srv through a network policy."
+    },
+    {
+      "term": "XSUAA",
+      "meaning": "BTP's authorization service. It issues the token jd-srv sends to jd-ai; jd-ai accepts it only with the scope <code>AI.Invoke</code>."
+    },
+    {
+      "term": "Service binding",
+      "meaning": "The link between an app and a service instance. Cloud Foundry puts the instance's credentials into <code>VCAP_SERVICES</code>, so they are never in code."
+    },
+    {
+      "term": "Service key",
+      "meaning": "Credentials for a service instance created by hand, for use outside Cloud Foundry, such as your laptop. Treat it as a password."
+    },
+    {
+      "term": "SAP AI Core",
+      "meaning": "SAP's AI runtime. With the extended plan it gives jd-ai the generative AI hub; jd-ai is the only app bound to it."
+    },
+    {
+      "term": "Generative AI hub",
+      "meaning": "The large language models in AI Core and AI Launchpad: Model Library, Chat, Prompt Editor and the orchestration service."
+    },
+    {
+      "term": "Orchestration service",
+      "meaning": "The AI Core service every jd-ai model call goes through: template, data masking, content filter, model and JSON output (D6). Use the V2 API."
+    },
+    {
+      "term": "Resource group",
+      "meaning": "A partition of an AI Core instance with its own deployments. Every call names one in <code>AICORE_RESOURCE_GROUP</code>."
+    },
+    {
+      "term": "Deployment",
+      "meaning": "A running service in AI Core, here the orchestration deployment. The SDK finds the newest running one in the resource group."
+    },
+    {
+      "term": "LangGraph",
+      "meaning": "The Python library that orders jd-ai's steps as graphs (G1 drafting, G2 re-merge, G3 market research) with limits in code."
+    },
+    {
+      "term": "Evaluation set",
+      "meaning": "A fixed set of cases run before any prompt or model change; the results go to <code>EVAL_RUN</code> (step 12)."
+    },
+    {
+      "term": "AUDIT_LOG",
+      "meaning": "The HANA table where CAP keeps who did what, with the prompt version, model and tokens from jd-ai's step lines (FR-9)."
+    }
+  ]
+}
