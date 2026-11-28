@@ -1,0 +1,161 @@
+# JD Agent: role-based JD assistant for SAP SuccessFactors
+
+> One HR-owned master job description per job role, controlled versions for hiring managers on top, and job requisitions filled automatically without running AI again. Designed on SAP BTP around SuccessFactors, SAP AI Core and HANA Cloud.
+
+## Where it lives
+
+This folder holds the project's summary for the hub. The full design and any code stay in the **PROJ_JD** repository:
+
+- **Design document (live):** <https://kiaanwankhede.github.io/PROJ_JD/>, titled *Role-Based JD Assistant: SAP SuccessFactors research + solution design on SAP BTP*. It shows **version 2, dated 22 November 2026**.
+- **Repository:** <https://github.com/kiaanwankhede/PROJ_JD>. The design document is `docs/index.html`.
+- **Latest work:** branch `ccr-3d1b79f5-1qlci9` of PROJ_JD, from the *JD Agent* Claude session (22–28 Nov 2026). It adds the "Three solutions" tab and rule FR-15 (below). That work is **not on the live page yet**: as of 28 Nov the live page has neither.
+
+Facts below marked *(v2)* come from the live design page. Facts marked *(session)* come from the JD Agent session's replies and are on the branch, not the live page.
+
+## The problem
+
+*(v2, session)*
+
+- In SuccessFactors, each job role has one official description, its **job profile** in Job Profile Builder. When a recruiter opens a job requisition, SuccessFactors copies that profile onto it.
+- SAP's own AI button, **Enhance Job Description**, rewrites one requisition at a time. You can't give it instructions, and the next requisition starts from scratch.
+- **Hiring managers** want their own version, reused on all their requisitions. For example, the Pune manager wants to mention their team and "clean core".
+- **HR** wants control: some parts, such as required skills and legal text, must not be changed by managers.
+
+## The idea: three layers
+
+*(session)*
+
+1. **Master JD**: owned by HR, one per role. Some sections are locked.
+2. **Manager's version**: a small list of changes on top of the master, like "track changes" in Word. It is stored as a patch, not a full copy, so it can be re-applied automatically when HR moves the master to a new version.
+3. **The JD on each requisition**: master + the manager's changes + blanks filled from the requisition, such as `{location}` and `{salary_range}`.
+
+AI runs **only when text is written or changed** (layers 1 and 2). Filling requisitions needs no AI, so it's fast and costs nothing.
+
+## Eight design decisions
+
+*(v2)*
+
+1. The role master lives in Job Profile Builder. SuccessFactors stays the system of record, while the assistant keeps versions and drafts. Edits made directly in SuccessFactors are imported every night.
+2. Manager variants are patches stored in HANA Cloud. HR-locked sections can't be patched.
+3. SuccessFactors copies the master into new requisitions itself. The assistant writes only when a variant, another language or a placeholder makes the requisition different, and never over a person's edit.
+4. AI runs only when content is created: a draft, a refinement, a master change, a translation or a merge.
+5. Joule is the conversation, and a signed-in review page is where things change. This is because SAP does not pass the user's identity to MCP servers.
+6. Everything is keyed by SuccessFactors IDs. Names are used only for display, search and the JD text.
+7. The requisition side sits behind an adapter: SuccessFactors Recruiting now, SmartRecruiters later.
+8. Evidence is optional and governed: market benchmarks by default, past-hire patterns only after legal approval.
+
+The v2 review checked the first version against SAP's documentation again. **Seventeen findings** changed the solution.
+
+## Three solutions
+
+*(session; on the branch as a new tab 5, so the old tabs 5–7 became 6–8)*
+
+| | 1 · With Joule | 2 · No Joule (SAP BTP) | 3 · Outside SAP |
+|---|---|---|---|
+| Where people draft | Joule chat | **JD Workbench**: a web page with an instruction box and quick asks like "Shorter" | Microsoft Teams bot |
+| Where people approve | Review page | The same workbench | Workbench, as a Teams tab or in a browser |
+| AI and database | SAP AI Core, HANA Cloud | SAP AI Core, HANA Cloud | Claude, PostgreSQL with pgvector (on Azure) |
+| Biggest risk | Getting Joule Studio and its set-up | Managers have one more app to open | The service holds a key that can act as any SuccessFactors user |
+
+**Chosen: Solution 2 first.** Solution 1 needs the same workbench anyway (it's the review page), so Joule can be added later without rework.
+
+## Solution 2: how it works
+
+*(session)*
+
+**People:** hiring manager (writes their version), HR (owns the master and approves big changes), recruiter (creates requisitions in SuccessFactors, as today).
+
+**Pieces:** SuccessFactors (already exists), **JD Workbench** and the **jd-assistant service** (the two pieces to build, the service in Python), plus SAP AI Core (writes text), HANA Cloud (versions, history and audit log) and Job Scheduling (timers), all on SAP BTP. Sign-in goes through IAS, the same sign-in SuccessFactors uses.
+
+**The steps:**
+
+1. **The problem and the idea**: the three layers above.
+2. **The pieces**: who and what is involved.
+3. **Where the JD is stored**: SuccessFactors holds the official current text. HANA holds the master versions, the managers' changes, which requisition got which JD, and the audit log, all by ID.
+4. **A manager creates their version**: open the workbench from a SuccessFactors home-page link, type an instruction, and the AI drafts only the open sections. Checks run (locked parts untouched, required skills kept, no promises, inclusive language, length), then the manager compares the draft with the master.
+5. **Approve and apply**: a small change applies at once, and a big change waits for HR. The JD is built per requisition (blanks filled, each language, internal and external posting) and written to SuccessFactors. Jobs already posted are left for the recruiter.
+6. **A new requisition is created**: the service hears about it, or checks every 10 minutes, and applies the manager's version. Hand-edited requisitions are left alone. No AI is needed.
+7. **HR changes the master**: managers' versions are moved onto the new master automatically. Clashes go to the manager, unposted requisitions update, and posted ones wait for the recruiter.
+8. **Background jobs**: every night, HR's direct edits in SuccessFactors become new master versions. Every quarter, a market check of similar postings keeps only counts (common skills, salary ranges).
+9. **How it gets built**: see the delivery plan below.
+
+## Rules for managers
+
+*(session)*
+
+| Section | What the manager can do |
+|---|---|
+| Summary, long description, team context | Rewrite freely |
+| Nice-to-have skills | Add or remove |
+| Responsibilities | Add only (HR's items can't be removed) |
+| Education | Add a preferred qualification; can't remove or lower HR's minimum |
+| Required skills, employment conditions, legal text | Locked |
+
+- **Big change goes to HR:** less than about 85% similar to the master, or outside 70%–140% of its length. These are starting values that HR can tighten, or HR can send every change for approval.
+- **FR-15, no promises:** a manager's version may describe the job (skills, education, experience, responsibilities, team) but never promise anything (bonuses, raises, ESOPs, perks, guaranteed promotion). It is enforced in three layers: the AI is told not to write it, a word list plus a short AI review checks the manager's changes, and **Approve and apply** is blocked until the sentence is removed. On a false alarm, the manager can click **Ask HR**. A promise typed directly into SuccessFactors is flagged to HR and the recruiter, usually within about 10 minutes.
+
+## Requirements and measures
+
+*(v2)*
+
+| Measure | Example target |
+|---|---|
+| Time to create a JD for a requisition | From about 2 hours to under 15 minutes |
+| Requisitions using an approved role JD | 80% within 6 months of go-live |
+| AI generations per requisition | 0 after the first approved version for that manager and role |
+| JDs passing compliance checks before posting | 100% |
+| Hiring-manager satisfaction with drafts | 4 out of 5 or higher in a quarterly survey |
+
+The targets are examples to agree with the business. The live page lists functional requirements FR-1 to FR-14: drafting by instruction, the quarterly market benchmark, past-hire patterns with legal approval, applying one approved JD to many requisitions, per-manager versions, HR master changes, compliance checks, languages, the audit trail, reports, internal and external postings, and never overwriting a person's manual edit. FR-15 is on the branch.
+
+**Out of scope** *(v2)*: posting to external job boards, screening or ranking candidates, setting salaries, and creating or changing job roles and families.
+
+## Delivery plan
+
+The plan is mock-first, because there is no SuccessFactors tenant yet. Each phase ends with a demo and a pass/fail test *(v2)*.
+
+| Phase | Length | What *(session, Solution 2)* |
+|---|---|---|
+| Sprint 0 | 1 week | A fake SuccessFactors with sample data, the database, the AI returning valid output, and sign-in |
+| Phase 1 | 4–5 weeks | Steps 4, 5 and 6 working |
+| Phase 2 | 3 weeks | Step 7, the nightly job, a second language, internal and external postings |
+| Phase 3 | 2–3 weeks | The market check |
+| Later | | Tests on a real SuccessFactors tenant (checks S1–S9) once access exists |
+
+## Costs
+
+*(v2)*
+
+- SAP AI Core (Generative AI Hub) is charged in capacity units through BTP, but only for drafts, refinements, master changes, merges and evidence.
+- The smallest HANA Cloud instance is enough for the MVP.
+- For comparison, SAP's Enhance Job Description comes with **Joule Premium for HCM**: EUR 3.50 per SuccessFactors user up to 5,000 users, falling to EUR 0.70 above 75,000 (list price).
+- The design's own takeaway: the custom build is not automatically cheaper. Its case is what SAP doesn't offer: instructions, role-level reuse, manager versions under HR control, importing outside edits, and evidence.
+
+## SAP changes to watch
+
+*(session: found while checking SAP's documentation, on the branch)*
+
+- SAP ended development of Intelligent Services, the source of the requisition events, on 13 November 2026, and recommends SAP Cloud Application Event Hub. Also, "Update of Job Requisition" fires only for approved or closed requisitions, so a brand-new requisition may only be picked up by the 10-minute poll.
+- SuccessFactors no longer has home-page tiles, so the workbench opens from a home-page quick link.
+- SAP removes the `/oauth/idp` token helper on 14 May 2027 (this affects Solution 3). Basic authentication for SuccessFactors APIs ends on 12 November 2027.
+
+## Next steps
+
+- Continue the step-by-step walk-through of Solution 2 at **Step 4** (a manager creates their version). Steps 1–3 have been explained and agreed.
+- Decide whether to merge branch `ccr-3d1b79f5-1qlci9` into PROJ_JD's main branch, so the live page shows the three solutions and FR-15.
+- Settle the decisions the business must make first, listed in the Requirements tab of the design.
+- Start Sprint 0 (mock SuccessFactors, database, AI output, sign-in).
+
+## Résumé bullet
+
+Designed and built a role-based job-description assistant on SAP BTP for SuccessFactors: one HR-owned master per role, governed hiring-manager versions and AI-free requisition filling. It cut JD creation from [x] to [y] minutes across [n] requisitions, with [z]% passing compliance checks before posting.
+
+_Replace [x], [y], [n] and [z] with what you measure once it's built._
+
+## Log
+
+- 2026-11-22: Version 2 of the design published at kiaanwankhede.github.io/PROJ_JD, after a review that changed 17 findings.
+- 2026-11-22: In the JD Agent session, "Three solutions" tab added and Solution 2 recommended; pushed to branch `ccr-3d1b79f5-1qlci9`.
+- 2026-11-26: Step-by-step walk-through of Solution 2 started; manager edit rules and the HR threshold explained; rule FR-15 (no promises) and the scan for promises typed into SuccessFactors added.
+- 2026-11-28: All 9 steps of Solution 2 listed; next is the deep dive into Step 4.
+- 2026-11-28: Project added to the PROJ_ALL hub, with this summary and links to PROJ_JD.

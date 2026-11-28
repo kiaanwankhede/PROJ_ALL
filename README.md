@@ -9,7 +9,9 @@ All my AI projects in one place, with a central page that links to every project
 ## My projects
 
 <!-- PROJECTS:START -->
-_No projects yet. Ask Claude to deep dive a row of the [project list](catalogue/index.html), for example “deep dive H-09”; it will appear here._
+| Project | Status | Kind | From the list | Updated | Folder |
+|---|---|---|---|---|---|
+| [JD Agent: role-based JD assistant for SAP SuccessFactors](https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/index.html) | deep-dive | build | — | 2026-11-28 | [projects/jd-agent](projects/jd-agent/) |
 <!-- PROJECTS:END -->
 
 ## How a new project is added

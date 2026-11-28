@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JD Agent: role-based JD assistant for SAP SuccessFactors</title>
+<meta name="description" content="One HR-owned master job description per job role, controlled versions for hiring managers on top, and job requisitions filled automatically without running AI again. Designed on SAP BTP around SuccessFactors, SAP AI Core and HANA Cloud.">
+<style>
+:root{
+  --ground:#F2F4F7; --surface:#FFFFFF; --surface-2:#EAEEF3;
+  --ink:#141C25; --ink-2:#3F4E5E; --ink-3:#5F6E80;
+  --rule:#D3DBE4; --accent:#1B5C8C; --accent-soft:#DDEAF5;
+  --ok:#1D6638; --ok-soft:#DCF0E2;
+  --warn:#8A4B00; --warn-soft:#F9E8D2;
+  --lg:#3343AE; --lg-soft:#E4E7FA;
+  --display:ui-sans-serif,"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+    --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+    --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+    --ok:#80D69D; --ok-soft:#113220;
+    --warn:#F0BB72; --warn-soft:#382610;
+    --lg:#AAB4FF; --lg-soft:#212852;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0C1218; --surface:#121A22; --surface-2:#18222C;
+  --ink:#E3E9EF; --ink-2:#B0BCC8; --ink-3:#8B9AAA;
+  --rule:#283441; --accent:#7EB6E3; --accent-soft:#15304A;
+  --ok:#80D69D; --ok-soft:#113220;
+  --warn:#F0BB72; --warn-soft:#382610;
+  --lg:#AAB4FF; --lg-soft:#212852;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+header{background:var(--surface);border-bottom:1px solid var(--rule);padding:18px 0 22px}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:0 0 14px}
+.nav a{font-weight:600}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+.summary{margin:0 0 12px;color:var(--ink-2);font-size:1.05rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.badge{font-family:var(--mono);font-size:11.5px;font-weight:600;padding:1px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2);background:var(--surface-2);white-space:nowrap}
+.badge.s-deep-dive{color:var(--lg);background:var(--lg-soft);border-color:color-mix(in srgb,var(--lg) 40%,transparent)}
+.badge.s-building{color:var(--warn);background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.s-done{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.s-paused{border-style:dashed}
+.date{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn{display:inline-block;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+main{padding:10px 0 40px}
+article h1{font-size:1.6rem;margin:26px 0 10px}
+article h2{font-family:var(--display);font-size:1.3rem;margin:30px 0 10px;padding-top:6px;border-top:1px solid var(--rule)}
+article h3{font-family:var(--display);font-size:1.08rem;margin:22px 0 8px}
+article h4,article h5,article h6{font-size:1rem;margin:18px 0 6px}
+article p,article li{color:var(--ink)}
+article ul,article ol{padding-left:22px}
+article li{margin:3px 0}
+article blockquote{margin:14px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 6px 6px 0;color:var(--ink-2)}
+article code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+article pre{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-x:auto;line-height:1.45}
+article pre code{background:transparent;padding:0;font-size:13px}
+article img{max-width:100%;height:auto}
+article hr{border:0;border-top:1px solid var(--rule);margin:24px 0}
+.tablewrap{overflow-x:auto;margin:14px 0;border:1px solid var(--rule);border-radius:8px;background:var(--surface)}
+article table{border-collapse:collapse;width:100%;font-size:14px}
+article th,article td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--rule)}
+article th{background:var(--surface-2);border-top:0;font-weight:600}
+footer{border-top:1px solid var(--rule);padding:16px 0 28px;color:var(--ink-3);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav" aria-label="Site"><a href="../../index.html">&larr; All my projects</a><a href="../../catalogue/index.html">Project list</a></nav>
+    <h1>JD Agent: role-based JD assistant for SAP SuccessFactors</h1>
+    <p class="summary">One HR-owned master job description per job role, controlled versions for hiring managers on top, and job requisitions filled automatically without running AI again. Designed on SAP BTP around SuccessFactors, SAP AI Core and HANA Cloud.</p>
+    <div class="badges"><span class="badge s-deep-dive">deep-dive</span><span class="badge">build</span><span class="badge">HCM</span><span class="badge">Recruiting</span><span class="badge">Job descriptions</span><span class="badge">SAP SuccessFactors</span><span class="badge">SAP BTP</span><span class="badge">GenAI</span><span class="date">started 2026-11-28 · updated 2026-11-28</span></div>
+    <div class="links"><a class="btn primary" href="https://github.com/kiaanwankhede/PROJ_ALL/tree/main/projects/jd-agent" target="_blank" rel="noopener noreferrer">Code on GitHub &#8599;</a><a class="btn" href="https://kiaanwankhede.github.io/PROJ_JD/" target="_blank" rel="noopener noreferrer">Design document (live) &#8599;</a><a class="btn" href="https://github.com/kiaanwankhede/PROJ_JD" target="_blank" rel="noopener noreferrer">Repository: PROJ_JD (design in docs/) &#8599;</a><a class="btn" href="https://github.com/kiaanwankhede/PROJ_JD/tree/ccr-3d1b79f5-1qlci9" target="_blank" rel="noopener noreferrer">Latest work branch: ccr-3d1b79f5-1qlci9 &#8599;</a></div>
+  </div>
+</header>
+<main class="wrap">
+<article>
+<h2 id="where-it-lives">Where it lives</h2>
+<p>This folder holds the project&#x27;s summary for the hub. The full design and any code stay in the <strong>PROJ_JD</strong> repository:</p>
+<ul><li><strong>Design document (live):</strong> <a href="https://kiaanwankhede.github.io/PROJ_JD/">https://kiaanwankhede.github.io/PROJ_JD/</a>, titled <em>Role-Based JD Assistant: SAP SuccessFactors research + solution design on SAP BTP</em>. It shows <strong>version 2, dated 22 November 2026</strong>.</li><li><strong>Repository:</strong> <a href="https://github.com/kiaanwankhede/PROJ_JD">https://github.com/kiaanwankhede/PROJ_JD</a>. The design document is <code>docs/index.html</code>.</li><li><strong>Latest work:</strong> branch <code>ccr-3d1b79f5-1qlci9</code> of PROJ_JD, from the <em>JD Agent</em> Claude session (22–28 Nov 2026). It adds the &quot;Three solutions&quot; tab and rule FR-15 (below). That work is <strong>not on the live page yet</strong>: as of 28 Nov the live page has neither.</li></ul>
+<p>Facts below marked <em>(v2)</em> come from the live design page. Facts marked <em>(session)</em> come from the JD Agent session&#x27;s replies and are on the branch, not the live page.</p>
+<h2 id="the-problem">The problem</h2>
+<p><em>(v2, session)</em></p>
+<ul><li>In SuccessFactors, each job role has one official description, its <strong>job profile</strong> in Job Profile Builder. When a recruiter opens a job requisition, SuccessFactors copies that profile onto it.</li><li>SAP&#x27;s own AI button, <strong>Enhance Job Description</strong>, rewrites one requisition at a time. You can&#x27;t give it instructions, and the next requisition starts from scratch.</li><li><strong>Hiring managers</strong> want their own version, reused on all their requisitions. For example, the Pune manager wants to mention their team and &quot;clean core&quot;.</li><li><strong>HR</strong> wants control: some parts, such as required skills and legal text, must not be changed by managers.</li></ul>
+<h2 id="the-idea-three-layers">The idea: three layers</h2>
+<p><em>(session)</em></p>
+<ol><li><strong>Master JD</strong>: owned by HR, one per role. Some sections are locked.</li><li><strong>Manager&#x27;s version</strong>: a small list of changes on top of the master, like &quot;track changes&quot; in Word. It is stored as a patch, not a full copy, so it can be re-applied automatically when HR moves the master to a new version.</li><li><strong>The JD on each requisition</strong>: master + the manager&#x27;s changes + blanks filled from the requisition, such as <code>{location}</code> and <code>{salary_range}</code>.</li></ol>
+<p>AI runs <strong>only when text is written or changed</strong> (layers 1 and 2). Filling requisitions needs no AI, so it&#x27;s fast and costs nothing.</p>
+<h2 id="eight-design-decisions">Eight design decisions</h2>
+<p><em>(v2)</em></p>
+<ol><li>The role master lives in Job Profile Builder. SuccessFactors stays the system of record, while the assistant keeps versions and drafts. Edits made directly in SuccessFactors are imported every night.</li><li>Manager variants are patches stored in HANA Cloud. HR-locked sections can&#x27;t be patched.</li><li>SuccessFactors copies the master into new requisitions itself. The assistant writes only when a variant, another language or a placeholder makes the requisition different, and never over a person&#x27;s edit.</li><li>AI runs only when content is created: a draft, a refinement, a master change, a translation or a merge.</li><li>Joule is the conversation, and a signed-in review page is where things change. This is because SAP does not pass the user&#x27;s identity to MCP servers.</li><li>Everything is keyed by SuccessFactors IDs. Names are used only for display, search and the JD text.</li><li>The requisition side sits behind an adapter: SuccessFactors Recruiting now, SmartRecruiters later.</li><li>Evidence is optional and governed: market benchmarks by default, past-hire patterns only after legal approval.</li></ol>
+<p>The v2 review checked the first version against SAP&#x27;s documentation again. <strong>Seventeen findings</strong> changed the solution.</p>
+<h2 id="three-solutions">Three solutions</h2>
+<p><em>(session; on the branch as a new tab 5, so the old tabs 5–7 became 6–8)</em></p>
+<div class="tablewrap"><table><thead><tr><th></th><th>1 · With Joule</th><th>2 · No Joule (SAP BTP)</th><th>3 · Outside SAP</th></tr></thead><tbody><tr><td>Where people draft</td><td>Joule chat</td><td><strong>JD Workbench</strong>: a web page with an instruction box and quick asks like &quot;Shorter&quot;</td><td>Microsoft Teams bot</td></tr><tr><td>Where people approve</td><td>Review page</td><td>The same workbench</td><td>Workbench, as a Teams tab or in a browser</td></tr><tr><td>AI and database</td><td>SAP AI Core, HANA Cloud</td><td>SAP AI Core, HANA Cloud</td><td>Claude, PostgreSQL with pgvector (on Azure)</td></tr><tr><td>Biggest risk</td><td>Getting Joule Studio and its set-up</td><td>Managers have one more app to open</td><td>The service holds a key that can act as any SuccessFactors user</td></tr></tbody></table></div>
+<p><strong>Chosen: Solution 2 first.</strong> Solution 1 needs the same workbench anyway (it&#x27;s the review page), so Joule can be added later without rework.</p>
+<h2 id="solution-2-how-it-works">Solution 2: how it works</h2>
+<p><em>(session)</em></p>
+<p><strong>People:</strong> hiring manager (writes their version), HR (owns the master and approves big changes), recruiter (creates requisitions in SuccessFactors, as today).</p>
+<p><strong>Pieces:</strong> SuccessFactors (already exists), <strong>JD Workbench</strong> and the <strong>jd-assistant service</strong> (the two pieces to build, the service in Python), plus SAP AI Core (writes text), HANA Cloud (versions, history and audit log) and Job Scheduling (timers), all on SAP BTP. Sign-in goes through IAS, the same sign-in SuccessFactors uses.</p>
+<p><strong>The steps:</strong></p>
+<ol><li><strong>The problem and the idea</strong>: the three layers above.</li><li><strong>The pieces</strong>: who and what is involved.</li><li><strong>Where the JD is stored</strong>: SuccessFactors holds the official current text. HANA holds the master versions, the managers&#x27; changes, which requisition got which JD, and the audit log, all by ID.</li><li><strong>A manager creates their version</strong>: open the workbench from a SuccessFactors home-page link, type an instruction, and the AI drafts only the open sections. Checks run (locked parts untouched, required skills kept, no promises, inclusive language, length), then the manager compares the draft with the master.</li><li><strong>Approve and apply</strong>: a small change applies at once, and a big change waits for HR. The JD is built per requisition (blanks filled, each language, internal and external posting) and written to SuccessFactors. Jobs already posted are left for the recruiter.</li><li><strong>A new requisition is created</strong>: the service hears about it, or checks every 10 minutes, and applies the manager&#x27;s version. Hand-edited requisitions are left alone. No AI is needed.</li><li><strong>HR changes the master</strong>: managers&#x27; versions are moved onto the new master automatically. Clashes go to the manager, unposted requisitions update, and posted ones wait for the recruiter.</li><li><strong>Background jobs</strong>: every night, HR&#x27;s direct edits in SuccessFactors become new master versions. Every quarter, a market check of similar postings keeps only counts (common skills, salary ranges).</li><li><strong>How it gets built</strong>: see the delivery plan below.</li></ol>
+<h2 id="rules-for-managers">Rules for managers</h2>
+<p><em>(session)</em></p>
+<div class="tablewrap"><table><thead><tr><th>Section</th><th>What the manager can do</th></tr></thead><tbody><tr><td>Summary, long description, team context</td><td>Rewrite freely</td></tr><tr><td>Nice-to-have skills</td><td>Add or remove</td></tr><tr><td>Responsibilities</td><td>Add only (HR&#x27;s items can&#x27;t be removed)</td></tr><tr><td>Education</td><td>Add a preferred qualification; can&#x27;t remove or lower HR&#x27;s minimum</td></tr><tr><td>Required skills, employment conditions, legal text</td><td>Locked</td></tr></tbody></table></div>
+<ul><li><strong>Big change goes to HR:</strong> less than about 85% similar to the master, or outside 70%–140% of its length. These are starting values that HR can tighten, or HR can send every change for approval.</li><li><strong>FR-15, no promises:</strong> a manager&#x27;s version may describe the job (skills, education, experience, responsibilities, team) but never promise anything (bonuses, raises, ESOPs, perks, guaranteed promotion). It is enforced in three layers: the AI is told not to write it, a word list plus a short AI review checks the manager&#x27;s changes, and <strong>Approve and apply</strong> is blocked until the sentence is removed. On a false alarm, the manager can click <strong>Ask HR</strong>. A promise typed directly into SuccessFactors is flagged to HR and the recruiter, usually within about 10 minutes.</li></ul>
+<h2 id="requirements-and-measures">Requirements and measures</h2>
+<p><em>(v2)</em></p>
+<div class="tablewrap"><table><thead><tr><th>Measure</th><th>Example target</th></tr></thead><tbody><tr><td>Time to create a JD for a requisition</td><td>From about 2 hours to under 15 minutes</td></tr><tr><td>Requisitions using an approved role JD</td><td>80% within 6 months of go-live</td></tr><tr><td>AI generations per requisition</td><td>0 after the first approved version for that manager and role</td></tr><tr><td>JDs passing compliance checks before posting</td><td>100%</td></tr><tr><td>Hiring-manager satisfaction with drafts</td><td>4 out of 5 or higher in a quarterly survey</td></tr></tbody></table></div>
+<p>The targets are examples to agree with the business. The live page lists functional requirements FR-1 to FR-14: drafting by instruction, the quarterly market benchmark, past-hire patterns with legal approval, applying one approved JD to many requisitions, per-manager versions, HR master changes, compliance checks, languages, the audit trail, reports, internal and external postings, and never overwriting a person&#x27;s manual edit. FR-15 is on the branch.</p>
+<p><strong>Out of scope</strong> <em>(v2)</em>: posting to external job boards, screening or ranking candidates, setting salaries, and creating or changing job roles and families.</p>
+<h2 id="delivery-plan">Delivery plan</h2>
+<p>The plan is mock-first, because there is no SuccessFactors tenant yet. Each phase ends with a demo and a pass/fail test <em>(v2)</em>.</p>
+<div class="tablewrap"><table><thead><tr><th>Phase</th><th>Length</th><th>What <em>(session, Solution 2)</em></th></tr></thead><tbody><tr><td>Sprint 0</td><td>1 week</td><td>A fake SuccessFactors with sample data, the database, the AI returning valid output, and sign-in</td></tr><tr><td>Phase 1</td><td>4–5 weeks</td><td>Steps 4, 5 and 6 working</td></tr><tr><td>Phase 2</td><td>3 weeks</td><td>Step 7, the nightly job, a second language, internal and external postings</td></tr><tr><td>Phase 3</td><td>2–3 weeks</td><td>The market check</td></tr><tr><td>Later</td><td></td><td>Tests on a real SuccessFactors tenant (checks S1–S9) once access exists</td></tr></tbody></table></div>
+<h2 id="costs">Costs</h2>
+<p><em>(v2)</em></p>
+<ul><li>SAP AI Core (Generative AI Hub) is charged in capacity units through BTP, but only for drafts, refinements, master changes, merges and evidence.</li><li>The smallest HANA Cloud instance is enough for the MVP.</li><li>For comparison, SAP&#x27;s Enhance Job Description comes with <strong>Joule Premium for HCM</strong>: EUR 3.50 per SuccessFactors user up to 5,000 users, falling to EUR 0.70 above 75,000 (list price).</li><li>The design&#x27;s own takeaway: the custom build is not automatically cheaper. Its case is what SAP doesn&#x27;t offer: instructions, role-level reuse, manager versions under HR control, importing outside edits, and evidence.</li></ul>
+<h2 id="sap-changes-to-watch">SAP changes to watch</h2>
+<p><em>(session: found while checking SAP&#x27;s documentation, on the branch)</em></p>
+<ul><li>SAP ended development of Intelligent Services, the source of the requisition events, on 13 November 2026, and recommends SAP Cloud Application Event Hub. Also, &quot;Update of Job Requisition&quot; fires only for approved or closed requisitions, so a brand-new requisition may only be picked up by the 10-minute poll.</li><li>SuccessFactors no longer has home-page tiles, so the workbench opens from a home-page quick link.</li><li>SAP removes the <code>/oauth/idp</code> token helper on 14 May 2027 (this affects Solution 3). Basic authentication for SuccessFactors APIs ends on 12 November 2027.</li></ul>
+<h2 id="next-steps">Next steps</h2>
+<ul><li>Continue the step-by-step walk-through of Solution 2 at <strong>Step 4</strong> (a manager creates their version). Steps 1–3 have been explained and agreed.</li><li>Decide whether to merge branch <code>ccr-3d1b79f5-1qlci9</code> into PROJ_JD&#x27;s main branch, so the live page shows the three solutions and FR-15.</li><li>Settle the decisions the business must make first, listed in the Requirements tab of the design.</li><li>Start Sprint 0 (mock SuccessFactors, database, AI output, sign-in).</li></ul>
+<h2 id="r-sum-bullet">Résumé bullet</h2>
+<p>Designed and built a role-based job-description assistant on SAP BTP for SuccessFactors: one HR-owned master per role, governed hiring-manager versions and AI-free requisition filling. It cut JD creation from [x] to [y] minutes across [n] requisitions, with [z]% passing compliance checks before posting.</p>
+<p><em>Replace [x], [y], [n] and [z] with what you measure once it&#x27;s built.</em></p>
+<h2 id="log">Log</h2>
+<ul><li>2026-11-22: Version 2 of the design published at kiaanwankhede.github.io/PROJ_JD, after a review that changed 17 findings.</li><li>2026-11-22: In the JD Agent session, &quot;Three solutions&quot; tab added and Solution 2 recommended; pushed to branch <code>ccr-3d1b79f5-1qlci9</code>.</li><li>2026-11-26: Step-by-step walk-through of Solution 2 started; manager edit rules and the HR threshold explained; rule FR-15 (no promises) and the scan for promises typed into SuccessFactors added.</li><li>2026-11-28: All 9 steps of Solution 2 listed; next is the deep dive into Step 4.</li><li>2026-11-28: Project added to the PROJ_ALL hub, with this summary and links to PROJ_JD.</li></ul>
+</article>
+</main>
+<footer class="wrap"><p>This page is generated from <code>projects/jd-agent/README.md</code> and <code>project.json</code> by <code>scripts/proj.py build</code>; edit those files, not this page.</p></footer>
+</body>
+</html>
