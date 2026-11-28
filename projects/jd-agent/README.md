@@ -76,29 +76,33 @@ Each solution has its own tab in the design (tabs 3 to 5). The parts all three s
 
 ## Solution 2: how it's built
 
-Sections C3.1 to C3.4 in tab 4 of the design.
+Sections C3.1 to C3.5 in tab 4 of the design (version 4.3).
 
-- **App setup (C3.1): no CAP, no SAPUI5 app.** One Python (FastAPI) service on Cloud Foundry, behind the SAP Application Router with IAS sign-in, holds all the logic and serves the workbench. It binds to XSUAA, Destination (the SuccessFactors Extensibility service), HANA Cloud, AI Core and Job Scheduling. Python because the core is shared with Solution 3 on Azure and the AI work uses the SAP Cloud SDK for AI for Python. If the client's IT standard is CAP, Solution 2 can be built on CAP (Node.js or Java) with an SAPUI5 app; the design stays the same, but the code and skills change.
-- **Screens (C3.2):** people open the JD Workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, with single sign-on. It has four pages: My roles and Draft for hiring managers, HR (approvals and the master editor), and the recruiter queue. It is built with UI5 Web Components, so it looks like SuccessFactors.
-- **APIs (C3.3):** the workbench calls only the service's REST API, and every call is checked for its scope. The design shows `POST /api/drafts` and `POST /events/requisition`; the other endpoints are proposed. The service calls SuccessFactors OData V2 (as the signed-in user or the technical user), SAP AI Core orchestration, a market data API and the Destination service. **Gaps found:** there is no scope for recruiters (add `JD.Recruiter`) and none for reading the audit log (to decide).
-- **Database (C3.4):** SuccessFactors keeps the official text: masters in Job Profile Builder, and each requisition's own JD. HANA Cloud holds nine tables keyed by SuccessFactors IDs: `ROLE_CACHE`, `JD_MASTER`, `JD_VARIANT`, `REQ_JD_LINK`, `MARKET_BENCHMARK`, `POSTING_SEEN`, `HIRE_PROFILE` (optional), `EVAL_RUN` and `AUDIT_LOG`. No candidate personal data is stored.
+- **App setup (C3.1): three layers.** A **SAPUI5 app** (the JD Workbench) calls only a **CAP service** (`jd-srv`, Node.js) through the SAP Application Router with IAS sign-in. The CAP service holds the business logic, the HANA tables and the calls to SuccessFactors. For every AI step it calls an **internal Python AI service** (`jd-ai`, FastAPI), the only part that calls SAP AI Core. The AI service is never exposed to the UI:
+  - it has only an internal Cloud Foundry route, and a network policy lets only the CAP service reach it
+  - every call needs a technical token (`AI.Invoke`)
+  - it has no database or SuccessFactors access
+- **Why this split:** the UI never reaches the AI, CAP handles the SAP plumbing (sign-in, scopes, OData, HANA, calls as the user), and the AI work stays in Python where it can be tested and changed on its own. The cost is two services to run, and Solution 3 now shares only the AI service. Chosen on 28 November 2026 over a single Python service, a Python business layer, or CAP only.
+- **Screens (C3.2):** people open the JD Workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, with single sign-on. It has four pages: My roles and Draft for hiring managers, HR (approvals and the master editor), and the recruiter queue.
+- **APIs (C3.3):** the SAPUI5 app calls the CAP service's OData V4 API, and every entity and action has a scope. CAP calls the internal AI API: `/ai/draft`, `/ai/merge`, `/ai/translate`, `/ai/check`, `/ai/extract`, `/ai/embed` and `/ai/eval`. CAP also takes the SuccessFactors requisition events and the Job Scheduling jobs, and calls SuccessFactors OData V2, the market data API and email. The names are a proposal. **Gaps found:** the design had no recruiter scope (now `JD.Recruiter`), and who may read the audit log is still to decide.
+- **Database (C3.4):** SuccessFactors keeps the official text: masters in Job Profile Builder, and each requisition's own JD. HANA Cloud holds nine tables as a CDS model in an HDI container bound only to the CAP service: `ROLE_CACHE`, `JD_MASTER`, `JD_VARIANT`, `REQ_JD_LINK`, `MARKET_BENCHMARK`, `POSTING_SEEN`, `HIRE_PROFILE` (optional), `EVAL_RUN` and `AUDIT_LOG`. No candidate personal data is stored.
 
 ## Solution 2: who is needed
 
-Worked out from Solution 2's parts, the checks on a real tenant and the delivery plan. It's a proposal to agree with the client; the full version, with each role's work by phase, is section C3.5 in tab 4 of the design. No CAP developer is needed (see above).
+Worked out from Solution 2's parts, the checks on a real tenant and the delivery plan. It's a proposal to agree with the client; the full version, with each role's work by phase, is section C3.5 in tab 4 of the design.
 
 | Build role | What they own |
 |---|---|
-| SAP BTP developer / administrator | Subaccount, Cloud Foundry, Application Router with IAS sign-in, XSUAA scopes, the SuccessFactors Extensibility service and destinations, Job Scheduling, HANA Cloud and AI Core instances, deployment |
-| AI developer | AI Core orchestration, the prompts, the deviation and no-promises checks, guardrails, the evaluation set, evidence in drafts |
-| Python developer (FastAPI) | The jd-assistant service (variants, render, sync, adapters, notify, HANA store, rule-based checks) and the mock SuccessFactors |
-| Front-end developer (UI5 Web Components) | The JD Workbench: drafting, compare and apply, HR approvals and master editor, recruiter queue |
+| SAP BTP developer / administrator | Subaccount, Cloud Foundry, Application Router with IAS sign-in, XSUAA scopes (including `AI.Invoke`), the internal route and network policy for the AI service, the SuccessFactors Extensibility service and destinations, Job Scheduling, HANA Cloud and AI Core instances, the MTA deployment |
+| CAP developer (Node.js) | `jd-srv`: the CDS model, the OData service and its scopes, SuccessFactors calls, versions, rendering, sync, notifications, rule-based checks, audit log, the calls to the AI service, and the mock SuccessFactors |
+| AI developer (Python) | `jd-ai`: AI Core orchestration, the prompts, the AI checks, facts from postings, embeddings, guardrails, the evaluation set, the internal AI API |
+| SAPUI5 / Fiori developer | The JD Workbench as a freestyle SAPUI5 app: drafting, compare and apply, HR approvals and master editor, recruiter queue; Fiori elements for settings and the audit log |
 | SuccessFactors Recruiting and Job Profile Builder consultant | Functional set-up (Job Profile Builder, requisition templates, locked sections) and integration (OData, permissions, events, quick link); real-tenant checks S1 to S5, S7, S8 |
 | Tester (part-time) and lead / architect (often one of the developers) | Phase tests, user acceptance tests; keeping the design consistent |
 
 **Client side:** an HR or talent acquisition product owner (answers the business decisions), the HR Head / HR business partner, a talent acquisition admin, pilot hiring managers, HR and recruiters, the SuccessFactors administrator, the SAP BTP account owner, legal and data protection, and a reviewer per extra language. If Germany is in scope, involve the works council early.
 
-**Smallest team that works:** three people. One is a full-stack developer (Python and UI5 Web Components) who also sets up BTP, one an AI developer, and one a SuccessFactors consultant (part-time until the real tenant). Four or five people fit the 10 to 12 week plan better.
+**Smallest team that works:** three people. One is a CAP full-stack developer (CAP and SAPUI5) who also sets up BTP, one an AI developer (Python), and one a SuccessFactors consultant (part-time until the real tenant). Four or five people fit the 10 to 12 week plan better.
 
 ## Rules for managers
 
@@ -178,4 +182,5 @@ _Replace [x], [y], [n] and [z] with what you measure once it's built._
 - 2026-11-28: PROJ_JD moved here in full: the design document (version 3.1) is now `design/index.html`, with its 13-commit history. PROJ_JD is no longer needed.
 - 2026-11-28: Version 4: the design reorganised into five tabs (client requirements, details and validations, Solutions 1 to 3), with a compact header, an at-a-glance card and a nine-step summary of Solution 2. It is now the project's page on the hub.
 - 2026-11-28: Version 4.2: Solution 2's app setup (no CAP; when CAP fits), screens, APIs and database (C3.1 to C3.4). Found two gaps: no scope for recruiters, and none for reading the audit log.
+- 2026-11-28: Version 4.3: Solution 2 refined so the UI never calls the AI service directly. The SAPUI5 app calls a CAP service, which calls an internal Python AI service; the setup, APIs, database and team are updated to match.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
