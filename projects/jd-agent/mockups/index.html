@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JD Workbench mock screens</title>
+<meta name="description" content="Clickable mock screens of the JD Workbench in Solution 2, with a step-by-step walkthrough of how hiring managers, HR, recruiters and the admin use it.">
+<style>
+:root {
+  --bg: #f5f6f7; --surface: #ffffff; --surface-2: #f7f8fa; --ink: #1d2d3e; --muted: #5b6f84; --line: #dfe3e8;
+  --brand: #0070f2; --brand-ink: #ffffff; --brand-soft: #e8f2ff;
+  --ok: #1f6b36; --ok-soft: #e7f4eb; --warn: #a14a00; --warn-soft: #fff2e0; --bad: #aa0808; --bad-soft: #ffeaea; --info-soft: #eaf3ff;
+  --add: #dcf2e3; --add-ink: #155c2a; --del: #ffe0e0; --del-ink: #9b1c1c; --lock: #eef1f4; --lock-ink: #6d7d8c;
+  --sf: #354a5f; --sf-ink: #ffffff;
+  --shadow: 0 1px 2px rgba(29, 45, 62, .06), 0 6px 18px rgba(29, 45, 62, .07);
+  --font: "72", "72full", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1418; --surface: #182028; --surface-2: #1e2730; --ink: #e6ebf0; --muted: #a0aebb; --line: #2e3a46;
+    --brand: #4aa8ff; --brand-ink: #06121f; --brand-soft: #152b42;
+    --ok: #6fd08f; --ok-soft: #14301f; --warn: #ffb15c; --warn-soft: #34250f; --bad: #ff8f8f; --bad-soft: #3b1818; --info-soft: #14283b;
+    --add: #173b25; --add-ink: #a6e9bb; --del: #452020; --del-ink: #ffb8b8; --lock: #212a33; --lock-ink: #8796a4;
+    --sf: #22303e; --sf-ink: #e6ebf0; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1418; --surface: #182028; --surface-2: #1e2730; --ink: #e6ebf0; --muted: #a0aebb; --line: #2e3a46;
+  --brand: #4aa8ff; --brand-ink: #06121f; --brand-soft: #152b42;
+  --ok: #6fd08f; --ok-soft: #14301f; --warn: #ffb15c; --warn-soft: #34250f; --bad: #ff8f8f; --bad-soft: #3b1818; --info-soft: #14283b;
+  --add: #173b25; --add-ink: #a6e9bb; --del: #452020; --del-ink: #ffb8b8; --lock: #212a33; --lock-ink: #8796a4;
+  --sf: #22303e; --sf-ink: #e6ebf0; --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--brand); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+
+/* Page intro and walkthrough bar */
+.intro { padding: 22px 16px 10px; display: grid; gap: 8px; }
+.intro h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+.intro p { margin: 0; color: var(--muted); max-width: 84ch; }
+.back { font-weight: 600; text-decoration: none; font-size: .9rem; justify-self: start; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tour { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+.tour .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding-block: 10px; }
+.tour .count { font-weight: 800; color: var(--brand); white-space: nowrap; }
+.tour p { margin: 0; }
+@media (max-width: 760px) { .tour .wrap { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
+/* Buttons and controls */
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--brand); border-radius: 8px; padding: 6px 14px; font-weight: 600; cursor: pointer; min-height: 34px; }
+.btn:hover:not(:disabled) { border-color: var(--brand); }
+.btn.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:focus-visible, .chip:focus-visible, .navbtn:focus-visible, .vbtn:focus-visible, .todo button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); resize: vertical; }
+select, input[type="number"], input[type="text"] { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 8px; max-width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: .85rem; }
+.chip:hover { border-color: var(--brand); color: var(--brand); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 5px 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+
+/* App frame */
+.app { max-width: 1248px; margin: 10px auto 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+@media (max-width: 1280px) { .app { margin-inline: 16px; } }
+.shell { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 52px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-weight: 800; font-size: .78rem; flex: none; }
+.shell .title { font-weight: 700; }
+.shell .spacer { flex: 1; }
+.persona { display: flex; align-items: center; gap: 8px; padding-block: 8px; }
+.persona label { font-size: .78rem; color: var(--muted); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: .75rem; flex: none; }
+.frame { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 640px; }
+.side { border-right: 1px solid var(--line); padding: 12px 10px; display: grid; align-content: start; gap: 2px; background: var(--surface-2); }
+.side h2 { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 12px 10px 4px; }
+.side h2:first-child { margin-top: 2px; }
+.navbtn { text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+.navbtn:hover { background: var(--brand-soft); }
+.navbtn[aria-current="page"] { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.scopes { margin: 14px 10px 0; font-size: .76rem; color: var(--muted); }
+.scopes code { font-size: .74rem; }
+main.main { padding: 20px 24px 28px; min-width: 0; display: grid; align-content: start; gap: 16px; }
+@media (max-width: 900px) {
+  .frame { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; gap: 6px; padding: 8px; align-items: center; }
+  .side h2, .scopes { display: none; }
+  .navbtn { white-space: nowrap; }
+  main.main { padding: 16px; }
+}
+
+/* Building blocks */
+.ph { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.ph h1 { margin: 0; font-size: 1.35rem; }
+.ph .meta { color: var(--muted); font-size: .9rem; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.info { background: var(--info-soft); color: var(--brand); }
+.pill.grey { background: var(--lock); color: var(--lock-ink); }
+.card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+.card h2 { margin: 0; font-size: 1rem; }
+.card h3 { margin: 0; font-size: .92rem; }
+.card p { margin: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.stack { display: grid; gap: 16px; min-width: 0; align-content: start; }
+@media (max-width: 1120px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--surface-2); font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+td.num { white-space: nowrap; }
+.note { border-radius: 10px; padding: 10px 14px; border: 1px solid transparent; display: grid; gap: 2px; }
+.note.warn { background: var(--warn-soft); }
+.note.info { background: var(--info-soft); }
+.note.ok { background: var(--ok-soft); }
+.note.bad { background: var(--bad-soft); }
+.note ul { margin: 4px 0 0; padding-left: 18px; }
+.sketch { font-size: .8rem; color: var(--muted); font-style: italic; margin: 0; }
+.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: .88rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+code { font-size: .85em; background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+
+/* Compare: master and version side by side */
+.cmp { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cmp-head div { padding: 9px 14px; font-weight: 700; font-size: .84rem; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.cmp-head div + div { border-left: 1px solid var(--line); }
+.cmp-row { border-bottom: 1px solid var(--line); }
+.cmp-row:last-child { border-bottom: 0; }
+.cmp-sec { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 14px 0; font-weight: 700; font-size: .88rem; }
+.rule { font-weight: 600; font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+.cmp-cell { padding: 4px 14px 12px; min-width: 0; }
+.cmp-cell + .cmp-cell { border-left: 1px solid var(--line); }
+.cmp-cell p { margin: 0; }
+.cmp-cell ul { margin: 0; padding-left: 18px; }
+.cmp-row.locked { background: var(--lock); color: var(--lock-ink); }
+.cmp-row.locked .rule { color: var(--lock-ink); }
+.add { background: var(--add); color: var(--add-ink); border-radius: 4px; padding: 0 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.del { background: var(--del); color: var(--del-ink); border-radius: 4px; padding: 0 3px; text-decoration: line-through; }
+.flag { background: var(--bad-soft); color: var(--bad); border-radius: 4px; padding: 0 3px; outline: 1px dashed var(--bad); }
+.faint { color: var(--muted); font-style: italic; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--muted); }
+@media (max-width: 700px) {
+  .cmp-head { display: none; }
+  .cmp-row { grid-template-columns: minmax(0, 1fr); }
+  .cmp-cell + .cmp-cell { border-left: 0; }
+  .cmp-cell::before { content: attr(data-label); display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 4px 0 2px; }
+}
+
+/* Checks, evidence, versions */
+.checks { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 800; margin-top: 1px; }
+.ic.ok { background: var(--ok-soft); color: var(--ok); }
+.ic.bad { background: var(--bad-soft); color: var(--bad); }
+.ic.warn { background: var(--warn-soft); color: var(--warn); }
+.checks b { display: block; font-size: .88rem; }
+.checks .d { color: var(--muted); font-size: .82rem; }
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 40px; gap: 8px; align-items: center; font-size: .84rem; }
+.track { height: 8px; background: var(--lock); border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; background: var(--brand); border-radius: 999px; }
+.vlist { display: grid; gap: 6px; }
+.vbtn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); cursor: pointer; align-items: center; }
+.vbtn[aria-current="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.vnum { font-weight: 800; color: var(--brand); }
+.reqs { display: grid; gap: 6px; }
+.reqs label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; font-size: .9rem; }
+
+/* SuccessFactors, email and posting sketches */
+.sf { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.sf-bar { background: var(--sf); color: var(--sf-ink); display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 14px; font-size: .9rem; }
+.sf-bar b { font-weight: 800; }
+.sf-bar .r { margin-left: auto; opacity: .85; }
+.sf-body { padding: 14px; display: grid; gap: 12px; background: var(--surface-2); }
+.sf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sf-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; align-content: start; }
+.sf-card.dim { opacity: .6; }
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.todo button { text-align: left; width: 100%; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: grid; gap: 2px; }
+.todo button:hover { border-color: var(--brand); }
+.todo .cat { font-size: .72rem; color: var(--muted); }
+.mail { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.mail-h { padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); display: grid; gap: 2px; font-size: .85rem; }
+.mail-h b { font-size: .95rem; }
+.mail-b { padding: 12px 14px; display: grid; gap: 10px; }
+.mail-b p { margin: 0; }
+.posting { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 8px; max-width: 780px; }
+.posting h2 { margin: 0; font-size: 1.25rem; }
+.posting h3 { margin: 8px 0 0; font-size: .95rem; }
+.posting p, .posting ul { margin: 0; }
+.posting .hf { color: var(--muted); font-size: .9rem; border-left: 3px solid var(--line); padding-left: 10px; }
+
+/* Forms */
+.form { display: grid; gap: 10px; }
+.frow { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (max-width: 640px) { .frow { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+tr.detail td { background: var(--surface-2); font-size: .85rem; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--brand-soft); }
+
+/* Walkthrough highlight and toast */
+.focus { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: 12px; animation: pulse 1.6s ease-out 2; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 112, 242, .45); } 100% { box-shadow: 0 0 0 16px rgba(0, 112, 242, 0); } }
+@media (prefers-reduced-motion: reduce) { .focus { animation: none; } }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 50; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header class="intro wrap">
+  <a class="back" href="../design/index.html#screens">&#8592; JD Agent design</a>
+  <h1>JD Workbench: mock screens</h1>
+  <p>Clickable sketches of every screen in Solution 2: what hiring managers, HR, recruiters and the talent acquisition admin see, and what appears in SuccessFactors and in email. Switch the person at the top right, or follow the walkthrough. These are my sketches of the proposed app, not SAP screens; people, IDs and figures are examples, and the AI drafts are pre-written.</p>
+  <div class="row">
+    <button class="btn primary" data-act="tour-start" type="button">Start the walkthrough</button>
+    <button class="btn" data-act="reset" type="button">Reset</button>
+  </div>
+</header>
+
+<div class="tour" id="tour" hidden>
+  <div class="wrap">
+    <span class="count" id="tour-count"></span>
+    <p id="tour-text"></p>
+    <div class="row">
+      <button class="btn" data-act="tour-back" id="tour-back" type="button">Back</button>
+      <button class="btn primary" data-act="tour-next" id="tour-next" type="button">Next</button>
+      <button class="btn" data-act="tour-exit" type="button">Exit</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="shell">
+    <span class="logo" aria-hidden="true">JD</span>
+    <span class="title">JD Workbench</span>
+    <span class="spacer"></span>
+    <div class="persona">
+      <label for="who">Signed in as (mock: switch person)</label>
+      <select id="who">
+        <option value="manager">Priya Kumar · Hiring manager</option>
+        <option value="hr">Anil Rao · HR business partner</option>
+        <option value="recruiter">Meera Shah · Recruiter</option>
+        <option value="admin">Tom Becker · Talent acquisition admin</option>
+      </select>
+      <span class="avatar" id="avatar" aria-hidden="true">PK</span>
+    </div>
+  </div>
+  <div class="frame">
+    <nav class="side" id="side" aria-label="Pages"></nav>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="wrap">The mock screens need JavaScript.</p></noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  // ------------------------------------------------------------------ people and pages
+  const PEOPLE = {
+    manager: { name: 'Priya Kumar', id: 'PKUMAR01', title: 'Hiring manager, Pune', initials: 'PK', scope: 'JD.Manager', home: 'roles',
+      pages: [['roles', 'My roles'], ['draft', 'Draft: Senior ABAP Developer']] },
+    hr: { name: 'Anil Rao', id: 'ARAO02', title: 'HR business partner', initials: 'AR', scope: 'JD.HR', home: 'approvals',
+      pages: [['approvals', 'Approvals'], ['masters', 'Role masters']] },
+    recruiter: { name: 'Meera Shah', id: 'MSHAH03', title: 'Recruiter', initials: 'MS', scope: 'JD.Recruiter', home: 'queue',
+      pages: [['queue', 'Recruiter queue']] },
+    admin: { name: 'Tom Becker', id: 'TBECKER04', title: 'Talent acquisition admin', initials: 'TB', scope: 'JD.Admin', home: 'settings',
+      pages: [['settings', 'Settings'], ['audit', 'Audit log']] }
+  };
+  const OUTSIDE = [['sf-home', 'SuccessFactors home'], ['email', 'Email'], ['sf-req', 'Requisition 2041 in SuccessFactors']];
+  const SUBPAGE = { 'approval-review': 'approvals' };
+
+  // ------------------------------------------------------------------ the example JD
+  const SECTIONS = [
+    { key: 'summary', title: 'Summary', rule: 'Rewrite freely' },
+    { key: 'team', title: 'About the team', rule: 'Rewrite freely' },
+    { key: 'resp', title: 'Responsibilities', rule: 'Add only', list: true },
+    { key: 'req', title: 'Required skills', rule: 'Locked by HR', list: true, locked: true },
+    { key: 'nice', title: 'Nice-to-have skills', rule: 'Add or remove', list: true },
+    { key: 'edu', title: 'Education', rule: 'Add a preferred qualification', list: true },
+    { key: 'cond', title: 'Employment conditions', rule: 'Locked by HR', locked: true },
+    { key: 'legal', title: 'Legal text', rule: 'Locked by HR', locked: true }
+  ];
+  const MASTER = {
+    summary: 'As a Senior ABAP Developer you design, build and maintain custom developments on SAP S/4HANA, working closely with functional consultants and business users.',
+    summary4: 'As a Senior ABAP Developer you design, build and maintain custom developments on SAP S/4HANA, keeping a clean core with side-by-side extensions on SAP BTP, and work closely with functional consultants and business users.',
+    team: null,
+    resp: ['Design and build ABAP developments for S/4HANA', 'Review code and mentor other developers', 'Turn functional specifications into technical designs with the consultants'],
+    req: ['5+ years of ABAP development', 'ABAP Objects and CDS views', 'Hands-on SAP S/4HANA experience'],
+    nice: ['SAP Fiori and UI5', 'Web Dynpro', 'SAP BTP'],
+    edu: ["Bachelor's degree in computer science or a related field"],
+    cond: 'Location: {location}. Pay: {salary_range}. Full time, hybrid.',
+    legal: 'We welcome applications from everyone and decide on skills and experience alone.'
+  };
+  const same = list => list.map(t => ['', t]);
+  const VERSIONS = {
+    1: { label: 'Add that the team works on the S/4HANA migration; add RAP as a skill', at: '09:52', similarity: 0.91, length: 112, tokens: 3120,
+      team: [['add', "You'll join the S/4HANA migration team in Pune, moving custom code to a clean core."]],
+      resp: [...same(MASTER.resp), ['add', 'Build extensions with the ABAP RESTful Application Programming Model (RAP)']],
+      nice: [...same(MASTER.nice), ['add', 'RAP']] },
+    2: { label: 'Shorter', at: '09:55', similarity: 0.88, length: 96, tokens: 2980,
+      summary: [['add', 'Design, build and maintain custom S/4HANA developments with functional consultants and business users.']],
+      team: [['add', 'Join our Pune S/4HANA migration team and help move custom code to a clean core.']],
+      resp: [...same(MASTER.resp), ['add', 'Build RAP-based extensions']],
+      nice: [['', 'SAP Fiori and UI5'], ['del', 'Web Dynpro'], ['', 'SAP BTP'], ['add', 'RAP']] }
+  };
+  const RAHUL = { similarity: 0.78, length: 145,
+    summary: [['add', 'Lead the technical design of our Bengaluru retail rollout on S/4HANA. You will own the custom-code strategy from fit-gap to go-live, set the coding standards for the programme, coach a team of six developers and work every day with business teams in three countries to turn their processes into clean, maintainable extensions.']],
+    team: [['add', "You'll lead six developers on the Bengaluru retail rollout."]] };
+  const PROMISE = /(bonus|hike|raise|esop|stock option|incentive|reward|perk|allowance|promotion|lakh|salary increase)/i;
+  const PAY_2041 = '₹ 24–32 lakh a year';
+
+  // ------------------------------------------------------------------ state
+  const fresh = () => ({
+    persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0,
+    instruction: VERSIONS[1].label, note: null, showFail: false, applied: false, newReq: false,
+    hr: null, masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
+    auditOpen: null, t: 0, tour: null, audit: [
+      { at: '26 Nov 16:12', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'DRAFT', obj: 'Senior ABAP Developer, Bengaluru version 1', ai: { prompt: 'Rewrite the summary to focus on our retail rollout; describe the team of six.', tokens: 9840 } },
+      { at: '26 Nov 16:20', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'APPLY', obj: 'Senior ABAP Developer, Bengaluru: big change (similarity 0.78, length 145%), sent to HR' },
+      { at: '27 Nov 11:05', user: 'Service (technical user)', ch: 'SYNC', act: 'MANUAL_EDIT', obj: 'Requisition 2050: JD edited in SuccessFactors, sent to the recruiter queue' },
+      { at: '27 Nov 14:31', user: 'Service (technical user)', ch: 'SYNC', act: 'FLAG_PROMISE', obj: 'Requisition 2053: "Joining bonus of ₹1 lakh" typed in SuccessFactors; HR and the recruiter alerted', ai: { prompt: 'Review the hand-edited text for promises of pay or rewards.', tokens: 610 } }
+    ]
+  });
+  let S = fresh();
+
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const me = () => PEOPLE[S.persona];
+  const masterVersion = () => (S.masterStage === 'published' ? 4 : 3);
+  const priyaClash = () => S.masterStage === 'published' && S.maxDraft >= 2 && S.draft === 2;
+
+  function log (user, ch, act, obj, ai) {
+    S.t += 1;
+    const minutes = 40 + S.t * 3;
+    const at = `28 Nov ${String(9 + Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    S.audit.push({ at, user, ch, act, obj, ai });
+  }
+  const PRIYA = 'Priya Kumar (PKUMAR01)';
+  const ANIL = 'Anil Rao (ARAO02)';
+  const MEERA = 'Meera Shah (MSHAH03)';
+  const SERVICE = 'Service (technical user)';
+
+  let toastTimer;
+  function toast (text) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // ------------------------------------------------------------------ actions that change the story
+  function doDraft (n) {
+    S.draft = n;
+    S.maxDraft = Math.max(S.maxDraft, n);
+    S.note = null;
+    S.showFail = false;
+    log(PRIYA, 'WEB', 'DRAFT', `Senior ABAP Developer, Pune version ${n}: "${VERSIONS[n].label}"`, { prompt: VERSIONS[n].label, tokens: VERSIONS[n].tokens });
+  }
+  function bonusNote (text) {
+    S.note = { kind: 'warn', title: `Left out: "${text}"`,
+      text: "A manager's version may describe the job, but it can't promise pay, bonuses or other rewards (FR-15). Pay comes from the requisition's official range. Nothing else changed, so no new version was made." };
+    log(PRIYA, 'WEB', 'DRAFT', 'Senior ABAP Developer: the AI left out a promise of pay', { prompt: text, tokens: 1240 });
+  }
+  function apply () {
+    if (!S.draft || S.applied) return;
+    const v = VERSIONS[S.draft];
+    S.applied = true;
+    log(PRIYA, 'WEB', 'APPLY', `Senior ABAP Developer, Pune version ${S.draft}: small change (similarity ${v.similarity.toFixed(2)}, length ${v.length}%), approved`);
+    log(PRIYA, 'WEB', 'WRITE_REQ', 'Requisition 2041: written as Priya, read back');
+    log(PRIYA, 'WEB', 'WRITE_REQ', 'Requisition 2047: written as Priya, read back');
+    log(SERVICE, 'WEB', 'QUEUE', 'Requisition 2042 is posted: sent to the recruiter queue');
+  }
+  function newReq () {
+    if (S.newReq) return;
+    S.newReq = true;
+    log(SERVICE, 'SYNC', 'EVENT', 'Requisition 2048 created in SuccessFactors by Meera Shah');
+    log(SERVICE, 'SYNC', 'WRITE_REQ', S.applied ? "Requisition 2048: Priya's version written, no AI" : 'Requisition 2048: SuccessFactors copied the master, nothing to write');
+  }
+  function hrDecide (decision, reason) {
+    if (S.hr) return;
+    S.hr = decision;
+    if (decision === 'approved') {
+      log(ANIL, 'WEB', 'APPROVE', 'Senior ABAP Developer, Bengaluru version: approved');
+      log(SERVICE, 'SYNC', 'WRITE_REQ', "Requisitions 2051 and 2052: Rahul's version written, read back");
+    } else {
+      log(ANIL, 'WEB', 'REJECT', `Senior ABAP Developer, Bengaluru version: rejected ("${reason}")`);
+    }
+  }
+  function masterDraftV4 () {
+    if (S.masterDraft) return;
+    S.masterDraft = true;
+    log(ANIL, 'WEB', 'MASTER_DRAFT', 'Senior ABAP Developer: master version 4 drafted', { prompt: 'Add that we keep a clean core, with side-by-side extensions on SAP BTP', tokens: 4410 });
+  }
+  function masterSend () {
+    masterDraftV4();
+    if (S.masterStage) return;
+    S.masterStage = 'sent';
+    log(ANIL, 'WEB', 'MASTER_SUBMIT', 'Senior ABAP Developer: master version 4 sent for approval');
+  }
+  function masterApprove () {
+    masterSend();
+    if (S.masterStage === 'published') return;
+    S.masterStage = 'published';
+    log('Nina Das (NDAS06)', 'WEB', 'MASTER_APPROVE', 'Senior ABAP Developer: master version 4 approved');
+    log(SERVICE, 'SYNC', 'WRITE_JPB', 'Job Profile Builder: role 1000435 profile written as version 4, read back');
+    log(SERVICE, 'SYNC', 'REBASE', `Managers' versions moved onto version 4${priyaClash() ? "; Priya's clashes in the summary" : ''}`, { prompt: 'Merge each manager version onto master version 4.', tokens: 6930 });
+  }
+  function resolveClash (choice) {
+    S.clash = choice;
+    log(PRIYA, 'WEB', 'REBASE_DECIDE', choice === 'mine' ? 'Kept her own summary on master version 4' : "Took HR's new summary from master version 4");
+  }
+  function queueDecide (item, choice) {
+    S.queue[item] = choice;
+    const text = {
+      'q2042:update': 'Requisition 2042: posting updated with Priya\'s version',
+      'q2042:keep': 'Requisition 2042: kept as posted',
+      'q2050:keep': 'Requisition 2050: hand edit kept',
+      'q2050:apply': 'Requisition 2050: approved version applied over the hand edit',
+      'q2053:handled': 'Requisition 2053: promise flag marked as handled'
+    }[`${item}:${choice}`];
+    log(MEERA, 'WEB', 'QUEUE_DECIDE', text);
+  }
+
+  // ------------------------------------------------------------------ small renderers
+  const icon = kind => `<span class="ic ${kind}" aria-hidden="true">${kind === 'ok' ? '&#10003;' : kind === 'bad' ? '&#10005;' : '!'}</span>`;
+  const checklist = rows => `<ul class="checks">${rows.map(([k, t, d]) => `<li>${icon(k)}<div><b>${t}</b><span class="d">${d}</span></div></li>`).join('')}</ul>`;
+  const note = n => n ? `<div class="note ${n.kind}" id="ai-note"><b>${esc(n.title)}</b><span>${esc(n.text)}</span></div>` : '';
+  const pill = (kind, text) => `<span class="pill ${kind}">${text}</span>`;
+  const placeholders = t => esc(t).replace(/\{(\w+)\}/g, '<code>{$1}</code>');
+
+  function partsHTML (parts, list) {
+    const span = ([k, t]) => (k ? `<span class="${k}">${esc(t)}</span>` : esc(t));
+    return list ? `<ul>${parts.map(p => `<li>${span(p)}</li>`).join('')}</ul>` : `<p>${parts.map(span).join(' ')}</p>`;
+  }
+  function masterHTML (key, list, summary4) {
+    const value = key === 'summary' && summary4 ? MASTER.summary4 : MASTER[key];
+    if (value === null) return '<p class="faint">Empty in the master</p>';
+    return list ? `<ul>${value.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${placeholders(value)}</p>`;
+  }
+  function versionParts (v, key, fail) {
+    let parts = v[key] || null;
+    if (key === 'summary' && S.masterStage === 'published' && S.clash === 'hr') parts = [['', MASTER.summary4]];
+    if (key === 'team' && fail) parts = [...(parts || []), ['flag', "You'll earn more after six months."]];
+    return parts;
+  }
+  function compare ({ leftTitle, rightTitle, v, only, fail, summary4 }) {
+    const rows = SECTIONS.filter(s => !only || only.includes(s.key)).map(s => {
+      const parts = v ? versionParts(v, s.key, fail) : null;
+      let right;
+      if (!v) right = '<p class="faint">Appears after the first draft</p>';
+      else if (parts) right = partsHTML(parts, s.list);
+      else right = `<div class="faint small">Unchanged</div>${masterHTML(s.key, s.list, summary4)}`;
+      const lock = s.locked ? '&#128274; ' : '';
+      return `<div class="cmp-row${s.locked ? ' locked' : ''}">
+        <div class="cmp-sec">${lock}${s.title}<span class="rule">${s.rule}</span></div>
+        <div class="cmp-cell" data-label="${esc(leftTitle)}">${masterHTML(s.key, s.list, summary4)}</div>
+        <div class="cmp-cell" data-label="${esc(rightTitle)}">${right}</div>
+      </div>`;
+    }).join('');
+    return `<div class="cmp"><div class="cmp-head"><div>${leftTitle}</div><div>${rightTitle}</div></div>${rows}</div>
+      <div class="legend"><span><span class="add">green</span> new or changed</span><span><span class="del">struck</span> removed</span><span>&#128274; grey: locked by HR, cannot change</span></div>`;
+  }
+  function draftChecks (v, fail) {
+    return [
+      ['ok', 'Locked sections unchanged', 'All 3 locked sections, word for word'],
+      ['ok', 'Required skills kept', 'All 3 from the master'],
+      fail ? ['bad', 'No promises of pay or rewards', 'Found by the AI review: "You\'ll earn more after six months." Remove it, or ask HR if it is a false alarm.']
+        : ['ok', 'No promises of pay or rewards', 'The word list and the AI review found none'],
+      ['ok', 'Inclusive language', 'Nothing to change'],
+      ['ok', 'Pay range', 'Filled in per requisition from SuccessFactors'],
+      ['ok', 'Length', `${v.length}% of the master (allowed: 70% to 140%)`],
+      ['ok', 'Size of the change', `Similarity ${v.similarity.toFixed(2)}: a small change, so it applies at once. Below 0.85 it would go to HR.`]
+    ];
+  }
+
+  // ------------------------------------------------------------------ screens around the workbench
+  function todos () {
+    const list = [];
+    if (S.persona === 'manager' && priyaClash() && !S.clash) list.push(['JD to review: Senior ABAP Developer', 'HR changed the master to version 4, and your summary clashes with it.', 'draft']);
+    if (S.persona === 'hr' && !S.hr) list.push(['JD waiting for your approval', 'Senior ABAP Developer, Bengaluru version by Rahul Iyer', 'approval-review']);
+    if (S.persona === 'hr' && S.masterStage === 'sent') list.push(['Master change waiting for approval', 'Senior ABAP Developer, version 4 (second approver: Nina Das)', 'masters']);
+    if (S.persona === 'recruiter') {
+      if (S.applied && !S.queue.q2042) list.push(['Posted job 2042: a newer JD is ready', 'Senior ABAP Developer, Pune. Update the posting or keep it?', 'queue']);
+      if (!S.queue.q2050) list.push(['Requisition 2050: JD edited by hand', 'Keep the edit, or apply the approved version?', 'queue']);
+      if (!S.queue.q2053) list.push(['Requisition 2053: promise of pay found', '"Joining bonus of ₹1 lakh" was typed into the JD', 'queue']);
+    }
+    return list;
+  }
+  function sfHome () {
+    const list = todos();
+    return `
+      <div class="ph"><div><h1>SuccessFactors home page</h1><div class="meta">Where people start. Only the quick link and the to-do items come from the JD assistant.</div></div></div>
+      <div class="sf">
+        <div class="sf-bar"><b>SuccessFactors</b><span>Home</span><span class="r">${esc(me().name)}</span></div>
+        <div class="sf-body">
+          <p class="sketch">Sketch, not the real SuccessFactors screen.</p>
+          <div class="sf-grid">
+            <div class="sf-card"><h3>Quick links</h3>
+              <button class="btn primary" data-act="go" data-screen="${me().home}" id="quicklink" type="button">JD Workbench &#8599;</button>
+              <p class="small muted">Added by the SuccessFactors admin (Admin Center, Manage Home Page, Quick Links). Opens the workbench with single sign-on.</p></div>
+            <div class="sf-card" id="todos"><h3>To-do</h3>
+              ${list.length ? `<ul class="todo">${list.map(([t, d, s]) => `<li><button data-act="go" data-screen="${s}" type="button"><span class="cat">Complete Task for External Integration</span><b>${esc(t)}</b><span class="small muted">${esc(d)}</span></button></li>`).join('')}</ul>` : '<p class="muted">Nothing to do right now.</p>'}
+              <p class="small muted">Created by the assistant as SuccessFactors to-do items (category 41) when something waits for this person.</p></div>
+            <div class="sf-card dim"><h3>Other home page cards</h3><p class="muted">Unchanged</p></div>
+          </div>
+        </div>
+      </div>`;
+  }
+  function emails () {
+    const p = S.persona;
+    const list = [];
+    if (p === 'manager') {
+      if (priyaClash() && !S.clash) list.push(['Your version of Senior ABAP Developer needs a look', 'HR changed the master to version 4. Your summary and HR\'s new summary both changed, so the assistant needs your choice.', 'draft']);
+      if (S.newReq && S.applied) list.push(['Requisition 2048 got your version', 'A new requisition for Senior ABAP Developer in Pune was created. Your approved version was written onto it automatically.', 'roles']);
+      if (S.applied) list.push(['Your version is on requisitions 2041 and 2047', 'Posted job 2042 is with the recruiter, who decides whether to update the posting.', 'roles']);
+    }
+    if (p === 'hr') {
+      if (!S.hr) list.push(['A version waits for your approval', 'Rahul Iyer changed Senior ABAP Developer for Bengaluru more than the rules allow (similarity 0.78, length 145%).', 'approval-review']);
+      if (S.masterStage === 'published') list.push(['Master version 4 is live', 'Written to Job Profile Builder. Managers\' versions were moved onto it in the background.', 'masters']);
+    }
+    if (p === 'recruiter') {
+      if (S.applied && !S.queue.q2042) list.push(['Posted job 2042: a newer JD is ready', 'Priya Kumar approved a new version of Senior ABAP Developer. The job is posted, so you decide.', 'queue']);
+      if (!S.queue.q2053) list.push(['Promise of pay found in requisition 2053', '"Joining bonus of ₹1 lakh" was typed into the JD in SuccessFactors. HR was told too.', 'queue']);
+    }
+    return `
+      <div class="ph"><div><h1>Email</h1><div class="meta">When something waits for ${esc(me().name)}, the assistant also sends an email with a link to it.</div></div></div>
+      <p class="sketch">Sketch of the emails. The mail service is not fixed in the design.</p>
+      ${list.length ? list.map(([s, b, scr]) => `
+        <div class="mail"><div class="mail-h"><span class="muted">From: JD assistant · To: ${esc(me().name)}</span><b>${esc(s)}</b></div>
+          <div class="mail-b"><p>${esc(b)}</p><div><button class="btn primary" data-act="go" data-screen="${scr}" type="button">Open in the JD Workbench</button></div></div></div>`).join('')
+      : '<div class="card"><p class="muted">No emails for this person at this point of the story. Follow the walkthrough to see them arrive.</p></div>'}`;
+  }
+  function postingSections () {
+    const v = S.applied ? VERSIONS[S.draft] : null;
+    const pick = key => (v ? versionParts(v, key, false) : null);
+    const txt = key => {
+      const parts = pick(key);
+      if (parts) return parts.filter(([k]) => k !== 'del').map(([, t]) => t).join(' ');
+      return MASTER[key];
+    };
+    const list = key => {
+      const parts = pick(key);
+      return parts ? parts.filter(([k]) => k !== 'del').map(([, t]) => t) : MASTER[key];
+    };
+    return { summary: txt('summary'), team: v ? txt('team') : null, resp: list('resp'), req: MASTER.req, nice: list('nice'), edu: MASTER.edu };
+  }
+  function sfReq () {
+    const j = postingSections();
+    const ext = S.reqView === 'external';
+    const ul = items => `<ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    return `
+      <div class="ph"><div><h1>Requisition 2041 in SuccessFactors</h1><div class="meta">Senior ABAP Developer · Pune · not posted yet</div></div>
+        <div class="seg" role="group" aria-label="Posting"><button type="button" data-act="reqview" data-view="internal" aria-pressed="${!ext}">Internal posting</button><button type="button" data-act="reqview" data-view="external" aria-pressed="${ext}">External posting</button></div></div>
+      <div class="sf"><div class="sf-bar"><b>SuccessFactors</b><span>Recruiting · Job requisition 2041 · Job Profile tab</span></div>
+        <div class="sf-body">
+          <p class="sketch">Sketch. This is the JD on the requisition: what candidates will see once it is posted.</p>
+          <div class="${S.applied ? 'note ok' : 'note info'}"><span>${S.applied ? "Written by the JD assistant on 28 Nov as Priya Kumar, and read back: Priya's approved version on master version 3." : "SuccessFactors' own copy of the master (version 3). Priya has no approved version yet."} Location and pay are filled in from the requisition; no AI is used for this.</span></div>
+          <article class="posting" id="posting">
+            <h2>Senior ABAP Developer</h2>
+            <p class="hf">${ext ? 'About us: we build and run SAP solutions for retail and manufacturing clients across Asia and Europe.' : 'For colleagues: talk to your manager before you apply. Internal moves keep your service years.'}</p>
+            <h3>Summary</h3><p>${esc(j.summary)}</p>
+            ${j.team ? `<h3>About the team</h3><p>${esc(j.team)}</p>` : ''}
+            <h3>Responsibilities</h3>${ul(j.resp)}
+            <h3>Required skills</h3>${ul(j.req)}
+            <h3>Nice-to-have skills</h3>${ul(j.nice)}
+            <h3>Education</h3>${ul(j.edu)}
+            <h3>Employment conditions</h3><p>Location: Pune. Pay: ${PAY_2041}. Full time, hybrid.</p>
+            <p class="hf">${esc(MASTER.legal)}${ext ? '' : ' Internal applicants are considered first for 10 working days.'}</p>
+          </article>
+        </div></div>`;
+  }
+
+  // ------------------------------------------------------------------ hiring manager
+  function reqRows () {
+    const mine = S.applied ? pill('ok', 'Your version') : pill('grey', `Master v${masterVersion()}`);
+    const rows = [
+      ['2041', 'Not posted', mine + (S.applied ? ' <span class="small muted">written 28 Nov, read back</span>' : '')],
+      ['2042', 'Posted 12 Nov', S.applied ? (S.queue.q2042 === 'update' ? pill('ok', 'Your version') + ' <span class="small muted">recruiter updated the posting</span>' : S.queue.q2042 === 'keep' ? pill('grey', 'Master v3') + ' <span class="small muted">recruiter kept the posting</span>' : pill('warn', 'With the recruiter') + ' <span class="small muted">posted, so the recruiter decides</span>') : pill('grey', 'Master v3')],
+      ['2047', 'Not posted', mine + (S.applied ? ' <span class="small muted">written 28 Nov, read back</span>' : '')]
+    ];
+    if (S.newReq) rows.push(['2048', 'New, not posted', S.applied ? pill('ok', 'Your version') + ' <span class="small muted">written automatically 8 minutes after it was created, no AI</span>' : pill('grey', 'Master v3')]);
+    return rows.map(([id, st, uses]) => `<tr${id === '2048' ? ' id="req-2048"' : ''}><td class="num"><b>${id}</b></td><td>Pune</td><td>${st}</td><td>${uses}</td></tr>`).join('');
+  }
+  function roleStatus () {
+    if (priyaClash() && !S.clash) return pill('warn', 'Needs your review');
+    if (S.applied) return pill('ok', 'Approved');
+    if (S.draft) return pill('info', `Draft v${S.draft}`);
+    return pill('grey', 'No version yet');
+  }
+  function roles () {
+    return `
+      <div class="ph"><div><h1>My roles</h1><div class="meta">The roles Priya hires for, with her open requisitions. Read from SuccessFactors as Priya, so she sees only what she may see.</div></div>
+        <input type="text" aria-label="Find a role by name" placeholder="Find a role by name" disabled></div>
+      <div class="card" id="role-abap">
+        <div class="row" style="justify-content:space-between"><div><h2>Senior ABAP Developer</h2><span class="small muted">Role 1000435 · HR's master: version ${masterVersion()} · your version for Pune</span></div><div class="row">${roleStatus()}<button class="btn primary" data-act="go" data-screen="draft" type="button">${S.draft ? 'Open draft' : 'Create my version'}</button></div></div>
+        <div class="tw"><table><thead><tr><th>Requisition</th><th>Location</th><th>Status</th><th>JD on it</th></tr></thead><tbody>${reqRows()}</tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><div><h2>SAP Integration Consultant</h2><span class="small muted">Role 1000512 · HR's master: version 2 · your version for Pune</span></div><div class="row">${pill('ok', 'Approved')}<button class="btn" type="button" data-act="toast" data-text="Mock: only Senior ABAP Developer is filled in.">Open</button></div></div>
+        <div class="tw"><table><thead><tr><th>Requisition</th><th>Location</th><th>Status</th><th>JD on it</th></tr></thead><tbody><tr><td class="num"><b>2049</b></td><td>Pune</td><td>Posted 20 Nov</td><td>${pill('ok', 'Your version')}</td></tr></tbody></table></div>
+      </div>`;
+  }
+  function draft () {
+    const v = S.draft ? VERSIONS[S.draft] : null;
+    const fail = S.showFail;
+    const pub = S.masterStage === 'published';
+    const clashBox = priyaClash() ? (S.clash
+      ? `<div class="note ok" id="clash"><b>Saved</b><span>Your version now builds on master version 4 (${S.clash === 'mine' ? 'you kept your summary' : "you took HR's new summary"}). Unposted requisitions get the new text; posted ones go to the recruiter.</span></div>`
+      : `<div class="card" id="clash" style="border-color:var(--warn)">
+          <div class="row">${pill('warn', 'Needs your review')}<h2>HR changed the master to version 4</h2></div>
+          <p>Your other changes were moved onto version 4 automatically. Only the summary clashes: you shortened it, and HR rewrote it. Choose which to keep.</p>
+          <div class="cmp"><div class="cmp-head"><div>Your summary (your version 2)</div><div>HR's new summary (master version 4)</div></div>
+            <div class="cmp-row"><div class="cmp-cell" data-label="Yours"><p>${esc(VERSIONS[2].summary[0][1])}</p></div><div class="cmp-cell" data-label="HR's"><p><span class="add">${esc(MASTER.summary4)}</span></p></div></div></div>
+          <div class="row"><button class="btn primary" type="button" data-act="clash" data-choice="mine">Keep mine</button><button class="btn" type="button" data-act="clash" data-choice="hr">Take HR's</button></div>
+        </div>`) : '';
+    const versions = S.maxDraft ? [1, 2].filter(n => n <= S.maxDraft).map(n => `<button class="vbtn" type="button" data-act="version" data-n="${n}" aria-current="${S.draft === n}"><span class="vnum">v${n}</span><span>${esc(VERSIONS[n].label)}</span><span class="small muted">${VERSIONS[n].at}</span></button>`).join('') : '<p class="muted small">No versions yet. The first draft becomes version 1.</p>';
+    const applyBody = S.applied
+      ? `<div class="note ok" id="apply-result"><b>Applied</b><span>Small change (similarity ${v.similarity.toFixed(2)}, length ${v.length}%), so no HR approval was needed.</span>
+          <ul><li>2041: written as Priya, read back &#10003;</li><li>2047: written as Priya, read back &#10003;</li><li>2042: posted, so it went to Meera Shah's recruiter queue</li></ul></div>
+         <button class="btn" type="button" data-act="go" data-screen="sf-req">See what candidates see</button>`
+      : `<div class="reqs">
+          <label><input type="checkbox" checked> <span><b>2041</b> · Pune · not posted</span></label>
+          <label><input type="checkbox" checked> <span><b>2042</b> · Pune · posted 12 Nov <span class="small muted">(the recruiter decides)</span></span></label>
+          <label><input type="checkbox" checked> <span><b>2047</b> · Pune · not posted</span></label>
+        </div>
+        <p class="small muted">Language: English · Postings: internal and external</p>
+        <div class="row"><button class="btn primary" type="button" data-act="apply" ${!v || fail ? 'disabled' : ''}>Approve and apply</button>${fail ? '<button class="btn" type="button" data-act="toast" data-text="Sent to HR as a possible false alarm (mock).">Ask HR</button>' : ''}</div>
+        ${!v ? '<p class="small muted">Draft first.</p>' : fail ? '<p class="small" style="color:var(--bad)">Blocked until the flagged sentence is removed.</p>' : ''}`;
+    return `
+      <div class="ph"><div><h1>Senior ABAP Developer</h1><div class="meta">Role 1000435 · HR's master: version ${masterVersion()} · your version for Pune</div></div><div>${roleStatus()}</div></div>
+      ${clashBox}
+      <div class="grid2">
+        <div class="stack">
+          <div class="card" id="instr-card">
+            <h2>What should change?</h2>
+            <textarea id="instr" aria-label="Instruction">${esc(S.instruction)}</textarea>
+            <div class="chips" aria-label="Quick asks">
+              <button class="chip" type="button" data-act="quick" data-q="shorter">Shorter</button>
+              <button class="chip" type="button" data-act="quick" data-q="team">Add team context</button>
+              <button class="chip" type="button" data-act="quick" data-q="inclusive">More inclusive</button>
+              <button class="chip" type="button" data-act="quick" data-q="bonus">Try: add a joining bonus</button>
+            </div>
+            <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">One AI call. HR's locked sections are never changed.</span></div>
+            ${note(S.note)}
+          </div>
+          <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub })}</div>
+        </div>
+        <div class="stack">
+          <div class="card" id="versions"><h2>Versions</h2><div class="vlist">${versions}</div></div>
+          <div class="card" id="checks"><h2>Checks</h2>${v ? checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft: locked sections, required skills, no promises of pay, inclusive language, pay range, length and the size of the change.</p>'}
+            ${v ? `<button class="btn" type="button" data-act="fail">${fail ? 'Remove the flagged sentence' : 'What if a promise slips in?'}</button>` : ''}</div>
+          <div class="card" id="evidence"><h2>Evidence</h2><p class="small muted">Market benchmark · Senior ABAP Developer · Pune · 2026 Q4 · 142 similar postings (example figures)</p>
+            <div class="bars">${[['CDS views', 74], ['RAP', 61], ['SAP Fiori', 38], ['SAP BTP', 33]].map(([k, n]) => `<div class="bar"><span>${k}</span><span class="track"><span class="fill" style="display:block;width:${n}%"></span></span><span class="small muted">${n}%</span></div>`).join('')}</div>
+            <p class="small"><b>Salary range in postings:</b> ₹ 22–34 lakh a year (25th to 75th percentile)</p>
+            ${v ? '<p class="small muted">Used in the draft: RAP is common in Pune postings.</p>' : ''}</div>
+          <div class="card" id="apply"><h2>Approve and apply</h2>${applyBody}</div>
+        </div>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------------ HR
+  function approvals () {
+    const waiting = !S.hr;
+    return `
+      <div class="ph"><div><h1>Approvals</h1><div class="meta">Managers' versions that changed more than the rules allow wait here for HR.</div></div></div>
+      <div class="card" id="approvals-table"><h2>Waiting for you</h2>
+        ${waiting ? `<div class="tw"><table><thead><tr><th>Role</th><th>Manager</th><th>For</th><th>Size of the change</th><th>Waiting since</th><th></th></tr></thead><tbody>
+          <tr><td><b>Senior ABAP Developer</b></td><td>Rahul Iyer</td><td>Bengaluru</td><td>${pill('warn', 'Big')} similarity 0.78 · length 145%</td><td class="num">26 Nov</td><td><button class="btn primary" type="button" data-act="go" data-screen="approval-review">Review</button></td></tr>
+        </tbody></table></div>` : '<p class="muted">Nothing waiting.</p>'}
+      </div>
+      ${S.hr ? `<div class="card"><h2>Decided today</h2><div class="tw"><table><thead><tr><th>Role</th><th>Manager</th><th>Decision</th></tr></thead><tbody><tr><td>Senior ABAP Developer</td><td>Rahul Iyer, Bengaluru</td><td>${S.hr === 'approved' ? pill('ok', 'Approved') : pill('bad', 'Rejected')}</td></tr></tbody></table></div></div>` : ''}
+      <p class="small muted">A version waits for HR when it is less than 0.85 similar to the master, or outside 70% to 140% of its length. The admin sets these values.</p>`;
+  }
+  function approvalReview () {
+    const decided = S.hr;
+    return `
+      <div class="ph"><div><h1>Review: Senior ABAP Developer, Bengaluru</h1><div class="meta">Rahul Iyer's version on master version 3 · sent 26 Nov</div></div><div>${decided ? (decided === 'approved' ? pill('ok', 'Approved') : pill('bad', 'Rejected')) : pill('warn', 'Waiting for HR')}</div></div>
+      <div class="grid2">
+        <div class="stack">
+          ${compare({ leftTitle: 'Master · version 3', rightTitle: "Rahul's version", v: RAHUL, only: ['summary', 'team', 'req'] })}
+          <p class="small muted">Other sections unchanged.</p>
+        </div>
+        <div class="stack">
+          <div class="card"><h2>Checks</h2>${checklist([
+            ['ok', 'Locked sections unchanged', 'All 3, word for word'],
+            ['ok', 'Required skills kept', 'All 3 from the master'],
+            ['ok', 'No promises of pay or rewards', 'None found'],
+            ['ok', 'Inclusive language', 'Nothing to change'],
+            ['warn', 'Size of the change', 'Similarity 0.78 (below 0.85) and length 145% (above 140%): needs HR']
+          ])}</div>
+          <div class="card" id="hr-result"><h2>Your decision</h2>
+            ${decided === 'approved' ? `<div class="note ok"><b>Approved</b><span>Written to Rahul's requisitions 2051 and 2052 by the service and read back. Rahul gets an email and a SuccessFactors to-do.</span></div>`
+              : decided === 'rejected' ? `<div class="note bad"><b>Rejected</b><span>Rahul gets an email and a to-do with your reason. His requisitions keep the master.</span></div>`
+              : `<label class="small muted" for="reason">Reason (needed to reject)</label><input type="text" id="reason" placeholder="For example: keep the summary closer to the master">
+                 <div class="row"><button class="btn primary" type="button" data-act="hr" data-d="approved">Approve</button><button class="btn danger" type="button" data-act="hr" data-d="rejected">Reject</button></div>`}
+          </div>
+        </div>
+      </div>`;
+  }
+  function remergeRows () {
+    const rows = [];
+    if (S.hr !== 'rejected') rows.push(['Rahul Iyer', 'Bengaluru', pill('ok', 'Merged'), 'No overlap with HR\'s change']);
+    rows.push(['Sara Thomas', 'Hyderabad', pill('ok', 'Merged'), 'No overlap with HR\'s change']);
+    if (S.maxDraft) rows.push(['Priya Kumar', 'Pune', priyaClash() ? (S.clash ? pill('ok', 'Resolved by Priya') : pill('warn', 'Needs Priya\'s review')) : pill('ok', 'Merged'), priyaClash() ? 'Both changed the summary' : 'No overlap with HR\'s change']);
+    return rows;
+  }
+  function masters () {
+    const pub = S.masterStage === 'published';
+    const rows = remergeRows();
+    const impact = `<div class="card" id="impact"><h2>What version 4 will touch</h2>
+      <ul class="checks">
+        <li>${icon('ok')}<div><b>Job Profile Builder</b><span class="d">Written as the role's job profile once approved, then read back</span></div></li>
+        <li>${icon('warn')}<div><b>${rows.length} managers' versions</b><span class="d">${rows.map(r => `${r[0]} (${r[1]})`).join(', ')}: moved onto version 4 in the background; clashes go to the manager</span></div></li>
+        <li>${icon('ok')}<div><b>Open requisitions</b><span class="d">Unposted ones get the new text; posted ones wait for their recruiters</span></div></li>
+      </ul></div>`;
+    let stage;
+    if (!S.masterDraft) stage = '';
+    else if (!S.masterStage) stage = `<div class="row"><button class="btn primary" type="button" data-act="master-send">Send for approval</button><span class="small muted">Master changes always go through an approval.</span></div>`;
+    else if (S.masterStage === 'sent') stage = `<div class="note info"><b>Waiting for approval</b><span>Second approver: Nina Das, HR Head.</span></div><div class="row"><button class="btn primary" type="button" data-act="master-approve">Approve as Nina Das (mock)</button></div>`;
+    else stage = `<div class="card" id="remerge"><div class="row">${pill('ok', 'Live')}<h2>Version 4 is active</h2></div>
+        <p>Written to Job Profile Builder and read back. Managers' versions were moved onto it in the background:</p>
+        <div class="tw"><table><thead><tr><th>Manager</th><th>For</th><th>Result</th><th>Why</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
+        ${priyaClash() && !S.clash ? '<p class="small muted">Priya gets an email and a SuccessFactors to-do to choose.</p>' : ''}</div>`;
+    return `
+      <div class="ph"><div><h1>Role masters</h1><div class="meta">One master JD per role, owned by HR. A change is approved, written to Job Profile Builder, and passed on to managers' versions.</div></div></div>
+      <div class="tw"><table><thead><tr><th>Role</th><th>Active version</th><th>Managers' versions</th><th>Open requisitions</th></tr></thead><tbody>
+        <tr><td><b>Senior ABAP Developer</b> <span class="small muted">1000435</span></td><td>${pub ? pill('ok', 'v4') : 'v3'}${S.masterStage === 'sent' ? ' ' + pill('info', 'v4 in approval') : ''}</td><td>3</td><td>9</td></tr>
+        <tr><td><b>SAP Integration Consultant</b> <span class="small muted">1000512</span></td><td>v2</td><td>2</td><td>4</td></tr>
+        <tr><td><b>Data Engineer</b> <span class="small muted">1000620</span></td><td>v1</td><td>1</td><td>3</td></tr>
+      </tbody></table></div>
+      <div class="card" id="master-editor"><h2>Change the master: Senior ABAP Developer</h2>
+        <textarea aria-label="Instruction for the master">Add that we keep a clean core, with side-by-side extensions on SAP BTP</textarea>
+        <div class="row"><button class="btn primary" type="button" data-act="master-draft" ${S.masterDraft ? 'disabled' : ''}>Draft version 4</button><span class="small muted">One AI call. HR may change every section, including the locked ones.</span></div>
+        ${S.masterDraft ? `${compare({ leftTitle: 'Version 3 (active)', rightTitle: pub ? 'Version 4 (active)' : 'Version 4 (draft)', v: { summary: [['add', MASTER.summary4]] }, only: ['summary', 'req'] })}
+          <p class="small muted">Other sections unchanged.</p>
+          ${checklist([['ok', 'Legal text present', 'Unchanged'], ['ok', 'Pay range placeholder kept', '{salary_range} is filled per requisition'], ['ok', 'Inclusive language', 'Nothing to change'], ['ok', 'Length', '108% of version 3']])}` : ''}
+      </div>
+      ${S.masterDraft ? impact : ''}
+      ${stage}`;
+  }
+
+  // ------------------------------------------------------------------ recruiter
+  function queue () {
+    const q = S.queue;
+    const decided = (item, text) => `<div class="note ok"><b>Done</b><span>${text}</span></div>`;
+    const c2042 = S.applied ? `<div class="card"><div class="row">${pill('warn', 'Posted job')}<h2>2042 · Senior ABAP Developer · Pune</h2></div>
+        <p>Priya Kumar approved a new version, but this job was posted on 12 Nov with master version 3. Changes: a team paragraph, RAP added${S.draft === 2 ? ', Web Dynpro removed, a shorter summary' : ''}.</p>
+        ${q.q2042 ? decided('q2042', q.q2042 === 'update' ? 'The posting was updated with Priya\'s version.' : 'The posting stays as it is.') : `<div class="row"><button class="btn primary" type="button" data-act="queue" data-item="q2042" data-c="update">Update the posting</button><button class="btn" type="button" data-act="queue" data-item="q2042" data-c="keep">Keep as posted</button></div>`}</div>`
+      : `<div class="card"><p class="muted small">No posted jobs are waiting. In the walkthrough, posted job 2042 arrives here after Priya applies her version.</p></div>`;
+    return `
+      <div class="ph"><div><h1>Recruiter queue</h1><div class="meta">What the assistant does not decide alone: posted jobs, hand edits, and promises typed into SuccessFactors.</div></div></div>
+      <div class="stack" id="queue">
+        ${c2042}
+        <div class="card"><div class="row">${pill('info', 'Hand edit')}<h2>2050 · SAP Integration Consultant · Bengaluru</h2></div>
+          <p>Someone edited this JD in SuccessFactors on 27 Nov, outside the workbench. The assistant never writes over a person's edit, so you decide.</p>
+          <p class="small muted">Edited text: "…experience with SAP CPI and Integration Suite; <span class="add">German is a plus</span>…"</p>
+          ${q.q2050 ? decided('q2050', q.q2050 === 'keep' ? 'The hand edit stays.' : 'The approved version was written over the hand edit.') : `<div class="row"><button class="btn primary" type="button" data-act="queue" data-item="q2050" data-c="keep">Keep the hand edit</button><button class="btn" type="button" data-act="queue" data-item="q2050" data-c="apply">Apply the approved version</button></div>`}</div>
+        <div class="card"><div class="row">${pill('bad', 'Promise found')}<h2>2053 · Data Engineer · Hyderabad</h2></div>
+          <p>A promise of pay was typed into the JD in SuccessFactors: <span class="flag">"Joining bonus of ₹1 lakh for the right candidate."</span> You and HR were told. SuccessFactors can't stop people typing, so nothing was blocked (FR-15).</p>
+          ${q.q2053 ? decided('q2053', 'Marked as handled.') : `<div class="row"><button class="btn primary" type="button" data-act="toast" data-text="Opens requisition 2053 in SuccessFactors (mock).">Open in SuccessFactors</button><button class="btn" type="button" data-act="queue" data-item="q2053" data-c="handled">Mark as handled</button></div>`}</div>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------------ admin
+  const RULES = ['Rewrite freely', 'Add or remove', 'Add only', 'Add a preferred qualification', 'Locked'];
+  function settings () {
+    const current = { summary: 'Rewrite freely', team: 'Rewrite freely', resp: 'Add only', req: 'Locked', nice: 'Add or remove', edu: 'Add a preferred qualification', cond: 'Locked', legal: 'Locked' };
+    return `
+      <div class="ph"><div><h1>Settings</h1><div class="meta">Set by the talent acquisition admin. They apply to every manager's version.</div></div></div>
+      <div class="card" id="rules"><h2>What managers may change, per section</h2>
+        <div class="tw"><table><thead><tr><th>Section</th><th>Managers may</th></tr></thead><tbody>
+          ${SECTIONS.map(s => `<tr><td>${s.title}</td><td><select aria-label="${s.title}">${RULES.map(r => `<option${r === current[s.key] ? ' selected' : ''}>${r}</option>`).join('')}</select></td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="small muted">Whatever is set here, no manager's version may promise pay or rewards (FR-15).</p></div>
+      <div class="card"><h2>When a change goes to HR</h2>
+        <div class="form">
+          <div class="frow"><label for="sim">Similarity to the master below</label><input id="sim" type="number" step="0.01" min="0" max="1" value="0.85"></div>
+          <div class="frow"><span>Length outside</span><span class="row"><input aria-label="Minimum length percent" type="number" value="70" min="0" max="100" style="width:80px">% to <input aria-label="Maximum length percent" type="number" value="140" min="100" max="300" style="width:80px">% of the master</span></div>
+          <div class="frow"><label for="allhr">Send every change to HR</label><span><input id="allhr" type="checkbox"> <span class="small muted">Off: small changes apply at once</span></span></div>
+        </div></div>
+      <div class="card"><h2>Evidence and languages</h2>
+        <div class="form">
+          <div class="frow"><span>Market data source</span><span class="row"><label><input type="radio" name="mkt" checked> Adzuna (developer plan)</label><label><input type="radio" name="mkt"> Lightcast (licence)</label></span></div>
+          <div class="frow"><span>Market check</span><span>Every quarter</span></div>
+          <div class="frow"><label for="hires">Patterns from past hires</label><span><input id="hires" type="checkbox" disabled> <span class="small muted">Off: needs legal and data protection approval first</span></span></div>
+          <div class="frow"><span>Languages</span><span>English (now), German (Phase 2)</span></div>
+        </div></div>
+      <div><button class="btn primary" type="button" data-act="save">Save</button></div>`;
+  }
+  function audit () {
+    const rows = S.audit.map((a, i) => ({ ...a, i })).reverse();
+    return `
+      <div class="ph"><div><h1>Audit log</h1><div class="meta">Every action: who, when, through which channel (WEB for the workbench, SYNC for the service), and for AI steps the prompt, the model and the tokens. Select a row with AI for details.</div></div></div>
+      <p class="small muted">Who may read the audit log is still to decide in the design (JD.Admin, or a new JD.Audit scope for legal and data protection).</p>
+      <div class="tw" id="audit-table"><table><thead><tr><th>When</th><th>Who</th><th>Channel</th><th>Action</th><th>What</th><th>AI</th></tr></thead><tbody>
+        ${rows.map(a => `<tr class="${a.ai ? 'clickable' : ''}" ${a.ai ? `data-act="audit" data-i="${a.i}"` : ''}><td class="num">${a.at}</td><td>${esc(a.user)}</td><td>${a.ch}</td><td><code>${a.act}</code></td><td>${esc(a.obj)}</td><td>${a.ai ? `${a.ai.tokens.toLocaleString('en')} tokens` : '–'}</td></tr>
+          ${a.ai && S.auditOpen === a.i ? `<tr class="detail"><td colspan="6"><dl class="kv"><dt>Prompt</dt><dd>${esc(a.ai.prompt)}</dd><dt>Model</dt><dd>The model configured in SAP AI Core</dd><dt>Tokens</dt><dd>${a.ai.tokens.toLocaleString('en')}</dd><dt>Before and after</dt><dd>Stored as JSON with the entry</dd></dl></td></tr>` : ''}`).join('')}
+      </tbody></table></div>`;
+  }
+
+  const SCREENS = { 'sf-home': sfHome, email: emails, 'sf-req': sfReq, roles, draft, approvals, 'approval-review': approvalReview, masters, queue, settings, audit };
+
+  // ------------------------------------------------------------------ walkthrough
+  const TOUR = [
+    { p: 'manager', s: 'sf-home', focus: '#quicklink', text: 'Priya Kumar, a hiring manager in Pune, opens the JD Workbench from a quick link on her SuccessFactors home page. She is signed in automatically, through the same IAS sign-in as SuccessFactors.' },
+    { s: 'roles', focus: '#role-abap', text: 'My roles shows the roles she hires for and her open requisitions. They are read from SuccessFactors as Priya, so she sees only what SuccessFactors lets her see.' },
+    { s: 'draft', focus: '#instr-card', text: "She opens Senior ABAP Developer. The left column will show HR's master, version 3; grey sections are locked by HR. She types what she wants changed and chooses Draft." },
+    { s: 'draft', set: () => doDraft(1), focus: '#compare', text: 'One AI call writes her version. New text is green; locked sections are untouched. The checks pass, and the evidence shows RAP is common in Pune job postings.' },
+    { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time.' },
+    { s: 'draft', set: () => bonusNote('add a joining bonus of 20%'), focus: '#ai-note', text: "She asks for a joining bonus. The AI leaves it out and says why: a manager's version may describe the job, but never promise pay or rewards (FR-15)." },
+    { s: 'draft', set: () => { S.note = null; S.showFail = true; }, focus: '#checks', text: 'If a reworded promise ever slipped into the text, the checks would catch it and block Approve and apply until it is removed. "Ask HR" handles a false alarm.' },
+    { s: 'draft', set: () => { S.showFail = false; apply(); }, focus: '#apply', text: 'Approve and apply. The change is small, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
+    { s: 'sf-req', set: () => { S.reqView = 'external'; }, focus: '#posting', text: 'What candidates will see on requisition 2041: her version, with the location and pay range filled in from the requisition. No AI is needed for this part.' },
+    { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
+    { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary with a different focus and made the text much longer. That is a big change, so it waits for HR.' },
+    { s: 'approval-review', set: () => hrDecide('approved'), focus: '#hr-result', text: "Anil Rao, HR business partner, compares the master with Rahul's version, reads the checks and approves. The service writes it to Rahul's requisitions and tells him by email and a SuccessFactors to-do." },
+    { s: 'masters', set: masterDraftV4, focus: '#master-editor', text: "Anil also changes the master itself: one instruction, one AI draft of version 4. The impact panel shows which managers' versions and requisitions it will touch." },
+    { s: 'masters', set: masterApprove, focus: '#remerge', text: "After approval, version 4 is written to Job Profile Builder, and in the background each manager's version is moved onto it. Priya's clashes: she and HR both changed the summary." },
+    { p: 'manager', s: 'draft', focus: '#clash', text: "Priya gets an email and a to-do. She compares her summary with HR's new one and chooses which to keep." },
+    { p: 'recruiter', s: 'queue', focus: '#queue', text: 'Meera Shah, recruiter, decides what the assistant must not decide alone: whether posted job 2042 gets the new text, what happens to a JD someone edited by hand, and a promise typed straight into SuccessFactors.' },
+    { p: 'admin', s: 'settings', focus: '#rules', text: 'Tom Becker, talent acquisition admin, sets what managers may change in each section and when a change goes to HR.' },
+    { s: 'audit', focus: '#audit-table', text: 'Everything is in the audit log: who did what and when, through which channel, and for AI steps the prompt, the model and the tokens.' }
+  ];
+  let focusSel = null;
+  function goStep (k) {
+    S = fresh();
+    let persona = 'manager';
+    for (let i = 0; i <= k; i++) {
+      if (TOUR[i].p) persona = TOUR[i].p;
+      S.persona = persona;
+      if (TOUR[i].set) TOUR[i].set();
+    }
+    S.persona = persona;
+    S.screen = TOUR[k].s;
+    S.tour = k;
+    focusSel = TOUR[k].focus;
+    render();
+  }
+
+  // ------------------------------------------------------------------ render
+  function allowed (screen) {
+    if (OUTSIDE.some(([s]) => s === screen)) return true;
+    const page = SUBPAGE[screen] || screen;
+    return me().pages.some(([s]) => s === page);
+  }
+  function sideHTML () {
+    const current = SUBPAGE[S.screen] || S.screen;
+    const btn = ([s, label]) => `<button class="navbtn" type="button" data-act="go" data-screen="${s}" ${current === s ? 'aria-current="page"' : ''}>${label}</button>`;
+    return `<h2>JD Workbench</h2>${me().pages.map(btn).join('')}
+      <h2>Around the workbench</h2>${OUTSIDE.map(btn).join('')}
+      <p class="scopes">${esc(me().name)}, ${esc(me().title)}. Scope <code>${me().scope}</code>: the workbench shows only the pages this scope allows.</p>`;
+  }
+  function render () {
+    if (!allowed(S.screen)) S.screen = me().home;
+    $('#who').value = S.persona;
+    $('#avatar').textContent = me().initials;
+    $('#side').innerHTML = sideHTML();
+    $('#main').innerHTML = SCREENS[S.screen]();
+    const tour = $('#tour');
+    tour.hidden = S.tour === null;
+    if (S.tour !== null) {
+      $('#tour-count').textContent = `Step ${S.tour + 1} of ${TOUR.length}`;
+      $('#tour-text').textContent = TOUR[S.tour].text;
+      $('#tour-back').disabled = S.tour === 0;
+      $('#tour-next').textContent = S.tour === TOUR.length - 1 ? 'Finish' : 'Next';
+    }
+    if (focusSel) {
+      const el = $(focusSel);
+      focusSel = null;
+      if (el) {
+        el.classList.add('focus');
+        // Tall blocks: show their top just under the walkthrough bar; small ones: centre them.
+        const bar = S.tour !== null ? $('#tour').offsetHeight : 0;
+        const box = el.getBoundingClientRect();
+        if (box.height > (window.innerHeight - bar) * 0.6) window.scrollTo(0, window.scrollY + box.top - bar - 16);
+        else el.scrollIntoView({ block: 'center' });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ events
+  const ACTIONS = {
+    go: el => { S.screen = el.dataset.screen; window.scrollTo(0, $('.app').offsetTop - 70); render(); },
+    toast: el => toast(el.dataset.text),
+    draft: () => {
+      const text = ($('#instr') || {}).value || '';
+      S.instruction = text;
+      if (PROMISE.test(text)) bonusNote(text.trim());
+      else if (!S.maxDraft) doDraft(1);
+      else if (S.maxDraft === 1) doDraft(2);
+      else { toast('Mock: only two example drafts exist. Try the versions, the quick asks or the walkthrough.'); return; }
+      render();
+    },
+    quick: el => {
+      const q = el.dataset.q;
+      if (q === 'bonus') bonusNote('add a joining bonus of 20%');
+      else if (q === 'inclusive') S.note = { kind: 'info', title: 'Nothing to change', text: 'The text already passes the inclusive-language check, so no new version was made.' };
+      else if (!S.maxDraft) { toast('Draft once first: quick asks refine an existing draft.'); return; }
+      else if (q === 'shorter') doDraft(2);
+      else if (q === 'team') { toast('Your version already has team context.'); return; }
+      render();
+    },
+    version: el => { S.draft = Number(el.dataset.n); S.note = null; S.showFail = false; render(); },
+    fail: () => { S.showFail = !S.showFail; render(); },
+    apply: () => { apply(); render(); },
+    reqview: el => { S.reqView = el.dataset.view; render(); },
+    hr: el => {
+      const d = el.dataset.d;
+      const reason = ($('#reason') || {}).value || '';
+      if (d === 'rejected' && !reason.trim()) { toast('Give a reason to reject.'); return; }
+      hrDecide(d, reason.trim());
+      render();
+    },
+    'master-draft': () => { masterDraftV4(); render(); },
+    'master-send': () => { masterSend(); render(); },
+    'master-approve': () => { masterApprove(); render(); },
+    clash: el => { resolveClash(el.dataset.choice); render(); },
+    queue: el => { queueDecide(el.dataset.item, el.dataset.c); render(); },
+    save: () => { log('Tom Becker (TBECKER04)', 'WEB', 'SETTINGS', 'Section rules and thresholds saved'); toast('Saved (mock).'); },
+    audit: el => { const i = Number(el.dataset.i); S.auditOpen = S.auditOpen === i ? null : i; render(); },
+    reset: () => { S = fresh(); render(); toast('Reset to the start.'); },
+    'tour-start': () => goStep(0),
+    'tour-next': () => { if (S.tour < TOUR.length - 1) goStep(S.tour + 1); else { S.tour = null; render(); toast('End of the walkthrough. Keep clicking around.'); } },
+    'tour-back': () => { if (S.tour > 0) goStep(S.tour - 1); },
+    'tour-exit': () => { S.tour = null; render(); }
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const fn = ACTIONS[el.dataset.act];
+    if (fn) fn(el);
+  });
+  $('#who').addEventListener('change', e => {
+    S.persona = e.target.value;
+    if (!allowed(S.screen)) S.screen = me().home;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

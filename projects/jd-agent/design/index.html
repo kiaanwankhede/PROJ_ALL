@@ -345,6 +345,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <div><dt>Delivery</dt><dd>Mock-first, about 10 to 12 weeks</dd></div>
       <div><dt>Built with</dt><dd>SAPUI5 app and CAP service, with an internal Python AI service (<a href="#setup">C3.1</a>)</dd></div>
       <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
+      <div><dt>Mock screens</dt><dd><a href="../mockups/index.html">Clickable, with a walkthrough</a></dd></div>
       <div><dt>Status</dt><dd>Design, version 4.4</dd></div>
     </dl>
   </div>
@@ -3695,6 +3696,8 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="chapter-head"><span class="num b sub">C3.2</span><div><h2>Screens: how each person works</h2><p class="muted">Everyone works in the JD Workbench, opened from SuccessFactors. Recruiters also keep creating requisitions in SuccessFactors as today.</p></div></div>
 
   <div class="answer"><p><b>In short:</b> people open the workbench from a quick link on the SuccessFactors home page, a SuccessFactors to-do item or an email, and are signed in automatically through IAS. Managers draft and apply on one page; HR approves and edits masters on another; recruiters work through a queue. Nothing else changes in SuccessFactors.</p></div>
+
+  <p><b><a href="../mockups/index.html">Open the clickable mock screens</a></b>: every screen below, for each person, with an 18-step walkthrough of the whole story.</p>
 
   <div class="part">
     <h3>Ways in</h3>

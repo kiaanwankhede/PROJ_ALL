@@ -25,6 +25,10 @@
   "updated": "2026-11-28",
   "links": [
     {
+      "label": "Mock screens (clickable)",
+      "url": "https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/"
+    },
+    {
       "label": "Design document source",
       "url": "https://github.com/kiaanwankhede/PROJ_ALL/blob/main/projects/jd-agent/design/index.html"
     },
