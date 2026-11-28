@@ -1,0 +1,355 @@
+{
+  "step": 13,
+  "owner": "btp",
+  "title": "First deployment to BTP",
+  "goal": "The whole MTA (the Application Router with the Workbench, jd-srv, the HDI deployer and jd-ai) runs in the dev space; jd-ai is reachable only from jd-srv; the test users sign in with their role collections; and every merge to <code>main</code> is tested, built and deployed by a pipeline.",
+  "why": "Until step 11 the team worked locally and against the SuccessFactors mock. This step proves the parts run together on the real platform: real sign-in, real HANA Cloud, the SuccessFactors test instance and AI Core. Problems with routes, bindings, scopes or the user mapping are cheap to fix now, before Phase 2 adds jobs, a second language and HR flows.",
+  "time": "3 to 4 days: 1 for the first deployment, 1 for checks and logs, 1 to 2 for the pipeline",
+  "inputs": [
+    "Step 1: subaccount, entitlements, <code>jd-uaa</code>, <code>jd-aicore</code>, the mapped HANA Cloud instance, <code>SFSF_USER</code>, <code>SFSF_TECH</code>, <code>xs-security.json</code>, <code>app/router/</code> and <code>mta.yaml</code>.",
+    "Step 11 (CAP developer): jd-srv with My roles, Draft, Approve and apply and new requisitions; <code>cds build --production</code> fills <code>gen/srv</code> and <code>gen/db</code>; the Workbench build writes into <code>app/router/resources</code>.",
+    "Steps 3 and 7 (AI developer): jd-ai answers <code>/health</code> without a token and checks <code>AI.Invoke</code> on every <code>/ai/...</code> call; <code>requirements.txt</code> and the entry module named in <code>mta.yaml</code>.",
+    "cf CLI v8 with the MultiApps plugin, Node.js 22 and <code>mbt</code> on your laptop (prep list).",
+    "Admin rights on the GitHub repository (environments and secrets), and an IAS user for the pipeline (task 9)."
+  ],
+  "concepts": [
+    {
+      "term": "MTA archive (.mtar)",
+      "meaning": "The file that <code>mbt build</code> makes from <code>mta.yaml</code>: every module's files plus the deployment descriptor. <code>cf deploy</code> sends it to SAP's deploy service, which creates or updates the apps, services and bindings in the right order."
+    },
+    {
+      "term": "MultiApps plugin",
+      "meaning": "The cf CLI plugin that adds <code>cf deploy</code>, <code>cf mta</code>, <code>cf mtas</code>, <code>cf mta-ops</code> and <code>cf dmol</code> (download the logs of an operation)."
+    },
+    {
+      "term": "Public and internal routes",
+      "meaning": "A route is a host name on a domain that leads to an app. Public routes on <code>cfapps.&lt;region&gt;.hana.ondemand.com</code> go through the Cloud Foundry router; routes on <code>apps.internal</code> resolve only inside the container network."
+    },
+    {
+      "term": "Network policy",
+      "meaning": "Apps cannot talk to each other over the container network by default. A policy allows one app to open TCP connections to a port of another app. It belongs to the two apps, so deleting and recreating an app loses it."
+    },
+    {
+      "term": "Buildpack, staging and health check",
+      "meaning": "Staging turns a module's files into a runnable image with a buildpack (<code>nodejs_buildpack</code>, <code>python_buildpack</code>). The health check (here HTTP GET <code>/health</code>) tells Cloud Foundry whether an instance is alive; failing instances are restarted."
+    },
+    {
+      "term": "Smoke test",
+      "meaning": "A short check after each deployment that the main path works: sign-in, one page, one call to SuccessFactors as the user, one AI call."
+    },
+    {
+      "term": "CI/CD pipeline and credential store",
+      "meaning": "Automation that tests, builds and deploys on every merge. Its credential store (GitHub encrypted secrets, or the Credentials tab of SAP Continuous Integration and Delivery) holds the deploy user's password, never the repository."
+    },
+    {
+      "term": "Technical deploy user",
+      "meaning": "A platform user that exists only for the pipeline: Space Developer in the space, kept directly in IAS and without two-factor sign-in, so the pipeline can log in without a browser."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Build the MTA archive on your laptop",
+      "where": "Repository root, terminal",
+      "do": [
+        "Pull <code>main</code> with the CAP and AI developers' latest work, and check that <code>gen/</code> and <code>mta_archives/</code> are in <code>.gitignore</code>.",
+        "Ask the CAP developer to add the Workbench build command to <code>build-parameters</code> → <code>before-all</code> in <code>mta.yaml</code>, so that <code>app/router/resources</code> holds the built SAPUI5 app and no longer the placeholder.",
+        "Run the commands below. <code>mbt build</code> runs <code>npm ci</code> and <code>cds build --production</code>, then packs every module.",
+        "If <code>npm ci</code> fails, <code>package-lock.json</code> is missing or out of date. If <code>gen/srv</code> is missing, <code>cds build</code> failed: send its output to the CAP developer."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Once per laptop: cf CLI v8, the MultiApps plugin and the MTA build tool (see the prep list)\ncf add-plugin-repo CF-Community https://plugins.cloudfoundry.org\ncf install-plugin -f multiapps\nnpm install -g mbt\n\n# From the repository root\nnpm install --package-lock-only        # the build runs \"npm ci\", which needs package-lock.json\nmbt build -t mta_archives --mtar jd-agent.mtar\nls -lh mta_archives/jd-agent.mtar\n"
+        }
+      ],
+      "check": "<code>mta_archives/jd-agent.mtar</code> exists, and the build log shows all four modules: <code>jd-approuter</code>, <code>jd-srv</code>, <code>jd-db-deployer</code> and <code>jd-ai</code>."
+    },
+    {
+      "title": "Deploy with the MultiApps plugin",
+      "where": "Terminal, targeted at org <code>jd-agent-dev</code>, space <code>dev</code>",
+      "do": [
+        "Check that the HANA Cloud instance is running: the HDI deployer fails if it is stopped.",
+        "Run <code>cf deploy</code> as below and watch the output. The first deployment takes several minutes: services first, then the HDI deployer, then the apps.",
+        "The MTA takes over the instances that already exist by name: <code>jd-uaa</code> and <code>jd-destination</code> (managed by the MTA from now on) and <code>jd-aicore</code> (only bound).",
+        "If a step fails, run <code>cf mta-ops</code>, then <code>cf dmol -i &lt;operation ID&gt;</code>, and read the log of the failing module. <code>cf logs jd-db-deployer --recent</code> shows HDI errors.",
+        "Use the default deployment strategy, not blue-green, for now. Blue-green creates new apps, and new apps lose the network policy (task 4)."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "cf login -a <API endpoint> --sso\ncf target -o jd-agent-dev -s dev\ncf deploy mta_archives/jd-agent.mtar\n\n# If it fails: list the operations and download the logs of the failed one\ncf mta-ops\ncf dmol -i <operation ID>\n\n# When it has finished\ncf mta jd-agent\n"
+        }
+      ],
+      "check": "The deployment ends with a message that the process has finished, and <code>cf mta jd-agent</code> lists the four apps and the services."
+    },
+    {
+      "title": "Check apps, routes and bindings against the design",
+      "where": "Terminal",
+      "do": [
+        "Run the commands below and compare the result with the bindings in <code>mta.yaml</code> (step 1, task 8).",
+        "<code>jd-ai</code> must have only its <code>apps.internal</code> route. If it shows a public route on <code>cfapps…</code>, fix <code>routes</code> in <code>mta.yaml</code> and delete the extra route with <code>cf unmap-route</code>.",
+        "Bindings: <code>jd-uaa</code> is bound to jd-approuter, jd-srv and jd-ai; <code>jd-hdi</code> to jd-srv and jd-db-deployer; <code>jd-destination</code> to jd-srv only; <code>jd-aicore</code> to jd-ai only.",
+        "Both jd-srv and jd-ai must use the HTTP health check on <code>/health</code>.",
+        "Never paste the output of <code>cf env</code> into chat or tickets: it contains credentials."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "cf apps                  # jd-approuter, jd-srv, jd-ai started; jd-db-deployer stopped (normal)\ncf app jd-ai             # routes: only jd-ai-<suffix>-dev.apps.internal\ncf services              # which app each service instance is bound to\ncf get-health-check jd-srv\ncf get-health-check jd-ai   # both: http, endpoint /health\ncf env jd-srv | grep JD_AI_URL   # cf env prints credentials too: never paste its full output anywhere\n"
+        }
+      ],
+      "check": "Routes, bindings and health checks match the design exactly; jd-ai has no public route, no Destination binding and no HDI binding."
+    },
+    {
+      "title": "Allow jd-srv to reach jd-ai with a network policy",
+      "where": "Terminal",
+      "do": [
+        "Add the policy from jd-srv to jd-ai on TCP port 8080, the port jd-ai listens on (<code>$PORT</code>).",
+        "Test from inside jd-srv with <code>cf ssh</code>: <code>/health</code> answers 200, and <code>/ai/draft</code> without a token answers 401.",
+        "Test from your laptop: the internal host does not resolve.",
+        "The policy belongs to the current jd-srv and jd-ai apps. <code>cf undeploy</code>, deleting an app or a blue-green deployment drops it, so the pipeline adds it again after every deployment (task 10).",
+        "The AI developer's <code>/ai/...</code> code must answer 401 or 403 without a valid token. A 200 there is a security bug: stop and fix it before you continue."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "cf add-network-policy jd-srv jd-ai --protocol tcp --port 8080\ncf network-policies --source jd-srv\n\n# Test from inside jd-srv. If SSH is off: cf enable-ssh jd-srv && cf restart jd-srv\ncf ssh jd-srv -c 'curl -s -o /dev/null -w \"%{http_code}\\n\" http://jd-ai-<suffix>-dev.apps.internal:8080/health'\n#   expect 200\ncf ssh jd-srv -c 'curl -s -o /dev/null -w \"%{http_code}\\n\" -X POST http://jd-ai-<suffix>-dev.apps.internal:8080/ai/draft'\n#   expect 401: no AI.Invoke token\n\n# From your laptop the internal host does not resolve at all\ncurl -s -m 5 http://jd-ai-<suffix>-dev.apps.internal:8080/health || echo \"not reachable: correct\"\n"
+        }
+      ],
+      "check": "<code>cf network-policies --source jd-srv</code> lists <code>jd-ai</code> on port 8080 over TCP, and the three tests give 200, 401 and not reachable."
+    },
+    {
+      "title": "Assign role collections to the test users",
+      "where": "IAS admin console → <b>Users &amp; Authorizations</b> → <b>User Groups</b>; cockpit → subaccount → <b>Security</b> → <b>Role Collections</b>",
+      "do": [
+        "Check that each of the five test users is in their IAS group (<code>JD_Manager</code>, <code>JD_HR</code>, <code>JD_HRHead</code>, <code>JD_Recruiter</code>, <code>JD_Admin</code>), and that each role collection shows its group (step 1, task 9).",
+        "Add a sixth test user with no JD group, for the negative test.",
+        "For a quick one-off test you may assign a role collection directly (<b>Security</b> → <b>Users</b> → the user → <b>Assign Role Collection</b>). Remove it afterwards, so that groups remain the only source.",
+        "After any change, the user signs out, closes the browser and signs in again: scopes are fixed in the token at sign-in."
+      ],
+      "check": "For each test user, <code>/user-api/currentUser</code> on the deployed router lists exactly the expected JD scope plus <code>uaa.user</code>; the sixth user has no JD scope."
+    },
+    {
+      "title": "Smoke-test through the Application Router",
+      "where": "Browser and terminal",
+      "do": [
+        "Open the router's address as the test hiring manager. The IAS sign-in page appears, then the Workbench (not the placeholder).",
+        "Open <code>/user-api/currentUser</code>: <code>name</code> is the manager's SuccessFactors user ID, the scopes include <code>JD.Manager</code> and <code>uaa.user</code>, and there is no <code>AI.Invoke</code>.",
+        "<b>My roles</b> lists the manager's open requisitions from the SuccessFactors test instance. This proves <code>SFSF_USER</code> and principal propagation end to end: an early S5 result for the SuccessFactors consultant.",
+        "Create one draft. It must come back within 20 seconds (FR-1), which proves jd-srv to jd-ai to AI Core.",
+        "Negative tests: the sixth user gets 403 from <code>/odata/v4/jd/</code>; jd-srv's own route answers 401 without a token and 200 on <code>/health</code> (commands below).",
+        "Note every failure with the time, so that task 7 can find it in the logs."
+      ],
+      "code": [
+        {
+          "file": "smoke test",
+          "lang": "bash",
+          "text": "# Browser, as the test hiring manager:\n#   https://jd-agent-<suffix>-dev.cfapps.<region>.hana.ondemand.com\n#   https://jd-agent-<suffix>-dev.cfapps.<region>.hana.ondemand.com/user-api/currentUser\n\n# Terminal: jd-srv's own route, without a token\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/health\n#   expect 200: the health check is public\ncurl -s -o /dev/null -w \"%{http_code}\\n\" https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/odata/v4/jd/\n#   expect 401: no token, no data\n"
+        }
+      ],
+      "check": "Sign-in, the user API, My roles and one draft work as the manager; the negative tests give 403, 401 and 200."
+    },
+    {
+      "title": "Read the logs",
+      "where": "Terminal",
+      "do": [
+        "Use the commands below. <code>--recent</code> shows only a short buffer; step 18 adds SAP Cloud Logging, which keeps logs for days.",
+        "Follow one request: start <code>cf logs jd-srv</code> and <code>cf logs jd-ai</code> in two terminals, then create a draft in the Workbench.",
+        "Typical findings: a 401 from SuccessFactors means the user mapping (S5) or a missing <code>uaa.user</code> scope; a 403 means SuccessFactors permissions; a refused connection or a timeout to jd-ai means the network policy; a 401 from jd-ai means the token has no <code>AI.Invoke</code>.",
+        "Agree with the CAP and AI developers: no tokens, no personal data and no posting text in the logs."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "cf logs jd-srv --recent        # the last lines in the buffer\ncf logs jd-ai --recent\ncf logs jd-approuter --recent\ncf logs jd-srv                 # follow live while you repeat a test; stop with Ctrl+C\ncf events jd-ai                # crashes, restarts, scaling\ncf app jd-srv                  # instances, state, memory and disk use\n"
+        }
+      ],
+      "check": "You can find your smoke-test draft in the jd-srv and jd-ai logs at the times you noted."
+    },
+    {
+      "title": "Choose the pipeline tool",
+      "where": "Team decision, written into the runbook",
+      "do": [
+        "Compare the two options in the table with the CAP and AI developers.",
+        "The recommendation is GitHub Actions; agree it with the client's IT. If the client requires SAP Continuous Integration and Delivery, build the same stages there: a Cloud Foundry Environment job, a <b>Basic Authentication for Custom IdP</b> credential for the deploy user, and a last command in the Release stage for the network policy.",
+        "Whatever the tool, the pipeline is the only way into test and production (step 22)."
+      ],
+      "code": [
+        {
+          "file": "comparison",
+          "lang": "text",
+          "text": "                         GitHub Actions                         SAP Continuous Integration and Delivery\nWhere it runs            GitHub's hosted runners                SAP BTP (subscription; free plan to try,\n                                                                default plan for full use)\nRepository on GitHub     native, no webhook                     webhook from GitHub to the service\nPipeline definition      a YAML file in the repository          predefined CAP / Cloud Foundry pipeline,\n                         (any command)                          set up in its UI or .sap_cid/config.yaml\nTests of jd-srv (npm)    yes                                    yes (Additional Unit Tests stage)\nTests of jd-ai (pytest)  yes (setup-python)                     only as \"additional commands\", which run\n                                                                on a Node.js 22 image\ncf add-network-policy    one more step                          additional command; the cf CLI is not\nafter deploying                                                 in the image by default\nCredential store         repository / environment secrets,      Credentials tab (Basic Authentication for\n                         required reviewers per environment     Custom IdP, service keys)\nSAP Cloud Transport Mgmt possible through its API               built-in Release step (Upload to / Export from)\nSupport                  GitHub                                 SAP\n\nRecommendation: GitHub Actions. The repository is already on GitHub; the pipeline has to run both npm and\npytest and run cf add-network-policy after every deployment; GitHub environments give test and production\ntheir own secrets and an approval step. Choose SAP Continuous Integration and Delivery instead if the\nclient requires the pipeline and its credentials to stay inside SAP BTP, or wants SAP Cloud Transport\nManagement with SAP Cloud ALM for production (step 22).\n"
+        }
+      ],
+      "check": "The decision and its reasons are written in the runbook."
+    },
+    {
+      "title": "Create the technical deploy user and store its password",
+      "where": "IAS admin console; cockpit → <b>Cloud Foundry</b> → <b>Spaces</b> → <code>dev</code> → <b>Space Members</b>; GitHub → repository → <b>Settings</b>",
+      "do": [
+        "Check with the client's BTP administrator that the global account trusts IAS for platform users (<b>Security</b> → <b>Trust Configuration</b> at global account level). That trust has an origin ending in <code>-platform</code>.",
+        "Create a user <code>jd-deployer@&lt;client domain&gt;</code> directly in that IAS tenant (not in a corporate identity provider behind it), with a long password and without two-factor sign-in. Use an address the team can read, and put the password in the vault.",
+        "Add the user to space <code>dev</code> as <b>Space Developer</b>, with <b>Origin</b> set to the <code>-platform</code> origin.",
+        "Test the login from your laptop with the commands below.",
+        "In GitHub, create the environment <code>dev</code> and add the variables and the secret as listed. Secrets are encrypted and masked in the logs."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Test the deploy user once from your laptop; the password is typed, not stored\ncf api <API endpoint>\nexport CF_USERNAME='jd-deployer@<client domain>'\nread -rsp 'Password: ' CF_PASSWORD; echo; export CF_PASSWORD\ncf auth --origin <origin ending in -platform>    # reads CF_USERNAME and CF_PASSWORD\ncf target -o jd-agent-dev -s dev\ncf apps\nunset CF_PASSWORD\n"
+        },
+        {
+          "file": "GitHub settings",
+          "lang": "text",
+          "text": "GitHub → repository → Settings → Environments → New environment: dev\n  Variables (Settings → Secrets and variables → Actions, or inside the environment):\n    CF_API        https://api.cf.<region>.hana.ondemand.com   (the API endpoint from the subaccount Overview)\n    CF_ORG        jd-agent-dev\n    CF_SPACE      dev\n    CF_USERNAME   jd-deployer@<client domain>\n    CF_ORIGIN     <origin ending in -platform>\n    JD_SRV_HOST   jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com\n  Secret:\n    CF_PASSWORD   the deploy user's password (from the vault)\n"
+        }
+      ],
+      "check": "<code>cf auth</code> succeeds and <code>cf apps</code> lists the apps; the GitHub environment <code>dev</code> shows six variables and one secret."
+    },
+    {
+      "title": "Add the GitHub Actions workflow",
+      "where": "Repository, file <code>.github/workflows/deploy.yml</code>",
+      "do": [
+        "Create the file below. Pull requests run only the tests. A merge to <code>main</code> runs the tests, builds the archive once, and deploys it to dev with the network policy and a smoke test.",
+        "Ask the CAP developer for <code>npm test</code> and the AI developer for <code>jd-ai/requirements-dev.txt</code> and the Python version.",
+        "In <b>Settings</b> → <b>Branches</b>, protect <code>main</code>: changes only by pull request, with the <code>test</code> job required.",
+        "Merge a small change and watch the run under <b>Actions</b>.",
+        "Write the runbook entry: how to deploy (merge to <code>main</code>), how to roll back (run the workflow again on the previous commit, or <code>cf deploy</code> an older archive), and that database changes made by the HDI deployer only move forward."
+      ],
+      "code": [
+        {
+          "file": ".github/workflows/deploy.yml",
+          "lang": "yaml",
+          "text": "# .github/workflows/deploy.yml\nname: test-build-deploy\n\non:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n  workflow_dispatch:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: npm\n      - run: npm ci\n      - run: npm test                        # jd-srv tests (CAP developer)\n      - uses: actions/setup-python@v5\n        with:\n          python-version: \"3.12\"             # keep equal to jd-ai's Python version (AI developer)\n      - run: pip install -r jd-ai/requirements.txt -r jd-ai/requirements-dev.txt\n      - run: python -m pytest jd-ai\n\n  build:\n    if: github.event_name != 'pull_request'\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - run: npm install -g mbt\n      - run: mbt build -t mta_archives --mtar jd-agent.mtar\n      - uses: actions/upload-artifact@v4\n        with:\n          name: mtar\n          path: mta_archives/jd-agent.mtar\n\n  deploy-dev:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: dev                          # variables and the secret live in this environment\n    concurrency: deploy-dev                   # never two deployments into one space at once\n    env:\n      CF_USERNAME: ${{ vars.CF_USERNAME }}\n      CF_PASSWORD: ${{ secrets.CF_PASSWORD }}\n    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          name: mtar\n      - name: Install the cf CLI v8 and the MultiApps plugin\n        run: |\n          curl -fsSL \"https://packages.cloudfoundry.org/stable?release=linux64-binary&version=v8&source=github\" | tar -zx\n          sudo mv cf8 cf /usr/local/bin/\n          cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org\n          cf install-plugin -f multiapps\n      - name: Log in\n        run: |\n          cf api \"${{ vars.CF_API }}\"\n          cf auth --origin \"${{ vars.CF_ORIGIN }}\"\n          cf target -o \"${{ vars.CF_ORG }}\" -s \"${{ vars.CF_SPACE }}\"\n      - name: Deploy\n        run: cf deploy jd-agent.mtar -f\n      - name: Allow jd-srv to call jd-ai\n        run: cf add-network-policy jd-srv jd-ai --protocol tcp --port 8080\n      - name: Smoke test\n        run: |\n          test \"$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.JD_SRV_HOST }}/health)\" = \"200\"\n          test \"$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.JD_SRV_HOST }}/odata/v4/jd/)\" = \"401\"\n"
+        }
+      ],
+      "check": "One run on <code>main</code> is green from start to end, and <code>cf mta jd-agent</code> shows that the apps were updated at the time of the run."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The deployment stops at <code>jd-db-deployer</code>.",
+      "fix": "Usually HANA Cloud is stopped or not mapped. Run <code>cf logs jd-db-deployer --recent</code>; start the instance or fix the instance mapping, then deploy again."
+    },
+    {
+      "problem": "jd-srv crashes at start or fails its health check on <code>/health</code>.",
+      "fix": "The built-in <code>/health</code> needs <code>@sap/cds</code> 7.8 or later and the standard server. A fully custom <code>server.js</code> must add it. Missing bindings show up in <code>cf logs jd-srv --recent</code>."
+    },
+    {
+      "problem": "jd-ai keeps restarting.",
+      "fix": "It must listen on <code>0.0.0.0</code> and <code>$PORT</code>, and <code>/health</code> must answer without a token. Check that the <code>command</code> in <code>mta.yaml</code> is still the AI developer's (<code>python -m uvicorn app.main:app …</code>)."
+    },
+    {
+      "problem": "jd-srv cannot reach jd-ai: connection refused or a timeout.",
+      "fix": "The network policy is missing (after an undeploy or a blue-green deployment) or has the wrong port, or <code>JD_AI_URL</code> holds a host that does not match jd-ai's route. Add the policy again and compare the host."
+    },
+    {
+      "problem": "The sign-in ends with an error about the redirect URI, or loops.",
+      "fix": "The router's route does not match <code>redirect-uris</code>. The <code>mta.yaml</code> builds it from <code>app-api</code> (the router's first route); deploy again after changing routes."
+    },
+    {
+      "problem": "Every user gets 403.",
+      "fix": "The role collections are not mapped to groups, the users did not sign in again, or the CAP names differ from the scopes (<code>@requires: 'JD.Manager'</code>, not <code>JD_Manager</code>, which is the role template)."
+    },
+    {
+      "problem": "My roles stays empty, and the logs show 401 from SuccessFactors.",
+      "fix": "The user mapping is wrong (step 1, task 5, check S5) or <code>uaa.user</code> is missing from the user's role collections."
+    },
+    {
+      "problem": "Repeated smoke tests or a load test make SuccessFactors report rate-limit breaches, and later reject calls with 429.",
+      "fix": "SuccessFactors limits API calls per tenant (600 per minute in all) and per resource: 50 per minute for <code>/odata/v2/JobRequisition</code>, 25 per minute for <code>/odata/v2/upsert</code>, <code>$batch</code> and <code>JobRequisitionLocale</code>. They are in soft mode for now: calls still pass, and the <code>RateLimit</code> response headers report the breach. Never load-test against the SuccessFactors test instance from the pipeline. The CAP developer logs those headers and, once hard mode starts, backs off on 429 using <code>Retry-After</code>."
+    },
+    {
+      "problem": "The pipeline cannot log in.",
+      "fix": "The deploy user has two-factor sign-in, lives in a corporate identity provider behind IAS, is not a member of the space, or <code>CF_ORIGIN</code> is wrong. Test with <code>cf auth --origin</code> from your laptop."
+    }
+  ],
+  "done_when": [
+    "<code>cf mta jd-agent</code> lists all four modules; three apps are started and the HDI deployer has run once and stopped.",
+    "Routes and bindings match the design: jd-ai has only its <code>apps.internal</code> route and only the <code>jd-uaa</code> and <code>jd-aicore</code> bindings.",
+    "The network policy from jd-srv to jd-ai exists; inside jd-srv, <code>/health</code> answers 200 and <code>/ai/draft</code> without a token answers 401.",
+    "The five test users sign in with exactly their scopes; nobody has <code>AI.Invoke</code>; the sixth user gets 403.",
+    "The smoke test passes: My roles from the SuccessFactors test instance as the manager, and one draft in under 20 seconds.",
+    "The pipeline tests every pull request and deploys every merge to <code>main</code>; the only secret is in the GitHub environment <code>dev</code>.",
+    "The runbook describes how to deploy, roll back, read logs and add the network policy."
+  ],
+  "handover": "To the CAP and AI developers: the dev URLs, how to read logs, and the rule that every merge to <code>main</code> deploys to dev. To the SuccessFactors consultant: the early S5 result (user name and My roles as the manager). Step 18 builds on this deployment (jobs, the market data key, monitoring); step 22 copies the pipeline to test and production.",
+  "docs": [
+    {
+      "label": "CAP: Deploy to Cloud Foundry (mbt, MultiApps plugin, MTA extensions)",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/to-cf"
+    },
+    {
+      "label": "CAP: Deploy using CI/CD Pipelines (GitHub Actions and SAP Continuous Integration and Delivery)",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/cicd"
+    },
+    {
+      "label": "CAP: Health Checks (/health)",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/health-checks"
+    },
+    {
+      "label": "SAP SuccessFactors API Reference Guide, 2H 2026: Rate Limits",
+      "url": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "label": "MultiApps CF CLI plugin (commands)",
+      "url": "https://github.com/cloudfoundry/multiapps-cli-plugin"
+    },
+    {
+      "label": "Cloud Foundry CLI v8 installation guide",
+      "url": "https://github.com/cloudfoundry/cli/wiki/V8-CLI-Installation-Guide"
+    },
+    {
+      "label": "Cloud Foundry: Configuring container-to-container networking",
+      "url": "https://docs.cloudfoundry.org/devguide/deploy-apps/cf-networking.html"
+    },
+    {
+      "label": "cf CLI: add-network-policy",
+      "url": "https://cli.cloudfoundry.org/en-US/v8/add-network-policy.html"
+    },
+    {
+      "label": "cf CLI: auth",
+      "url": "https://cli.cloudfoundry.org/en-US/v8/auth.html"
+    },
+    {
+      "label": "Log On as a Technical User With a Custom Identity Provider",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/log-on-as-a-technical-user-with-a-custom-identity-provider-98ec56a.md"
+    },
+    {
+      "label": "Establish Trust and Federation of Custom Identity Providers for Platform Users",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/establish-trust-and-federation-of-custom-identity-providers-for-platform-users-c368984.md"
+    },
+    {
+      "label": "MTA: List of supported parameters (health checks, routes)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/list-of-supported-mta-parameters-6aa426e.md"
+    },
+    {
+      "label": "SAP Continuous Integration and Delivery: Configure a Cloud Foundry Environment Job",
+      "url": "https://github.com/SAP-docs/btp-continuous-integration-and-delivery/blob/main/docs/cicd/configure-a-cloud-foundry-environment-job-6bd27c0.md"
+    },
+    {
+      "label": "SAP Continuous Integration and Delivery: Adding Additional Commands to Stages",
+      "url": "https://github.com/SAP-docs/btp-continuous-integration-and-delivery/blob/main/docs/cicd/adding-additional-commands-to-stages-c05a252.md"
+    },
+    {
+      "label": "SAP Continuous Integration and Delivery: Service Plans",
+      "url": "https://github.com/SAP-docs/btp-continuous-integration-and-delivery/blob/main/docs/cicd/service-plans-and-metering-9bd6321.md"
+    }
+  ],
+  "verify": [
+    "Whether <code>cf add-network-policy</code> succeeds quietly when the policy already exists. The pipeline runs it after every deployment; if it fails on an existing policy, check with <code>cf network-policies</code> first.",
+    "That the MTA deployer maps the <code>apps.internal</code> route exactly as written in <code>mta.yaml</code> (check <code>cf app jd-ai</code> after the first deployment).",
+    "That an in-place <code>cf deploy</code> keeps the apps, and with them the network policy, while blue-green deployment does not.",
+    "That the MTA adopts <code>jd-uaa</code> and <code>jd-destination</code>, which step 1 created with the cf CLI, without a conflict.",
+    "Whether <code>cf ssh</code> is allowed in the dev space by default; if not, a Space Manager runs <code>cf allow-space-ssh dev</code>.",
+    "When SuccessFactors moves its API rate limits from soft to hard mode for this tenant (SAP API Reference Guide, chapter Rate Limits).",
+    "The client's policy on where pipelines and their credentials may run (GitHub or SAP BTP).",
+    "Whether a security review wants the logout as POST with CSRF protection (SAP's recommendation) instead of the default GET in <code>xs-app.json</code>."
+  ]
+}

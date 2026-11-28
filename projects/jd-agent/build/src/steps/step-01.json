@@ -1,0 +1,502 @@
+{
+  "step": 1,
+  "owner": "btp",
+  "title": "Platform set-up and the SuccessFactors connection",
+  "goal": "A dev subaccount with Cloud Foundry, the entitlements and single sign-on through the IAS tenant that SuccessFactors uses; <code>xs-security.json</code>, the Application Router files and an <code>mta.yaml</code> skeleton in the repository; a HANA Cloud instance, an AI Core instance, and the destinations <code>SFSF_USER</code> and <code>SFSF_TECH</code> to the SuccessFactors test instance, each one checked.",
+  "why": "Every other step runs on this platform or calls through it: the CAP developer needs the scopes and HANA Cloud (step 4), the AI developer needs AI Core (step 6), and the trust and user mapping decide whether calls as the signed-in user work at all (check S5). Starting in Sprint 0 also exposes the slow parts early: entitlements from the client's BTP account owner, the SuccessFactors registration that the SuccessFactors administrator completes, and changes in IAS.",
+  "time": "4 to 5 days, plus waiting time for entitlements and administrators",
+  "inputs": [
+    "Global account administrator rights in the client's SAP BTP global account, or a global account administrator who works through tasks 1, 3 and 13 with you.",
+    "Administrator access to the IAS tenant that the SuccessFactors test instance signs in with, or the IAS administrator's time.",
+    "The SuccessFactors consultant (step 2), with access to <b>Admin Center</b> → <b>Extension Center</b> on the test instance, and five test users who exist in both IAS and SuccessFactors: a hiring manager, an HR user, an HR Head, a recruiter and an admin.",
+    "Write access to the project's GitHub repository.",
+    "A shared password manager or vault for keys and passwords. Nothing secret goes into Git, chat, email or tickets.",
+    "The region, agreed with the client (task 1)."
+  ],
+  "concepts": [
+    {
+      "term": "Global account and subaccount",
+      "meaning": "The global account is the client's SAP BTP contract and holds the entitlements. A subaccount is an isolated area inside it with its own region, users, services and security settings. This project uses one subaccount per stage: dev, test and production."
+    },
+    {
+      "term": "Entitlement",
+      "meaning": "The right to use a service plan in a subaccount, assigned by a global account administrator. Without it, the service does not appear in the subaccount's Service Marketplace."
+    },
+    {
+      "term": "Cloud Foundry org and space",
+      "meaning": "Enabling Cloud Foundry creates one org for the subaccount. Spaces inside the org hold apps and service instances. Space roles such as Space Developer decide who may deploy."
+    },
+    {
+      "term": "Service instance and binding",
+      "meaning": "An instance is your own copy of a service, for example an HDI container. Binding it to an app hands the app its credentials in the environment variable <code>VCAP_SERVICES</code>, so no key is ever in the code."
+    },
+    {
+      "term": "XSUAA, scopes and role collections",
+      "meaning": "The SAP Authorization and Trust Management service issues the OAuth tokens. A scope is one permission (<code>JD.Manager</code>), a role template turns scopes into a role, and a role collection, which is what you assign to IAS groups, bundles roles. All of it is declared in <code>xs-security.json</code>."
+    },
+    {
+      "term": "IAS and trust",
+      "meaning": "SAP Cloud Identity Services, Identity Authentication, signs users in. Trust tells the subaccount to accept IAS sign-ins. Using the IAS tenant that SuccessFactors already uses gives single sign-on."
+    },
+    {
+      "term": "Subject name identifier",
+      "meaning": "The IAS attribute sent as the user's ID. It becomes <code>user_name</code> in the XSUAA token, and the Destination service passes it to SuccessFactors as the user, so it must equal the SuccessFactors user ID (check S5)."
+    },
+    {
+      "term": "Application Router",
+      "meaning": "SAP's standard Node.js app in front of the UI. Configured by <code>xs-app.json</code>, it signs users in, serves the SAPUI5 files and forwards API calls with the user's token."
+    },
+    {
+      "term": "Destination and principal propagation",
+      "meaning": "A destination is a named connection (URL plus authentication) in the Destination service, so apps never hold SuccessFactors credentials. With <code>OAuth2SAMLBearerAssertion</code> the call reaches SuccessFactors as the signed-in user: that is principal propagation."
+    },
+    {
+      "term": "MTA",
+      "meaning": "A multitarget application: one <code>mta.yaml</code> describes all apps (modules) and service instances (resources). The MTA build tool packs them into one <code>.mtar</code> file, and <code>cf deploy</code> installs it in one go."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Choose the region and create the dev subaccount",
+      "where": "SAP BTP cockpit → your global account → <b>Account Explorer</b>",
+      "do": [
+        "Agree the region with the client first: a subaccount cannot move. It must list <b>LLM Orchestration</b> on SAP AI Core's <a href=\"https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/feature-availability-by-region-d8e5363.md\">Feature Availability by Region</a> page, and offer the models the AI developer plans to use (the companion page <i>Model Availability by Region</i>). For an EU client, EU10 (Frankfurt) and EU20 (Netherlands) both list it.",
+        "Check in the SAP Discovery Center that SAP HANA Cloud, SAP Job Scheduling service, SAP Cloud Logging and SAP Alert Notification service are offered in that region too. Prefer the region closest to the client's SuccessFactors data center.",
+        "Choose <b>Create</b> → <b>Subaccount</b>. Enter the name <code>jd-agent-dev</code>, the region, and a subdomain such as <code>&lt;client&gt;-jd-agent-dev</code> (lowercase; it cannot be changed later). Leave <b>Used for production</b> unticked.",
+        "Choose <b>Create</b> and wait until the subaccount appears in the <b>Account Explorer</b>."
+      ],
+      "check": "The subaccount opens, and its <b>Overview</b> shows the agreed region."
+    },
+    {
+      "title": "Enable Cloud Foundry, create the space and add members",
+      "where": "Subaccount <code>jd-agent-dev</code> → <b>Overview</b>, then <b>Cloud Foundry</b> → <b>Spaces</b>",
+      "do": [
+        "On the <b>Overview</b>, choose <b>Enable Cloud Foundry</b>, keep the plan <code>standard</code>, and name the org <code>jd-agent-dev</code>.",
+        "Note the <b>API Endpoint</b> and the org ID from the Cloud Foundry section of the <b>Overview</b>. You need both later.",
+        "Choose <b>Cloud Foundry</b> → <b>Spaces</b> → <b>Create Space</b> and name it <code>dev</code>.",
+        "Open the space → <b>Space Members</b> → <b>Add Members</b>. Add yourself as Space Manager and Space Developer, and the CAP and AI developers as Space Developer. In <b>Origin</b>, enter <code>sap.ids</code> for SAP IDs, or the origin that ends in <code>-platform</code> if the client signs platform users in through IAS.",
+        "On your laptop, log in and target the space: <code>cf login -a &lt;API endpoint&gt; --sso</code>, then <code>cf target -o jd-agent-dev -s dev</code>."
+      ],
+      "check": "<code>cf target</code> shows org <code>jd-agent-dev</code> and space <code>dev</code>, and <code>cf marketplace</code> lists services."
+    },
+    {
+      "title": "Assign the entitlements",
+      "where": "Global account → <b>Entitlements</b> → <b>Entity Assignments</b>",
+      "do": [
+        "Select the subaccount <code>jd-agent-dev</code>, then choose <b>Edit</b> → <b>Add Service Plans</b>.",
+        "Add each plan in the table. Some, such as XSUAA <code>application</code> and Destination <code>lite</code>, are usually assigned already: check that they are there.",
+        "For <b>Cloud Foundry Runtime</b>, add the plan <code>MEMORY</code> with about 4 GB: the Application Router uses 256 MB, jd-srv and jd-ai 512 MB to 1 GB each, and staging needs headroom. Blue-green deployment would need twice the memory.",
+        "Leave <b>SAP SuccessFactors Extensibility</b> for task 13: it is listed only after the SuccessFactors system is registered.",
+        "Choose <b>Save</b>. If a plan cannot be found, the global account does not have it: ask the client's BTP account owner."
+      ],
+      "code": [
+        {
+          "file": "entitlements (dev)",
+          "lang": "text",
+          "text": "Service (name in the cockpit)          Technical name                     Plan         Used for\nSAP Authorization and Trust Mgmt       xsuaa                              application  sign-in and scopes (jd-uaa)\nDestination service                    destination                        lite         SFSF_USER, SFSF_TECH\nSAP HANA Cloud                         hana-cloud                         hana         the database instance\nSAP HANA Cloud (tools)                 hana-cloud-tools                   tools        SAP HANA Cloud Central (subscription)\nSAP HANA Schemas & HDI Containers      hana                               hdi-shared   jd-srv's HDI container\nSAP AI Core                            aicore                             extended     generative AI hub (orchestration)\nSAP AI Launchpad (optional)            ai-launchpad                       standard     UI for AI Core (subscription)\nSAP Job Scheduling service             jobscheduler                       standard     jobs (used in step 18)\nCloud Foundry Runtime                  APPLICATION_RUNTIME                MEMORY       app memory: about 4 GB in dev\nSAP SuccessFactors Extensibility       sap-successfactors-extensibility   api-access   added in task 13, after registration\n"
+        }
+      ],
+      "check": "Subaccount → <b>Entitlements</b> lists every plan, and <code>cf marketplace</code> now shows <code>xsuaa</code>, <code>destination</code>, <code>hana</code>, <code>aicore</code> and <code>jobscheduler</code>."
+    },
+    {
+      "title": "Establish trust to the IAS tenant that SuccessFactors uses",
+      "where": "Subaccount → <b>Security</b> → <b>Trust Configuration</b>",
+      "do": [
+        "Ask the SuccessFactors consultant which IAS tenant the test instance signs in with. Its host looks like <code>&lt;tenant&gt;.accounts.ondemand.com</code>.",
+        "Choose <b>Establish Trust</b>, select that tenant and choose <b>Next</b>. If it is missing, the tenant is not associated with this global account's customer ID: the IAS administrator must link it first.",
+        "Set a short origin key such as <code>sfsf-ias</code> (letters, digits, hyphen, underscore and period; at most 36 characters) and write it down. Group mappings and scripts use it.",
+        "Choose the domain, keep <b>Available for User Logon</b> and <b>Create Shadow Users on User Logon</b> switched on, and choose <b>Finish</b>.",
+        "Recommended: open the default identity provider (SAP ID service) entry and switch off <b>Available for User Logon</b>, so business users go straight to IAS instead of a choice page."
+      ],
+      "check": "The new trust shows as active, and in the IAS admin console (<code>https://&lt;tenant&gt;.accounts.ondemand.com/admin</code>) → <b>Applications</b> there is a new application called <b>SAP BTP subaccount jd-agent-dev</b> (older tenants: <b>XSUAA_jd-agent-dev</b>)."
+    },
+    {
+      "title": "Decide the subject name identifier (check S5)",
+      "where": "IAS admin console → <b>Applications and Resources</b> → <b>Applications</b> → <b>SAP BTP subaccount jd-agent-dev</b> → <b>Trust</b> → <b>Subject Name Identifier</b>",
+      "do": [
+        "Understand the chain: the attribute you pick becomes <code>user_name</code> in the XSUAA token. For <code>SFSF_USER</code>, the Destination service writes <code>user_name</code> into the SAML assertion as the user (with the default name ID format), and SuccessFactors looks that user up. So the value must be the person's SuccessFactors user ID.",
+        "With the SuccessFactors consultant, open one test user in IAS (<b>Users &amp; Authorizations</b> → <b>User Management</b>) and the same person in SuccessFactors, and find the IAS attribute that holds the SuccessFactors user ID. When Identity Provisioning copies users from SuccessFactors, this is often <b>Login Name</b>, but only if user name and user ID are the same value in this tenant. Check; do not assume.",
+        "Set <b>Primary Attribute</b> to <b>Identity Directory</b> and that attribute, then save. Users with an empty value cannot sign in (HTTP 401), so add a fallback only if it also holds the SuccessFactors user ID; otherwise get the data fixed.",
+        "Record the decision in the runbook and in check S5: the attribute, who maintains it, and what happens to users without it."
+      ],
+      "check": "In task 10, <code>/user-api/currentUser</code> shows a <code>name</code> equal to the test user's SuccessFactors user ID. An email address or a P-number there means this setting is wrong."
+    },
+    {
+      "title": "Write xs-security.json",
+      "where": "Repository root, file <code>xs-security.json</code>",
+      "do": [
+        "Create the file below. It declares the five people scopes, <code>AI.Invoke</code>, and <code>uaa.user</code>, which the Destination service needs to exchange a user's token for a call as that user.",
+        "<code>AI.Invoke</code> is in no role template, so no person can ever receive it. Listing it under <code>authorities</code> puts it into the tokens that apps bound to <code>jd-uaa</code> fetch with their own client credentials. jd-srv fetches such a token for every jd-ai call, and jd-ai rejects any call without the scope.",
+        "Every role collection gets its own role plus <code>Token_Exchange</code> (the <code>uaa.user</code> role).",
+        "CAP strips the <code>$XSAPPNAME.</code> prefix at runtime, so the CAP developer writes <code>@requires: 'JD.Manager'</code> and so on. Tell them the exact names.",
+        "The localhost redirect is only for the local test in task 10 and the CAP developer's hybrid tests. The <code>mta.yaml</code> sets the deployed router's address.",
+        "Who may read the audit log is still open (<code>JD.Admin</code> or a new <code>JD.Audit</code>). If <code>JD.Audit</code> is chosen, add it like the other people scopes."
+      ],
+      "code": [
+        {
+          "file": "xs-security.json",
+          "lang": "json",
+          "text": "{\n  \"xsappname\": \"jd-agent\",\n  \"tenant-mode\": \"dedicated\",\n  \"description\": \"JD Agent: JD Workbench (Application Router), jd-srv and jd-ai\",\n  \"scopes\": [\n    { \"name\": \"$XSAPPNAME.JD.Manager\",   \"description\": \"Hiring manager: draft, refine and apply versions\" },\n    { \"name\": \"$XSAPPNAME.JD.HR\",        \"description\": \"HR: approve versions, draft masters, run market research\" },\n    { \"name\": \"$XSAPPNAME.JD.HRHead\",    \"description\": \"HR Head: approve masters and market research results\" },\n    { \"name\": \"$XSAPPNAME.JD.Recruiter\", \"description\": \"Recruiter: decide on posted jobs and hand edits\" },\n    { \"name\": \"$XSAPPNAME.JD.Admin\",     \"description\": \"Admin: settings and the audit log\" },\n    { \"name\": \"$XSAPPNAME.AI.Invoke\",    \"description\": \"Technical: jd-srv calls jd-ai. Client credentials only, never people\" },\n    { \"name\": \"uaa.user\",                \"description\": \"Token exchange for calls to SuccessFactors as the signed-in user\" }\n  ],\n  \"role-templates\": [\n    { \"name\": \"JD_Manager\",     \"description\": \"Hiring manager\", \"scope-references\": [\"$XSAPPNAME.JD.Manager\"] },\n    { \"name\": \"JD_HR\",          \"description\": \"HR\",             \"scope-references\": [\"$XSAPPNAME.JD.HR\"] },\n    { \"name\": \"JD_HRHead\",      \"description\": \"HR Head\",        \"scope-references\": [\"$XSAPPNAME.JD.HRHead\"] },\n    { \"name\": \"JD_Recruiter\",   \"description\": \"Recruiter\",      \"scope-references\": [\"$XSAPPNAME.JD.Recruiter\"] },\n    { \"name\": \"JD_Admin\",       \"description\": \"Admin\",          \"scope-references\": [\"$XSAPPNAME.JD.Admin\"] },\n    { \"name\": \"Token_Exchange\", \"description\": \"Calls to SuccessFactors as the signed-in user\", \"scope-references\": [\"uaa.user\"] }\n  ],\n  \"role-collections\": [\n    { \"name\": \"JD_Manager\",   \"description\": \"JD Agent: hiring managers\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Manager\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HR\",        \"description\": \"JD Agent: HR\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HR\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HRHead\",    \"description\": \"JD Agent: HR Heads\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HRHead\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Recruiter\", \"description\": \"JD Agent: recruiters\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Recruiter\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Admin\",     \"description\": \"JD Agent: administrators\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Admin\", \"$XSAPPNAME.Token_Exchange\"] }\n  ],\n  \"authorities\": [\"$XSAPPNAME.AI.Invoke\"],\n  \"oauth2-configuration\": {\n    \"redirect-uris\": [\"http://localhost:5000/login/callback\"]\n  }\n}\n"
+        }
+      ],
+      "check": "<code>python3 -m json.tool xs-security.json</code> prints the file without errors, and the file holds no host names other than localhost."
+    },
+    {
+      "title": "Write the Application Router files",
+      "where": "Repository folder <code>app/router/</code>, and <code>.gitignore</code> at the root",
+      "do": [
+        "Create <code>package.json</code>, <code>xs-app.json</code> and the two placeholder pages in <code>app/router/resources/</code>. The CAP developer later replaces the placeholders with the built Workbench (step 9).",
+        "Read the routes from top to bottom; the first match wins. The user API is served by the router itself and shows the signed-in user. <code>/odata/v4/jd/</code> goes to destination <code>srv-api</code>, which the <code>mta.yaml</code> points at jd-srv with <code>forwardAuthToken: true</code>. The logout page is public. Everything else is the SAPUI5 app, and sign-in is required.",
+        "There is no route and no destination to jd-ai, on purpose: the browser can never reach the AI service.",
+        "Add the lines below to <code>.gitignore</code> before you create any local credential file."
+      ],
+      "code": [
+        {
+          "file": "app/router/package.json",
+          "lang": "json",
+          "text": "{\n  \"name\": \"jd-approuter\",\n  \"private\": true,\n  \"description\": \"Application Router for the JD Workbench\",\n  \"scripts\": {\n    \"start\": \"node node_modules/@sap/approuter/approuter.js\"\n  },\n  \"dependencies\": {\n    \"@sap/approuter\": \"^23.4.0\"\n  },\n  \"engines\": {\n    \"node\": \"^22.0.0 || ^24.0.0\"\n  }\n}\n"
+        },
+        {
+          "file": "app/router/xs-app.json",
+          "lang": "json",
+          "text": "{\n  \"welcomeFile\": \"/index.html\",\n  \"authenticationMethod\": \"route\",\n  \"logout\": {\n    \"logoutEndpoint\": \"/do/logout\",\n    \"logoutPage\": \"/logout.html\"\n  },\n  \"routes\": [\n    {\n      \"source\": \"^/user-api(.*)\",\n      \"target\": \"$1\",\n      \"service\": \"sap-approuter-userapi\",\n      \"authenticationType\": \"xsuaa\"\n    },\n    {\n      \"source\": \"^/odata/v4/jd/(.*)$\",\n      \"target\": \"/odata/v4/jd/$1\",\n      \"destination\": \"srv-api\",\n      \"authenticationType\": \"xsuaa\",\n      \"csrfProtection\": true\n    },\n    {\n      \"source\": \"^/logout.html$\",\n      \"target\": \"/logout.html\",\n      \"localDir\": \"resources\",\n      \"authenticationType\": \"none\"\n    },\n    {\n      \"source\": \"^/(.*)$\",\n      \"target\": \"$1\",\n      \"localDir\": \"resources\",\n      \"authenticationType\": \"xsuaa\"\n    }\n  ]\n}\n"
+        },
+        {
+          "file": "app/router/resources/index.html and logout.html",
+          "lang": "html",
+          "text": "<!-- app/router/resources/index.html: placeholder until the CAP developer builds the Workbench into this folder (step 9) -->\n<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>JD Workbench</title></head>\n<body>\n  <h1>JD Workbench (placeholder)</h1>\n  <p>Signed in. <a href=\"/user-api/currentUser\">Show my user and scopes</a> | <a href=\"/do/logout\">Sign out</a></p>\n</body>\n</html>\n\n<!-- app/router/resources/logout.html -->\n<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Signed out</title></head>\n<body><p>You are signed out of the JD Workbench.</p></body>\n</html>\n"
+        },
+        {
+          "file": ".gitignore (add)",
+          "lang": "text",
+          "text": "# local-only files with credentials: never commit\napp/router/default-env.json\napp/router/default-services.json\n.cdsrc-private.json\n*.key.json\n.env\n# build output\nmta_archives/\ngen/\nnode_modules/\n"
+        }
+      ],
+      "check": "<code>python3 -m json.tool app/router/xs-app.json</code> succeeds, and <code>git status</code> shows no <code>default-env.json</code> or <code>default-services.json</code>."
+    },
+    {
+      "title": "Write the mta.yaml skeleton",
+      "where": "Repository root, file <code>mta.yaml</code>",
+      "do": [
+        "Create the file below and replace <code>&lt;suffix&gt;</code> with a short project name, for example the client's abbreviation. Route hosts must be unique on the whole Cloud Foundry landscape, so plain <code>jd-srv</code> is likely taken.",
+        "The internal route: <code>apps.internal</code> is a shared domain, so <code>jd-ai.apps.internal</code> may belong to someone else already. Use <code>jd-ai-&lt;suffix&gt;-dev.apps.internal</code>. jd-srv receives the full address in the environment variable <code>JD_AI_URL</code>.",
+        "Bindings follow the design: <code>jd-hdi</code> only to jd-srv and the HDI deployer; <code>jd-aicore</code> only to jd-ai; <code>jd-destination</code> only to jd-srv. jd-ai gets no Destination binding, which could expose the subaccount's SuccessFactors destinations.",
+        "The jd-ai start command is the AI developer's from step 3: <code>python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT</code>. The app must listen on <code>0.0.0.0</code> and <code>$PORT</code> (8080 on Cloud Foundry), and <code>/health</code> must answer without a token.",
+        "Do not build it yet: <code>gen/srv</code> and <code>gen/db</code> exist only after the CAP developer's <code>cds build</code> (step 4). The first full build and deployment is step 13."
+      ],
+      "code": [
+        {
+          "file": "mta.yaml",
+          "lang": "yaml",
+          "text": "_schema-version: \"3.1\"\nID: jd-agent\nversion: 0.1.0\ndescription: \"JD Agent, Solution 2: JD Workbench, jd-srv, jd-ai\"\n\nparameters:\n  enable-parallel-deployments: true\n\nbuild-parameters:\n  before-all:\n    - builder: custom\n      commands:\n        - npm ci\n        - npx cds build --production\n        # the CAP developer adds the Workbench build here (step 9), output into app/router/resources\n\nmodules:\n  # Application Router with the SAPUI5 JD Workbench (app/router/resources)\n  - name: jd-approuter\n    type: approuter.nodejs\n    path: app/router\n    parameters:\n      memory: 256M\n      disk-quota: 512M\n      routes:\n        - route: jd-agent-<suffix>-dev.${default-domain}\n    build-parameters:\n      ignore: [\"default-env.json\", \"default-services.json\"]\n    provides:\n      - name: app-api\n        properties:\n          app-uri: ${routes/0/route}\n    requires:\n      - name: jd-uaa\n      - name: srv-api\n        group: destinations\n        properties:\n          name: srv-api             # the destination name used in xs-app.json\n          url: ~{srv-url}\n          forwardAuthToken: true    # jd-srv receives the signed-in user's token\n\n  # jd-srv: CAP service in Node.js, built by \"cds build\" into gen/srv (CAP developer, step 4)\n  - name: jd-srv\n    type: nodejs\n    path: gen/srv\n    parameters:\n      buildpack: nodejs_buildpack\n      memory: 512M\n      disk-quota: 1G\n      health-check-type: http\n      health-check-http-endpoint: /health\n      routes:\n        - route: jd-srv-<suffix>-dev.${default-domain}\n    build-parameters:\n      builder: npm\n    provides:\n      - name: srv-api\n        properties:\n          srv-url: https://${routes/0/route}\n    requires:\n      - name: jd-uaa\n      - name: jd-hdi\n      - name: jd-destination        # SFSF_USER and SFSF_TECH\n      - name: jd-ai-api\n        properties:\n          JD_AI_URL: ~{url}         # environment variable of jd-srv\n\n  # HDI deployer: deploys the CDS model into the HDI container, then stops\n  - name: jd-db-deployer\n    type: hdb\n    path: gen/db\n    parameters:\n      buildpack: nodejs_buildpack\n    requires:\n      - name: jd-hdi\n\n  # jd-ai: Python FastAPI (AI developer, step 3). Internal route only; only jd-srv may call it\n  - name: jd-ai\n    type: python\n    path: jd-ai\n    parameters:\n      buildpack: python_buildpack\n      memory: 512M\n      disk-quota: 1G\n      command: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT   # AI developer's start command (step 3)\n      health-check-type: http\n      health-check-http-endpoint: /health\n      routes:\n        - route: jd-ai-<suffix>-dev.apps.internal\n    build-parameters:\n      builder: custom\n      commands: []                  # nothing to build; the Python buildpack installs requirements.txt\n      ignore: [\".venv/\", \"__pycache__/\", \".pytest_cache/\", \"tests/\"]\n    provides:\n      - name: jd-ai-api\n        properties:\n          url: http://${routes/0/route}:8080\n    requires:\n      - name: jd-uaa                # to check the AI.Invoke token\n      - name: jd-aicore             # the only app bound to AI Core; no destination, no database\n\nresources:\n  - name: jd-uaa\n    type: org.cloudfoundry.managed-service\n    parameters:\n      service: xsuaa\n      service-plan: application\n      path: ./xs-security.json\n      config:\n        xsappname: jd-agent\n        tenant-mode: dedicated\n        oauth2-configuration:\n          redirect-uris:\n            - https://~{app-api/app-uri}/**\n    requires:\n      - name: app-api\n\n  - name: jd-hdi\n    type: com.sap.xs.hdi-container\n    parameters:\n      service: hana\n      service-plan: hdi-shared\n\n  - name: jd-destination\n    type: org.cloudfoundry.managed-service\n    parameters:\n      service: destination\n      service-plan: lite\n\n  - name: jd-aicore                 # created by hand in task 12; the MTA only binds it\n    type: org.cloudfoundry.existing-service\n    parameters:\n      service-name: jd-aicore\n"
+        }
+      ],
+      "check": "The CAP and AI developers review the file and confirm the folder names (<code>gen/srv</code>, <code>gen/db</code>, <code>jd-ai</code>), the environment variable <code>JD_AI_URL</code> and the destination names."
+    },
+    {
+      "title": "Create jd-uaa and map IAS groups to the role collections",
+      "where": "Terminal; IAS admin console → <b>Users &amp; Authorizations</b> → <b>User Groups</b>; cockpit → subaccount → <b>Security</b> → <b>Role Collections</b>",
+      "do": [
+        "Create the XSUAA instance now, so the role collections exist: <code>cf create-service xsuaa application jd-uaa -c xs-security.json</code>. Repeat <code>cf service jd-uaa</code> until it shows <code>create succeeded</code>. In step 13, the MTA takes the instance over by its name.",
+        "In IAS, create the groups <code>JD_Manager</code>, <code>JD_HR</code>, <code>JD_HRHead</code>, <code>JD_Recruiter</code> and <code>JD_Admin</code>, and add each test user to their group. A person may be in more than one group.",
+        "In the IAS application <b>SAP BTP subaccount jd-agent-dev</b> → <b>Attributes</b>, check that <code>groups</code> is sent from <b>Identity Directory</b> → <b>Groups</b> (the default).",
+        "In the cockpit, open role collection <code>JD_Manager</code> → <b>Edit</b> → <b>User Groups</b>, select the IAS trust from task 4, type the group name exactly as it is in IAS, and save. Repeat for the other four.",
+        "Use groups, not direct user assignments, so that dev, test and production work the same way."
+      ],
+      "check": "<b>Security</b> → <b>Role Collections</b> lists the five JD role collections, each with its role, <code>Token_Exchange</code> and one user group."
+    },
+    {
+      "title": "Prove sign-in, user mapping and scopes with a local Application Router",
+      "where": "Terminal in <code>app/router</code>; a browser",
+      "do": [
+        "Follow the commands below: a temporary service key, two git-ignored files, then the router on <code>http://localhost:5000</code>.",
+        "Sign in as the test hiring manager. The IAS sign-in page is the same as SuccessFactors', and afterwards the placeholder page appears.",
+        "Open <code>http://localhost:5000/user-api/currentUser</code>. <code>name</code> must be the manager's SuccessFactors user ID (task 5). <code>scopes</code> must contain <code>jd-agent!t&lt;number&gt;.JD.Manager</code> and <code>uaa.user</code>, and never <code>AI.Invoke</code>.",
+        "Sign out, close the browser, and repeat with the HR Head user (expect <code>JD.HRHead</code>).",
+        "Run <code>check_ai_invoke.py</code> while the key exists. The technical token must contain <code>jd-agent!t&lt;number&gt;.AI.Invoke</code>.",
+        "Delete the key and both local files."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# 1. A temporary service key for the local test\ncf create-service-key jd-uaa jd-uaa-local\ncf service-key jd-uaa jd-uaa-local\n# 2. app/router/default-services.json (git-ignored). Paste the whole credentials object from the key:\n#    { \"uaa\": { \"clientid\": \"...\", \"clientsecret\": \"...\", \"url\": \"...\", \"uaadomain\": \"...\", \"xsappname\": \"...\", ... } }\n# 3. app/router/default-env.json (git-ignored): a dummy target for the OData route\n#    { \"destinations\": [ { \"name\": \"srv-api\", \"url\": \"http://localhost:4004\", \"forwardAuthToken\": true } ] }\n# 4. Start the Application Router locally on port 5000\ncd app/router\nnpm install\nNODE_ENV=development npm start\n# 5. Browser: http://localhost:5000  then  http://localhost:5000/user-api/currentUser\n# 6. Afterwards: delete the key and both local files\ncf delete-service-key jd-uaa jd-uaa-local -f\nrm default-services.json default-env.json\n"
+        },
+        {
+          "file": "check_ai_invoke.py",
+          "lang": "python",
+          "text": "# check_ai_invoke.py: prints the scopes of a client-credentials token from jd-uaa.\n# Run while the key jd-uaa-local exists:  python3 check_ai_invoke.py\nimport base64, json, subprocess, urllib.parse, urllib.request\n\nout = subprocess.run([\"cf\", \"service-key\", \"jd-uaa\", \"jd-uaa-local\"],\n                     capture_output=True, text=True, check=True).stdout\nkey = json.loads(out[out.index(\"{\"):])\nkey = key.get(\"credentials\", key)          # newer cf CLI versions wrap the key in \"credentials\"\nform = urllib.parse.urlencode({\"grant_type\": \"client_credentials\",\n                               \"client_id\": key[\"clientid\"],\n                               \"client_secret\": key[\"clientsecret\"]}).encode()\nwith urllib.request.urlopen(key[\"url\"] + \"/oauth/token\", form) as r:\n    token = json.load(r)[\"access_token\"]\npayload = token.split(\".\")[1]\npayload += \"=\" * (-len(payload) % 4)\nclaims = json.loads(base64.urlsafe_b64decode(payload))\nprint(\"scopes:\", claims.get(\"scope\"))      # expect jd-agent!t<number>.AI.Invoke, no JD.* scopes\n"
+        }
+      ],
+      "check": "Each test user sees exactly their own JD scopes, <code>name</code> equals their SuccessFactors user ID, and only the client-credentials token carries <code>AI.Invoke</code>."
+    },
+    {
+      "title": "Create the HANA Cloud instance",
+      "where": "Subaccount → <b>Services</b> → <b>Service Marketplace</b> → <b>SAP HANA Cloud</b>; then SAP HANA Cloud Central",
+      "do": [
+        "Subscribe: <b>SAP HANA Cloud</b> → <b>Create</b>, plan <b>tools</b>, <b>Create</b>. Then <b>Security</b> → <b>Users</b> → your user → <b>Assign Role Collection</b> → <b>SAP HANA Cloud Administrator</b>.",
+        "Open SAP HANA Cloud Central (<b>Instances and Subscriptions</b> → <b>SAP HANA Cloud</b>) → <b>Create Instance</b> → type <b>SAP HANA Database</b>.",
+        "Name it <code>jd-hana-dev</code> (no spaces; it cannot be renamed). Set the DBADMIN password and store it in the vault. Keep the runtime environment at subaccount level (Other); the mapping below makes it usable from the space.",
+        "Size: the smallest memory the wizard offers, no replica. If the <b>License</b> section offers <b>Free Tier</b>, it is enough for dev, but it stops every night and has no SLA.",
+        "Connections: <b>Allow only BTP IP addresses</b>. If the CAP developer deploys or tests from a laptop, add the office IP range rather than allowing all IP addresses.",
+        "Under <b>Instance Mapping</b>, add Cloud Foundry with <b>Environment Instance ID</b> = the org ID from task 2 and <b>Environment Group</b> = the space GUID (command below). Leave the group empty to map every space of the org. Choose <b>Review and Create</b> and wait a few minutes.",
+        "To save cost in dev, stop the instance in the evening (⋯ → <b>Stop</b>) and start it in the morning (⋯ → <b>Start</b>). While it is stopped, jd-srv and the HDI deployer fail, so agree the times with the CAP developer. Never stop production."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# GUID of the space, for the instance mapping (Environment Group)\ncf space dev --guid\n\n# After the instance is Running: prove that the space can create an HDI container, then delete it\ncf create-service hana hdi-shared jd-hdi-test\ncf service jd-hdi-test          # wait for \"create succeeded\"\ncf delete-service jd-hdi-test -f\n"
+        }
+      ],
+      "check": "The instance is running in SAP HANA Cloud Central, and <code>jd-hdi-test</code> reaches <code>create succeeded</code>. If creation fails, check that the instance is running and mapped."
+    },
+    {
+      "title": "Create the AI Core instance and hand its key over safely",
+      "where": "Subaccount → <b>Services</b> → <b>Service Marketplace</b> → <b>SAP AI Core</b>; terminal",
+      "do": [
+        "Create the instance: plan <code>extended</code>, runtime <b>Cloud Foundry</b>, space <code>dev</code>, name <code>jd-aicore</code> (or use the CLI below). All instances in one subaccount share one AI Core tenant.",
+        "Create a service key for the AI developer, <code>jd-aicore-dev-ai</code>. It holds <code>clientid</code>, <code>clientsecret</code>, <code>url</code> and <code>serviceurls.AI_API_URL</code>, which give full access to the tenant.",
+        "Hand it over through the vault only: copy the key into a vault entry and send the AI developer the entry's name. Never put it in Git, chat, email or a ticket. If it leaks, delete the key and create a new one.",
+        "Create the resource group <code>jd-agent</code> with the commands below (HTTP 202 means accepted). An orchestration deployment usually exists already in the <code>default</code> resource group; the AI developer creates one in <code>jd-agent</code> in step 6.",
+        "Optional: subscribe to SAP AI Launchpad (plan <code>standard</code>), assign yourself <code>ailaunchpad_connections_editor</code> and <code>ailaunchpad_allow_all_resourcegroups</code>, and add a connection with the key file under <b>Workspaces</b> → <b>Add</b>.",
+        "You are responsible for rotating the key: create a new one, update the vault, then delete the old key."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Create the instance from the CLI (same result as the cockpit) and the AI developer's key\ncf create-service aicore extended jd-aicore\ncf create-service-key jd-aicore jd-aicore-dev-ai\n\n# Values from the key: read them from the vault; the secret is typed, not stored in a file\nread -rp  'url (from the key): '              AICORE_AUTH_URL\nread -rp  'clientid: '                         AICORE_CLIENT_ID\nread -rsp 'clientsecret: '                     AICORE_CLIENT_SECRET; echo\nread -rp  'serviceurls.AI_API_URL: '           AI_API_URL\n\nTOKEN=$(curl -s -X POST \"$AICORE_AUTH_URL/oauth/token\" \\\n  -d grant_type=client_credentials \\\n  --data-urlencode \"client_id=$AICORE_CLIENT_ID\" \\\n  --data-urlencode \"client_secret=$AICORE_CLIENT_SECRET\" \\\n  | python3 -c \"import json,sys; print(json.load(sys.stdin)['access_token'])\")\n\n# The project resource group (HTTP 202 = accepted)\ncurl -s -o /dev/null -w '%{http_code}\\n' -X POST \"$AI_API_URL/v2/admin/resourceGroups\" \\\n  -H \"Authorization: Bearer $TOKEN\" -H 'Content-Type: application/json' \\\n  -d '{\"resourceGroupId\": \"jd-agent\"}'\n\n# Checks: the resource groups, and the orchestration deployment in \"default\"\ncurl -s \"$AI_API_URL/v2/admin/resourceGroups\" -H \"Authorization: Bearer $TOKEN\"\ncurl -s \"$AI_API_URL/v2/lm/deployments\" -H \"Authorization: Bearer $TOKEN\" -H \"AI-Resource-Group: default\"\n"
+        }
+      ],
+      "check": "The resource group list contains <code>jd-agent</code>, and the deployments in <code>default</code> include one with scenario <code>orchestration</code> in status <code>RUNNING</code>. If there is none, tell the AI developer; step 6 creates it."
+    },
+    {
+      "title": "Register the SuccessFactors test instance and entitle the Extensibility service",
+      "where": "Global account → <b>System Landscape</b> → <b>Systems</b>; SuccessFactors <b>Admin Center</b> → <b>Extension Center</b>; global account → <b>Entitlements</b>",
+      "do": [
+        "The SuccessFactors user who completes the registration needs the permissions <b>Admin Access to MDF OData API</b> and <b>Create Integration with SAP BTP</b>. Ask the SuccessFactors consultant to arrange them.",
+        "Choose <b>Add System</b>, type <b>SAP SuccessFactors</b>, name <code>&lt;client&gt;-SFSF-TEST</code> (printable ASCII only), <b>Add</b>, then <b>Get Token</b>. Send the token through the vault: it works once and expires after 7 days.",
+        "The SuccessFactors consultant opens <b>Extension Center</b> → <b>Extensions on SAP BTP</b>, pastes the token into <b>Integration Token</b> under <b>Add Integration with SAP BTP</b>, chooses <b>Add</b>, and uses <b>Check Status</b> until it finishes.",
+        "Refresh the <b>Systems</b> page: the status must be <b>Registered</b>.",
+        "A formation is not needed for this Cloud Foundry set-up; SAP describes it as optional. If check S7 later picks SAP Cloud Application Event Hub, an eventing formation is added then.",
+        "In <b>Entity Assignments</b>, select <code>jd-agent-dev</code> → <b>Edit</b> → <b>Add Service Plans</b> → <b>SAP SuccessFactors Extensibility</b>, select your system, tick <b>api-access</b>, add it and save. Leave <b>sso-configuration</b> out: it registers the subaccount in SuccessFactors for when SuccessFactors itself is the identity provider, and here IAS signs users in to both."
+      ],
+      "check": "The system shows <b>Registered</b>, and the subaccount's Service Marketplace lists SAP SuccessFactors Extensibility with plan <code>api-access</code>."
+    },
+    {
+      "title": "Create SFSF_USER for calls as the signed-in user",
+      "where": "Subaccount → <b>Services</b> → <b>Service Marketplace</b> → <b>SAP SuccessFactors Extensibility</b> → <b>Create</b>",
+      "do": [
+        "First check under <b>Connectivity</b> → <b>Destinations</b> that no destination called <code>SFSF_USER</code> exists; if one does, the instance cannot be created.",
+        "Choose plan <b>api-access</b>, runtime <b>Cloud Foundry</b>, space <code>dev</code>, your system in <b>System Name</b>, instance name <code>SFSF_USER</code>. Leave the parameters empty (no technical user) and choose <b>Create</b>. The CLI below does the same.",
+        "Creating the instance makes a subaccount destination with the same name, and an OAuth client in SuccessFactors.",
+        "Open <b>Connectivity</b> → <b>Destinations</b> → <code>SFSF_USER</code> and check that the authentication is <code>OAuth2SAMLBearerAssertion</code>, that the URL is the test instance's API server, and that there is no <code>SystemUser</code> property. Do not edit it: if something is wrong, delete the instance and create it again.",
+        "<b>Check Connection</b> proves only that the URL is reachable: any status below 500 counts as success. The real test needs a signed-in user, and happens in step 13 (My roles) or in the CAP developer's hybrid test."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Same as the cockpit wizard: plan api-access, no technical user, so calls run as the signed-in user\ncf create-service sap-successfactors-extensibility api-access SFSF_USER \\\n  -c '{\"systemName\": \"<client>-SFSF-TEST\"}'\ncf service SFSF_USER            # wait for \"create succeeded\"; on failure the message is shown here\n"
+        }
+      ],
+      "check": "<code>cf service SFSF_USER</code> shows <code>create succeeded</code>, and the destination <code>SFSF_USER</code> has authentication <code>OAuth2SAMLBearerAssertion</code>."
+    },
+    {
+      "title": "Create and check SFSF_TECH for the technical user",
+      "where": "Subaccount → <b>Connectivity</b> → <b>Destinations</b> → <b>Create</b> → <b>From Scratch</b>; terminal",
+      "do": [
+        "Read this first: the Extensibility service's <code>technicalUser</code> parameter sets the destination property <code>SystemUser</code>, which SAP has deprecated and announced for removal by the end of September 2026. SAP's documented replacement for SuccessFactors is OAuth client credentials through IAS (OpenID Connect). Use it.",
+        "The SuccessFactors consultant and the IAS administrator follow SAP's guide <i>Register Your Own Application to Communicate with SAP SuccessFactors HCM Suite with OpenID Connect</i>, with the options for technical user access, and bind it to the technical user with the D9 permissions. Through the vault they give you the IAS host, the client ID, a client secret (IAS → the application → <b>Application APIs</b> → <b>Client Authentication</b>) and the dependency name (<b>Application APIs</b> → <b>Dependencies</b>).",
+        "Create the destination with the values below. Type the secret into the cockpit; never keep it in a file.",
+        "Check it end to end with <code>check_sfsf_tech.py</code>. The script asks the Destination service for <code>SFSF_TECH</code>, which fetches a token through IAS, and reads one <code>RoleEntity</code> from SuccessFactors.",
+        "Results: 200 means it works. A 401 or 403 from SuccessFactors means the bound user lacks permissions (SuccessFactors consultant, D9). An error inside <code>authTokens</code> means the client ID, secret, token URL or dependency name is wrong.",
+        "Delete the Destination service key straight after the check: it can read every destination, secrets included.",
+        "Only if the OpenID Connect route is blocked: a second Extensibility instance named <code>SFSF_TECH</code> with <code>{\"systemName\": ..., \"technicalUser\": ...}</code> still uses <code>SystemUser</code>. Use it only after confirming that it still works on this landscape, and plan the move."
+      ],
+      "code": [
+        {
+          "file": "SFSF_TECH (destination values)",
+          "lang": "json",
+          "text": "{\n  \"Name\": \"SFSF_TECH\",\n  \"Type\": \"HTTP\",\n  \"URL\": \"https://<API server of the SuccessFactors test instance>\",\n  \"ProxyType\": \"Internet\",\n  \"Authentication\": \"OAuth2ClientCredentials\",\n  \"clientId\": \"<client ID of the IAS application for technical access>\",\n  \"clientSecret\": \"<client secret: type it in the cockpit, never store it in a file>\",\n  \"tokenServiceURL\": \"https://<ias-host>/oauth2/token\",\n  \"tokenServiceURLType\": \"Dedicated\",\n  \"tokenService.body.resource\": \"urn:sap:identity:application:provider:name:<dependency name>\"\n}\n"
+        },
+        {
+          "file": "check_sfsf_tech.py",
+          "lang": "python",
+          "text": "# check_sfsf_tech.py: Find a destination for SFSF_TECH, then one read from SuccessFactors.\n# Before:  cf create-service destination lite jd-destination        (the MTA adopts it in step 13)\n#          cf create-service-key jd-destination jd-dest-check\n# After:   cf delete-service-key jd-destination jd-dest-check -f      (the key can read every destination)\nimport json, subprocess, urllib.parse, urllib.request\n\nout = subprocess.run([\"cf\", \"service-key\", \"jd-destination\", \"jd-dest-check\"],\n                     capture_output=True, text=True, check=True).stdout\nkey = json.loads(out[out.index(\"{\"):])\nkey = key.get(\"credentials\", key)\nform = urllib.parse.urlencode({\"grant_type\": \"client_credentials\",\n                               \"client_id\": key[\"clientid\"],\n                               \"client_secret\": key[\"clientsecret\"]}).encode()\nwith urllib.request.urlopen(key[\"url\"] + \"/oauth/token\", form) as r:\n    dest_token = json.load(r)[\"access_token\"]\n\nreq = urllib.request.Request(key[\"uri\"] + \"/destination-configuration/v1/destinations/SFSF_TECH\",\n                             headers={\"Authorization\": \"Bearer \" + dest_token})\nwith urllib.request.urlopen(req) as r:\n    found = json.load(r)\nauth = found[\"authTokens\"][0]\nif auth.get(\"error\"):\n    raise SystemExit(\"Token error: \" + auth[\"error\"])\n\nurl = found[\"destinationConfiguration\"][\"URL\"].rstrip(\"/\") + \"/odata/v2/RoleEntity?$top=1&$format=json\"\nreq = urllib.request.Request(url, headers={auth[\"http_header\"][\"key\"]: auth[\"http_header\"][\"value\"]})\nwith urllib.request.urlopen(req) as r:\n    print(\"SuccessFactors answered\", r.status)     # expect 200\n"
+        }
+      ],
+      "check": "<code>check_sfsf_tech.py</code> prints <code>SuccessFactors answered 200</code>, and the service key <code>jd-dest-check</code> has been deleted."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The SuccessFactors IAS tenant is not offered under <b>Establish Trust</b>.",
+      "fix": "The tenant is not associated with the global account's customer ID. The IAS administrator links it (SAP: <i>Reuse SAP Cloud Identity Services Tenants for Different Customer IDs</i>); then try again."
+    },
+    {
+      "problem": "Some users get HTTP 401 right after the IAS sign-in.",
+      "fix": "Their subject name identifier attribute is empty (often Login Name or Employee Number). Fix the user data, or add a fallback attribute only if it also holds the SuccessFactors user ID."
+    },
+    {
+      "problem": "<code>/user-api/currentUser</code> shows an email address as <code>name</code>, and later SuccessFactors answers 401 for calls as the user.",
+      "fix": "The subject name identifier does not hold the SuccessFactors user ID. Fix it in task 5 and record it for check S5."
+    },
+    {
+      "problem": "A user is in the IAS group but has no JD scope.",
+      "fix": "Check that the group name matches exactly, that the mapping uses the IAS trust and not the default identity provider, and that <code>groups</code> is sent. Then sign out of IAS completely (close the browser) to get a new token."
+    },
+    {
+      "problem": "The deployment later fails because route <code>jd-ai-…apps.internal</code> or <code>jd-srv-…</code> is already taken.",
+      "fix": "Hosts are unique across the whole landscape. Choose a more specific <code>&lt;suffix&gt;</code> in <code>mta.yaml</code>."
+    },
+    {
+      "problem": "Creating an Extensibility instance fails with a general error.",
+      "fix": "Run <code>cf service &lt;name&gt;</code> to see the message. Common causes: a destination with the same name already exists, the system is not <b>Registered</b>, or <code>api-access</code> was entitled for a different system."
+    },
+    {
+      "problem": "Creating the HDI container fails.",
+      "fix": "The HANA Cloud instance is stopped or not mapped to this org or space. If several instances are mapped, the container needs the <code>database_id</code> of the right one as a parameter."
+    },
+    {
+      "problem": "Renaming a role collection in <code>xs-security.json</code> loses all its group mappings.",
+      "fix": "XSUAA deletes the old collection and creates a new one. Fix names now, before go-live, and map the groups again after any rename."
+    },
+    {
+      "problem": "A key or password was pasted into a chat or committed.",
+      "fix": "Rotate it at once: delete the service key or change the password, create a new one, and update the vault. Deleting the commit is not enough."
+    }
+  ],
+  "done_when": [
+    "Subaccount <code>jd-agent-dev</code> with Cloud Foundry, space <code>dev</code>, the team as members, and every plan in the table entitled.",
+    "Trust to the SuccessFactors IAS tenant is active; the subject name identifier is decided, set and written down for check S5.",
+    "<code>xs-security.json</code>, <code>app/router/</code> and <code>mta.yaml</code> are committed, with no secrets and the <code>.gitignore</code> entries in place.",
+    "<code>jd-uaa</code> exists; the five role collections are mapped to the five IAS groups; each test user signs in locally with the right <code>name</code> and scopes; only the client-credentials token carries <code>AI.Invoke</code>.",
+    "HANA Cloud instance running and mapped, proved by a test HDI container.",
+    "<code>jd-aicore</code> and resource group <code>jd-agent</code> exist, and the AI developer has confirmed access with the key from the vault.",
+    "The SuccessFactors test instance is <b>Registered</b>; <code>SFSF_USER</code> exists with <code>OAuth2SAMLBearerAssertion</code>; <code>SFSF_TECH</code> returns 200 from SuccessFactors.",
+    "A runbook page lists names, IDs, the origin key, the subject name identifier decision and where each secret lives in the vault."
+  ],
+  "handover": "To the CAP developer (step 4): the scope names for <code>@requires</code>, the mapped HANA Cloud instance, <code>mta.yaml</code> with <code>gen/srv</code>, <code>gen/db</code>, <code>JD_AI_URL</code> and the destination names <code>SFSF_USER</code> and <code>SFSF_TECH</code>, plus the test users and their groups. To the AI developer (steps 3 and 6): the vault entry with the AI Core key, the resource group <code>jd-agent</code>, and the jd-ai module rules (folder <code>jd-ai</code>, <code>0.0.0.0:$PORT</code>, a public <code>/health</code>, the <code>AI.Invoke</code> check against the <code>jd-uaa</code> binding, no destination). To the SuccessFactors consultant (steps 2 and 21): the subject name identifier decision for S5 and the technical user behind <code>SFSF_TECH</code>. Step 13 deploys onto this set-up.",
+  "docs": [
+    {
+      "label": "SAP AI Core: Feature Availability by Region",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/feature-availability-by-region-d8e5363.md"
+    },
+    {
+      "label": "SAP AI Core: Service Plans",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/service-plans-c7244c6.md"
+    },
+    {
+      "label": "SAP AI Core: Create a Service Key",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/create-a-service-key-7323ff4.md"
+    },
+    {
+      "label": "SAP AI Core: Create a Resource Group",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/predictiveAI/create-a-resource-group-01753f4.md"
+    },
+    {
+      "label": "SAP AI Core: Create a Deployment for Orchestration",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/create-a-deployment-for-orchestration-4387aa7.md"
+    },
+    {
+      "label": "Establish Trust and Federation Between XSUAA and SAP Cloud Identity Services",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/establish-trust-and-federation-between-sap-authorization-and-trust-management-service-a-161f8f0.md"
+    },
+    {
+      "label": "Configure the Subject Name Identifier Sent to the Application (IAS)",
+      "url": "https://github.com/SAP-docs/btp-cloud-identity-services/blob/main/docs/Operation-Guide/configure-the-subject-name-identifier-sent-to-the-application-1d020e3.md"
+    },
+    {
+      "label": "Application Security Descriptor Configuration Syntax (xs-security.json)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/application-security-descriptor-configuration-syntax-517895a.md"
+    },
+    {
+      "label": "Assign User Groups to Role Collections",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/assign-user-groups-to-role-collections-9562d9d.md"
+    },
+    {
+      "label": "Application Router: Routing Configuration File (xs-app.json)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/routing-configuration-file-c103fb4.md"
+    },
+    {
+      "label": "Application Router: User API Service",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/user-api-service-b80abb0.md"
+    },
+    {
+      "label": "MTA: Routes",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/routes-53daaaf.md"
+    },
+    {
+      "label": "CAP: Authentication (XSUAA set-up, hybrid testing)",
+      "url": "https://cap.cloud.sap/docs/guides/security/authentication"
+    },
+    {
+      "label": "Register an SAP SuccessFactors System in a Global Account in SAP BTP",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/40-extensions/register-an-sap-successfactors-system-in-a-global-account-in-sap-btp-e956ba2.md"
+    },
+    {
+      "label": "Configure the Entitlements for the SAP SuccessFactors Extensibility Service",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/40-extensions/configure-the-entitlements-for-the-sap-successfactors-extensibility-service-b01e625.md"
+    },
+    {
+      "label": "Create an SAP SuccessFactors Extensibility Service Instance in the Cloud Foundry Environment",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/40-extensions/create-an-sap-successfactors-extensibility-service-instance-in-the-cloud-foundry-environm-8b774e4.md"
+    },
+    {
+      "label": "API Access Configuration JSON File (technicalUser deprecation note)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/40-extensions/api-access-configuration-json-file-543fbd6.md"
+    },
+    {
+      "label": "OAuth SAML Bearer Assertion Authentication (SystemUser deprecation)",
+      "url": "https://github.com/SAP-docs/btp-connectivity/blob/main/docs/1-connectivity-documentation/oauth-saml-bearer-assertion-authentication-c69ea6a.md"
+    },
+    {
+      "label": "User Propagation via SAML 2.0 Bearer Assertion Flow (which JWT field becomes the user)",
+      "url": "https://github.com/SAP-docs/btp-connectivity/blob/main/docs/1-connectivity-documentation/user-propagation-via-saml-2-0-bearer-assertion-flow-3cb7b81.md"
+    },
+    {
+      "label": "Technical User Access to SuccessFactors",
+      "url": "https://github.com/SAP-docs/btp-connectivity/blob/main/docs/1-connectivity-documentation/technical-user-access-to-successfactors-60267d3.md"
+    },
+    {
+      "label": "Calling the Destination Service REST API",
+      "url": "https://github.com/SAP-docs/btp-connectivity/blob/main/docs/1-connectivity-documentation/calling-the-destination-service-rest-api-84c5d38.md"
+    },
+    {
+      "label": "SAP SuccessFactors API Reference Guide (OData V2), 2H 2026: authentication with OpenID Connect",
+      "url": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "label": "Tutorial: Provision an Instance of SAP HANA Cloud, SAP HANA Database",
+      "url": "https://developers.sap.com/tutorials/hana-cloud-mission-trial-3/"
+    },
+    {
+      "label": "Tutorial: Start Using SAP HANA Cloud (entitlements, tools subscription, roles)",
+      "url": "https://developers.sap.com/tutorials/hana-cloud-mission-trial-2.html"
+    },
+    {
+      "label": "Tutorial: Deploy SAP HANA Cloud (instance mapping)",
+      "url": "https://developers.sap.com/tutorials/hana-cloud-deploying.html"
+    },
+    {
+      "label": "Tutorial: Extend SAP SuccessFactors on SAP BTP, Cloud Foundry",
+      "url": "https://developers.sap.com/tutorials/btp-cf-ext-successfactors.html"
+    },
+    {
+      "label": "Cloud Foundry: Routes and Domains (internal routes)",
+      "url": "https://docs.cloudfoundry.org/devguide/deploy-apps/routes-domains.html"
+    }
+  ],
+  "verify": [
+    "SFSF_TECH: SAP's connectivity docs say <code>SystemUser</code> (set by the Extensibility service's <code>technicalUser</code> parameter) is deprecated and will be removed by the end of September 2026. Check its current status before relying on the legacy route. The SuccessFactors and IAS screens of <i>Register Your Own Application to Communicate with SAP SuccessFactors HCM Suite with OpenID Connect</i> (technical user options, binding to a user) could not be opened here: the SuccessFactors consultant confirms them (D9, S5).",
+    "Design C3 says the <code>sso-configuration</code> plan gives single sign-on through IAS. SAP's docs describe that plan only for SuccessFactors acting as the identity provider (it registers an assertion consumer service). With IAS signing in to both, it should not be needed: confirm with the SuccessFactors consultant.",
+    "S5: which IAS attribute holds the SuccessFactors user ID for every user, and whether SuccessFactors expects the user ID (not the user name) as the SAML NameID in the SAML bearer flow.",
+    "The cockpit label for the org ID on the subaccount <b>Overview</b>, and the IAS console path <b>Users &amp; Authorizations</b> → <b>User Management</b> (labels change).",
+    "The smallest paid HANA Cloud memory size in the chosen region, and whether the enterprise account offers the free tier.",
+    "That the Application Router's local run reads <code>default-services.json</code> with the full credentials object, as described in the <code>@sap/approuter</code> README, in the version you install.",
+    "That the <code>redirect-uris</code> from <code>mta.yaml</code> replace, rather than add to, the localhost entry in <code>xs-security.json</code> (check in test, step 22).",
+    "That the MTA deployer adopts <code>jd-uaa</code> and <code>jd-destination</code>, created here with the cf CLI, without errors in step 13."
+  ]
+}

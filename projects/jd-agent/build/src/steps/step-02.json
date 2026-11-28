@@ -1,0 +1,403 @@
+{
+  "step": 2,
+  "owner": "sf",
+  "title": "Section mapping and test data",
+  "goal": "A mapping document (<code>sf-mapping.json</code>) that ties every JD JSON section to a Job Profile Builder section and to this tenant's requisition fields, with the locked sections signed off by HR; and a SuccessFactors test instance with three roles and job profiles, a requisition template that uses Job Profile Builder, sample requisitions and test users for the five personas, described in a test-data list (<code>sf-test-data.json</code>) for the CAP and AI developers.",
+  "why": "The CAP developer builds the data model (step 4) and the SuccessFactors stub (step 5) from your mapping and test data, so both are needed in Sprint 0. The set-up you find here (a Job Profile tab on requisitions or plain description fields, Talent Intelligence Hub or not) decides how the assistant writes a JD in flows F2 and F3. Finding it out later means rework in every layer.",
+  "time": "5 to 7 days, mostly in Sprint 0; access requests and Provisioning tickets can stretch it",
+  "inputs": [
+    "Admin access to the <b>SuccessFactors test instance</b>, from the client's SuccessFactors administrator. Never use production for this step.",
+    "The same settings from production (read-only access, or screenshots from the client's administrator), so you can make the test instance match.",
+    "An HR contact who owns the role masters, for one meeting on locked sections (B0 decision: who owns the role master).",
+    "The design: <a href=\"../design/index.html#d2\">D2</a> (objects and IDs), <a href=\"../design/index.html#d4\">D4</a> (JD model and write rules), <a href=\"../design/index.html#a1\">A1</a> and <a href=\"../design/index.html#a2\">A2</a> (how Job Profile Builder works and attaches to requisitions), <a href=\"../design/index.html#d9\">D9</a> (permissions), and the <a href=\"../mockups/index.html\">mock screens</a> for the personas and the example JD.",
+    "The countries and languages in scope (B0), for example India and Germany with <code>en_US</code> and <code>de_DE</code>.",
+    "A partner or SAP contact for Provisioning tasks. Customers have no Provisioning access, and some template and feature switches need it."
+  ],
+  "concepts": [
+    {
+      "term": "Job Profile Builder",
+      "meaning": "The SuccessFactors module where HR keeps the job architecture (families and roles) and one job profile per role. It is built on the Metadata Framework (MDF), so every object has a generated ID called <code>externalCode</code>, shown in some screens as GUID."
+    },
+    {
+      "term": "Family, role and job code",
+      "meaning": "A family groups similar jobs (for example IT Development). A role belongs to one family and is what HR writes a master for (for example Senior ABAP Developer). Job codes are mapped to roles: type <code>JOBCLASSIFICATION</code> comes from Employee Central, <code>JOBCODE</code> from the user data file."
+    },
+    {
+      "term": "Job profile template",
+      "meaning": "The layout of the job profiles of one or more families: which sections appear and in what order, which are required, and whether each section shows on requisitions and on internal and external postings. It holds no text."
+    },
+    {
+      "term": "Section and content library",
+      "meaning": "A section is one block of a profile. Text sections hold free text (summary, job description, header, footer). Library sections hold items picked from shared libraries such as job responsibilities, skills, education and employment conditions."
+    },
+    {
+      "term": "Job profile",
+      "meaning": "The filled-in profile of one role (one profile per role). It is saved as a draft and must be activated before requisitions use it. In the API it is <code>JobProfile</code>; its texts are <code>JobProfileLocalizedData</code> rows with one column per language."
+    },
+    {
+      "term": "Job requisition template",
+      "meaning": "An XML file that defines a requisition's fields and who may see or edit each field in each status (pre-approved, approved, closed). The field IDs matter: <code>listingLayout</code> is the internal job description, <code>extListingLayout</code> the external one."
+    },
+    {
+      "term": "Recruiting operator",
+      "meaning": "A user's relationship to one requisition, written as a letter: <code>O</code> originator, <code>G</code> hiring manager, <code>R</code> recruiter, <code>T</code> coordinator, <code>S</code> sourcer, <code>V</code> approver. Template field permissions are given to these letters, and the OData API applies them to calls made as that user."
+    },
+    {
+      "term": "Role-based permissions (RBP)",
+      "meaning": "SuccessFactors' permission model. A permission role is a set of permissions; it is granted to a permission group (a set of users), sometimes only for a target population (the users or data it applies to)."
+    },
+    {
+      "term": "OData API Data Dictionary",
+      "meaning": "An Admin Center tool that lists the OData entities and properties enabled in this tenant, with type, maximum length and whether each property can be created, updated or upserted. It is the tenant's own source for property names."
+    },
+    {
+      "term": "Talent Intelligence Hub",
+      "meaning": "SAP's central library of skills, competencies and other attributes. When it is on, a requisition shows its internal and external descriptions, competencies and skills on <b>Job Requisition Details</b> instead of on a separate Job Profile tab."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Get access and record the tenant basics",
+      "where": "SuccessFactors test instance → <b>Admin Center</b>",
+      "do": [
+        "Ask the client's SuccessFactors administrator for an admin user on the test instance with these permissions: <b>Manage Permission Roles</b>, <b>Manage Permission Groups</b>, <b>Manage Templates</b>, <b>Manage Recruiting Settings</b>, all of <b>Manage Job Profile Builder</b>, <b>Configure Object Definitions</b>, and under <b>Manage Integration Tools</b>: <b>Access to API Center</b>, <b>Access to OData API Data Dictionary</b> and <b>Access to OData API Metadata Refresh and Export</b>. Get written confirmation that the tenant is not production.",
+        "Write down the company ID you type on the login page and the data center. Look up the API server for that data center in SAP's <b>List of SAP SuccessFactors API Servers</b>; the OData base URL is <code>https://&lt;api-server&gt;/odata/v2/</code>.",
+        "Write down the version shown under <b>Show version information</b> in your account menu, and whether Employee Central is on (it decides whether job codes are <code>JOBCLASSIFICATION</code> or <code>JOBCODE</code>).",
+        "Open <b>Admin Center</b> → <b>API Center</b> → <b>OData API Data Dictionary</b> and search for <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>JobProfile</code>, <code>RoleEntity</code> and <code>TodoEntryV2</code>. If one is missing, its module or API is not enabled; ask the administrator, because that is usually a Provisioning setting."
+      ],
+      "check": "You can sign in, open the Data Dictionary, and all five entities are listed. The basics are in the <code>tenant</code> block of <code>sf-mapping.json</code> (task 4)."
+    },
+    {
+      "title": "Find which set-up the tenant uses",
+      "where": "<b>Admin Center</b> → <b>Manage Recruiting Settings</b>; <b>Admin Center</b> → <b>Manage Templates</b>; one existing requisition",
+      "do": [
+        "Open <b>Manage Recruiting Settings</b> and find <b>Use Job Profiles in Requisitions</b> in the <b>Job Requisition</b> group. On: each requisition gets its own copy of the role's job profile on a <b>Job Profile</b> tab. Off: the JD sits in <b>Internal Job Description</b> and <b>External Job Description</b>, which the API calls <code>jobDescription</code> and <code>externalJobDescription</code> on <code>JobRequisitionLocale</code>.",
+        "Find out whether Talent Intelligence Hub is on (ask the administrator, or look for <b>Manage Talent Intelligence Hub</b> in Admin Center). With it on, a requisition's descriptions, competencies and skills show on <b>Job Requisition Details</b>, and <b>Use Job Profiles in Requisitions</b> can no longer be switched off.",
+        "Open the requisition template in <b>Manage Templates</b> and search the XML for <code>sfstd_jobLocation_obj</code>. If it is there, the tenant uses the Job Location object of the unified data model. If not, look for <code>location_obj</code> (read through <code>JobReqFOLocation</code>) or plain fields such as <code>location</code>, <code>city</code> and <code>country</code>.",
+        "Open one existing requisition and take a screenshot of where the JD is: on the <b>Job Profile</b> tab, or in the description fields of <b>Job Requisition Details</b>.",
+        "Ask the client's administrator for the same answers for production. If test and production differ, have the test instance changed to match production before anyone builds on it.",
+        "Record the answers in <code>sf-mapping.json</code> as <code>jpb_on_requisitions</code>, <code>tih_enabled</code> and <code>location_field</code>. The CAP developer keeps them in configuration: the design reads the set-up once per tenant (D2).",
+        "If <b>Use Job Profiles in Requisitions</b> is on, tell the CAP developer today. SAP KBA 3658100 says the sections on a requisition's Job Profile tab cannot be updated through the OData API, so step 14 (check S2) must find the write path before flow F2 is built on it."
+      ],
+      "check": "The three flags are recorded for both tenants with screenshots, and they match. If the Job Profile tab is on, the CAP developer has acknowledged the write-path risk."
+    },
+    {
+      "title": "Learn the Job Profile Builder set-up",
+      "where": "<b>Admin Center</b> → <b>Manage Job Profile Content</b>; <b>Admin Center</b> → <b>Manage Job Profile Templates</b>",
+      "do": [
+        "Open <b>Manage Job Profile Content</b> → <b>Families and Roles</b>. Note the families, whether sub-families are used, and for one role its mapped job codes, skills and competencies.",
+        "Open <b>Manage Job Profile Templates</b>. For each template note the families it is connected to, then list every section in order: its title, its content type (text, or which library), and the options you see when you select the section and its gear icon: <b>Make this a required section</b>, <b>Section visible to Admins only</b>, and <b>Show in Job Requisition</b> with <b>Show in external posting</b> and <b>Show in internal posting</b>.",
+        "In <b>Manage Job Profile Content</b> use <b>Select Content Type</b> to open the libraries the templates use (for example <b>Job Responsibility</b>, <b>Skill</b>, <b>Education - Degree</b>, <b>Employment Condition</b>). Note whether the items have text in each language.",
+        "Keep the section titles exactly as users see them. The API returns no section titles (KBA 3085039), only a <code>sectionId</code> per text section, so your list is the bridge between the screen and the API."
+      ],
+      "check": "You have a table of every template section with its type, its options and the library it uses."
+    },
+    {
+      "title": "Map the sections to the JD JSON",
+      "where": "<code>sf-mapping.json</code>, kept with the project documents and shared with the CAP and AI developers",
+      "do": [
+        "Copy the skeleton below. Fill one entry for each JD section of D4: <code>summary</code>, <code>long_description</code>, <code>team_context</code>, <code>responsibilities</code>, <code>skills_required</code>, <code>skills_nice</code>, <code>education</code>, <code>employment_conditions</code> and <code>legal</code>.",
+        "For each entry name the template section (as users see it), the <code>JobProfile</code> navigation that holds it, the requisition field for set-ups without the Job Profile tab, the audience (internal, external or both) and the manager rule (task 5).",
+        "Confirm each suggestion of the skeleton in the Data Dictionary: summaries are short descriptions (<code>shortDescriptions</code>), job descriptions are long descriptions (<code>longDescriptions</code>), headers and footers are <code>headers</code> and <code>footers</code>, and the libraries are <code>jobResponsibilityContents</code>, <code>skillContents</code>, <code>educationDegreeContents</code>, <code>educationMajorContents</code> and <code>employmentConditionContents</code>.",
+        "Agree with HR where <code>skills_nice</code> and <code>team_context</code> go: Job Profile Builder has no sections of those names. One option is an extra text section on the template (for example <b>Nice-to-have skills</b> and <b>About the team</b>), stored as another <code>longDescriptions</code> row with its own <code>sectionId</code>. Mark it as a proposal until check S1 confirms it.",
+        "Without the Job Profile tab, every section goes into one HTML block per audience and language: <code>jobDescription</code> (internal) and <code>externalJobDescription</code> (external), plus the headers and footers <code>intJobDescHeader</code>, <code>intJobDescFooter</code>, <code>extJobDescHeader</code> and <code>extJobDescFooter</code>. Write down the order of the sections in that block.",
+        "Add the requisition facts the placeholders need: <code>{location}</code> (the location field from task 2), <code>{salary_range}</code> (<code>salaryMin</code>, <code>salaryMax</code> and the currency field) and <code>{work_model}</code> (often a custom field; record its ID). Experience has no section of its own: it is written in the skills and the description (D4)."
+      ],
+      "code": [
+        {
+          "file": "sf-mapping.json",
+          "lang": "json",
+          "text": "{\n  \"version\": 1,\n  \"tenant\": {\n    \"test\":       { \"company_id\": \"<test-company-id>\", \"api_server\": \"https://<api-server>\", \"release\": \"<for example 2H 2026>\", \"employee_central\": true },\n    \"production\": { \"company_id\": \"<prod-company-id>\", \"api_server\": \"https://<api-server>\" },\n    \"jpb_on_requisitions\": true,\n    \"tih_enabled\": false,\n    \"location_field\": \"<sfstd_jobLocation_obj | location_obj | location>\",\n    \"locales\": [\"en_US\", \"de_DE\"],\n    \"requisition_template_id\": \"<templateId>\",\n    \"profile_template\": \"<JobDescTemplate externalCode and title>\"\n  },\n  \"sections\": {\n    \"summary\": {\n      \"jpb_section\": \"<title as users see it, for example Summary>\",\n      \"jpb_api\": \"JobProfile.shortDescriptions (JobProfileLocalizedData, sectionType SHORTDESCRIPTION)\",\n      \"section_id\": \"<sectionId, filled in step 14>\",\n      \"requisition_without_jpb\": \"jobDescription and externalJobDescription, block 1\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"replace\"\n    },\n    \"long_description\": {\n      \"jpb_section\": \"<for example Job Description>\",\n      \"jpb_api\": \"JobProfile.longDescriptions (sectionType LONGDESCRIPTION)\",\n      \"section_id\": \"<sectionId>\",\n      \"requisition_without_jpb\": \"jobDescription and externalJobDescription, block 2\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"replace\"\n    },\n    \"team_context\": {\n      \"jpb_section\": \"<proposal: extra text section About the team>\",\n      \"jpb_api\": \"JobProfile.longDescriptions, own sectionId (confirm in check S1)\",\n      \"requisition_without_jpb\": \"block 3\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"replace\"\n    },\n    \"responsibilities\": {\n      \"jpb_section\": \"<for example Responsibilities>\",\n      \"jpb_api\": \"JobProfile.jobResponsibilityContents\",\n      \"library\": \"Job Responsibility\",\n      \"requisition_without_jpb\": \"block 4, as a list\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"add_item\"\n    },\n    \"skills_required\": {\n      \"jpb_section\": \"<for example Skills>\",\n      \"jpb_api\": \"JobProfile.skillContents (or Talent Intelligence Hub skills if tih_enabled)\",\n      \"requisition_without_jpb\": \"block 5, as a list\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"locked\"\n    },\n    \"skills_nice\": {\n      \"jpb_section\": \"<proposal: extra text section Nice-to-have skills>\",\n      \"jpb_api\": \"JobProfile.longDescriptions, own sectionId (confirm in check S1)\",\n      \"requisition_without_jpb\": \"block 6, as a list\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"add_item, remove_item\"\n    },\n    \"education\": {\n      \"jpb_section\": \"<for example Education>\",\n      \"jpb_api\": \"JobProfile.educationDegreeContents and JobProfile.educationMajorContents\",\n      \"requisition_without_jpb\": \"block 7, as a list\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"add_item (a preferred qualification)\"\n    },\n    \"employment_conditions\": {\n      \"jpb_section\": \"<for example Employment Conditions>\",\n      \"jpb_api\": \"JobProfile.employmentConditionContents\",\n      \"requisition_without_jpb\": \"block 8, as a list\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"locked\"\n    },\n    \"legal\": {\n      \"jpb_section\": \"<for example Footer>\",\n      \"jpb_api\": \"JobProfile.footers\",\n      \"requisition_without_jpb\": \"intJobDescFooter and extJobDescFooter\",\n      \"audience\": \"both\",\n      \"manager_rule\": \"locked\"\n    }\n  },\n  \"placeholders\": {\n    \"{location}\": \"<JSON path of the location code and name, from task 11>\",\n    \"{salary_range}\": \"salaryMin, salaryMax, <currency field>\",\n    \"{work_model}\": \"<custom field ID, if any>\"\n  },\n  \"properties\": {\n    \"manager_user_id\": \"<for example hiringManager/results/usersSysId>\",\n    \"location_code\": \"<for example location_objList/results/value/externalCode>\",\n    \"posting_status\": \"jobReqPostings/results/postingStatus\"\n  },\n  \"ignored\": [\"<template sections the assistant never reads or writes, for example Interview Questions>\"],\n  \"locks_signed_off\": { \"by\": \"<HR owner>\", \"date\": \"<YYYY-MM-DD>\", \"evidence\": \"<link to the email or comment>\" }\n}"
+        }
+      ],
+      "check": "Every JD section has one source and one target per set-up, with an audience, and every template section is either mapped or listed under <code>ignored</code>."
+    },
+    {
+      "title": "Agree the locked sections with HR",
+      "where": "A 30-minute meeting with the HR owner of the role masters and the talent acquisition admin",
+      "do": [
+        "Show the mock's Draft page and the D4 patch policy, then agree for each section what a manager may do: <code>replace</code> (summary, long description, team context), <code>add_item</code> and <code>remove_item</code> (nice-to-have skills), <code>add_item</code> only (responsibilities; education as a preferred qualification), or <code>locked</code> (required skills, employment conditions, benefits, the legal header and footer).",
+        "Confirm the content rule of FR-15: a manager's version describes the job only and never promises pay, bonuses, raises, rewards, stock, benefits or promotion.",
+        "Agree which sections are internal only (for example eligibility, grade, career path) and which external only (company introduction, benefits, equal-opportunity statement). The locked core is always on both.",
+        "Write the result into <code>manager_rule</code> and <code>audience</code> in <code>sf-mapping.json</code>, and record who agreed and when in <code>locks_signed_off</code>. The talent acquisition admin sets the same rules later in the workbench settings."
+      ],
+      "check": "HR has confirmed the table in writing (an email or a comment on the file), and any difference from D4 is listed for the CAP and AI developers."
+    },
+    {
+      "title": "Create the test roles and job profiles",
+      "where": "<b>Admin Center</b> → <b>Manage Job Profile Content</b>, <b>Manage Job Profile Templates</b> and <b>Manage Job Profiles</b>",
+      "do": [
+        "In <b>Manage Job Profile Content</b> → <b>Families and Roles</b>, on the <b>Families</b> tab choose <b>Create</b> → <b>Create New</b> and create a test family (for example <b>SAP Technology</b>) unless a suitable one exists. Pick its <b>Organizational Unit</b> and choose <b>Create</b>.",
+        "On the <b>Roles</b> tab choose <b>Create</b> → <b>Create New</b> for <b>Senior ABAP Developer</b>, <b>SAP Integration Consultant</b> and <b>Data Engineer</b>. Pick the family, use <b>Map Job Codes</b> to add one job code per role, and choose <b>Save</b>.",
+        "Create or pick the library items the profiles need (responsibilities, skills, education, employment conditions). Use the Senior ABAP Developer master of the mock and D4 as content.",
+        "In <b>Manage Job Profile Templates</b> choose <b>Create Template</b>, enter a name (for example <b>JD Agent test</b>), add the family, choose <b>Next</b>, add the sections of your mapping with <b>Add Section</b>, set each section's options with its gear icon, and choose <b>I'm done</b>.",
+        "In <b>Manage Job Profiles</b> choose <b>Create Job Profile</b>, select the family and the role (no position, so it becomes a role profile), choose <b>Next</b>, type the profile name, fill every section in English and choose <b>I'm done</b>. The profile is saved as a draft.",
+        "Activate each profile: the gear icon in the <b>Actions</b> column → <b>Activate</b> → <b>Yes</b>.",
+        "Add German text to the Senior ABAP Developer profile, so a second language can be tested (FR-8). Switch your own language with <b>Settings</b> → <b>Change Language</b> to see what German users see.",
+        "Read the roles and profiles back through the API (requests below; how to get a token is in step 14, task 1, so do that task now if you have no other way to call the API). Record each <code>externalCode</code> in the test-data list."
+      ],
+      "code": [
+        {
+          "file": "Requests: roles and profiles",
+          "lang": "http",
+          "text": "# Replace <api-server>; send \"Authorization: Bearer <token>\" (step 14, task 1)\n# 1. Roles with their job codes\nGET https://<api-server>/odata/v2/RoleEntity?$format=json&$select=externalCode,name_en_US,family,status&$expand=jobCodeMappings\n\n# 2. Job profiles with the role they belong to\nGET https://<api-server>/odata/v2/JobProfile?$format=json&$select=externalCode,name,draft,position,subModule&$expand=jobProfileRoleMappings\n\n# 3. One profile with its text and library sections\nGET https://<api-server>/odata/v2/JobProfile(externalCode='<profile-externalCode>')?$format=json&$expand=shortDescriptions,longDescriptions,headers,footers,jobResponsibilityContents,skillContents,educationDegreeContents,employmentConditionContents"
+        }
+      ],
+      "check": "Three active role profiles exist, the API returns them with <code>draft</code> set to <code>false</code>, and one of them has German text."
+    },
+    {
+      "title": "Prepare the requisition template",
+      "where": "<b>Admin Center</b> → <b>Manage Templates</b> → the job requisition template; Provisioning through the partner for larger changes",
+      "do": [
+        "Make sure the test instance uses a copy of the production requisition template, so field IDs and permissions match. Copying a template into another tenant is usually a Provisioning task (<b>Import/Update/Export Job Requisition Template</b>), so ask the partner.",
+        "Check that the template defines the fields the assistant needs: <code>jobRole</code>, <code>listingLayout</code>, <code>extListingLayout</code> (SAP says <b>Show in external posting</b> needs it), all four header and footer fields <code>intJobDescHeader</code>, <code>intJobDescFooter</code>, <code>extJobDescHeader</code> and <code>extJobDescFooter</code> (the <b>Update Header and Footer content</b> button needs all four), <code>defaultLanguage</code>, <code>jobPostLanguage</code> with the supported languages, the location field, <code>salaryMin</code> and <code>salaryMax</code>.",
+        "Read the field permissions for <code>listingLayout</code> per operator and status. With the Job Profile tab on, <code>listingLayout</code> controls all access to the tab. Record who may write in each status; a hiring manager often loses write access after approval (A2).",
+        "If the test template must change, add one permission block per operator, as SAP recommends (sample below), and keep the existing blocks. Permissions are read from top to bottom, and later ones win when they conflict.",
+        "In each Job Profile Builder template section that requisitions use, turn on <b>Show in Job Requisition</b>; otherwise new requisitions get an empty Job Profile tab.",
+        "After any template change, refresh the API metadata: <b>Admin Center</b> → <b>API Center</b> → <b>OData API Metadata Refresh and Export</b>, or call <code>GET /odata/v2/refreshMetadata</code> (it answers 204)."
+      ],
+      "code": [
+        {
+          "file": "Job requisition template (fragments)",
+          "lang": "xml",
+          "text": "<!-- Job role field, as in SAP KBA 3533149 -->\n<field-definition id=\"jobRole\" type=\"jobRole\" required=\"false\" custom=\"false\">\n  <field-label><![CDATA[Job Role]]></field-label>\n</field-definition>\n\n<!-- One permission block per operator (SAP's recommendation).\n     Copy the status names from your template; SAP's sample uses pre-approved. -->\n<field-permission type=\"write\">\n  <description><![CDATA[JD Agent: hiring manager edits the JD before approval]]></description>\n  <role-name><![CDATA[G]]></role-name>\n  <status><![CDATA[pre-approved]]></status>\n  <field refid=\"listingLayout\"/>\n  <field refid=\"extListingLayout\"/>\n</field-permission>\n\n<field-permission type=\"write\">\n  <description><![CDATA[JD Agent: recruiter edits the JD and posting texts after approval]]></description>\n  <role-name><![CDATA[R]]></role-name>\n  <status><![CDATA[approved]]></status>\n  <field refid=\"listingLayout\"/>\n  <field refid=\"extListingLayout\"/>\n  <field refid=\"intJobDescHeader\"/>\n  <field refid=\"intJobDescFooter\"/>\n  <field refid=\"extJobDescHeader\"/>\n  <field refid=\"extJobDescFooter\"/>\n</field-permission>"
+        }
+      ],
+      "check": "A new requisition created through <b>Browse \"Families &amp; Roles\"</b> for Senior ABAP Developer shows the role's sections, and the Data Dictionary shows <code>jobRoleEntity</code> on <code>JobRequisition</code> (it appears only when the Job Profile Builder integration is on)."
+    },
+    {
+      "title": "Create the test users and their permissions",
+      "where": "<b>Admin Center</b> → <b>Import Employee Data</b> (or <b>Manage Users</b> without Employee Central), <b>Configure Object Definitions</b>, <b>Manage Permission Groups</b>, <b>Manage Permission Roles</b>",
+      "do": [
+        "Create six test users that match the mock: Priya Kumar (hiring manager, Pune), Rahul Iyer (hiring manager, Bengaluru), Anil Rao (HR business partner), Nina Das (HR Head), Meera Shah (recruiter) and Tom Becker (talent acquisition admin). Use the mock's user IDs (<code>PKUMAR01</code>, <code>ARAO02</code>, <code>NDAS06</code>, <code>MSHAH03</code>, <code>TBECKER04</code>, and for example <code>RIYER05</code>) if the tenant allows, and a test mailbox for their email. With Employee Central use <b>Import Employee Data</b> → <b>Basic Import</b> or the client's hire process; without it use <b>Manage Users</b> or <b>Employee Import</b>.",
+        "Turn on security for the Job Profile object, or its permission will not appear: <b>Configure Object Definitions</b> → search type <b>Object Definition</b>, value <b>Job Profile</b> → <b>Take Action</b> → <b>Make correction</b> → <b>Security</b>: <b>Yes</b>, <b>Permission Category</b>: <b>Manage Job &amp; Skill Profile Visibility</b> → <b>Save</b>.",
+        "In <b>Manage Permission Groups</b> create one group per persona (for example <code>JD Hiring Managers</code>, <code>JD HR Partners</code>, <code>JD HR Head</code>, <code>JD Recruiters</code>, <code>JD TA Admins</code>) and add the test users.",
+        "In <b>Manage Permission Roles</b> create one role per persona. Start from the client's existing Recruiting and HR roles so the tests are realistic, and add what the assistant needs (table below). Hiring managers and recruiters need no OData admin permissions: SAP applies the template's field permissions to API calls made by an operator (check S5).",
+        "Grant each role: <b>Grant this role to</b> → <b>Add</b> → <b>Permission Group</b> → <b>Select</b> the group → set the target population if asked → <b>Done</b> → <b>Save Changes</b>.",
+        "Give the BTP developer the same user list. The workbench scopes (<code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code>, <code>JD.Admin</code>) are assigned in BTP, not in SuccessFactors, and each IAS user must map to these SuccessFactors user IDs (check S5)."
+      ],
+      "code": [
+        {
+          "file": "Permissions per persona",
+          "lang": "text",
+          "text": "Persona              Permissions to add on top of the client's existing role\n-------------------  ------------------------------------------------------------------\nHiring manager       User Login; operator G on the test requisitions\n                     (no OData admin permissions: field permissions apply to API calls)\nRecruiter            User Login; Permission to Create Forms; operator R on the test requisitions\nHR business partner  Manage Job Profile Builder: Manage Job Profile Content (Can View Content),\n                     Manage Job Profiles\n                     Manage Job & Skill Profile Visibility: Job Profile (view)\nHR Head              As HR business partner, plus\n                     Manage Job & Skill Profile Visibility: Job Profile (view and edit)\n                     -> needed to write approved masters through the API (D9, check S1)\nTA admin             User Login (the settings live in the workbench)\nTechnical user       See task 9"
+        }
+      ],
+      "check": "Signed in as each test user (or acting as them with the proxy feature, if the administrator allows it): Priya sees her requisitions, Anil and Nina can open <b>Manage Job Profiles</b>, and only Nina's role has edit on the Job Profile object."
+    },
+    {
+      "title": "Set up the technical user's API permissions",
+      "where": "<b>Admin Center</b> → <b>Manage Permission Roles</b>; with the BTP developer, who owns the destination <code>SFSF_TECH</code>",
+      "do": [
+        "Agree with the BTP developer which SuccessFactors user <code>SFSF_TECH</code> runs as. Use a dedicated integration user, not a person's account. SAP's Extensibility service docs say the technical user can be any user with the right permissions, and mark the destination's <code>systemUser</code> property as deprecated; record what the BTP developer chooses.",
+        "Create a permission role <code>JD Technical API</code> with (D9): <b>User Permissions</b> → <b>Recruiting Permissions</b> → <b>OData API Requisition Export</b>, <b>OData API Requisition Create</b> and <b>OData API Requisition Update</b>; <b>Manage Job Profile Builder</b> → <b>Manage Job Profile Content</b> (view, for <code>RoleEntity</code>); <b>Manage Job &amp; Skill Profile Visibility</b> → <b>Job Profile</b> (view, for the nightly import); <b>Manage Integration Tools</b> → <b>OData API To-Do External Categories Import</b> (to create category 41 to-do items).",
+        "Do not add candidate, application or resume permissions. They are needed only if past-hire patterns are switched on later (check S4).",
+        "Grant the role to a permission group that holds only the technical user."
+      ],
+      "check": "The BTP developer's test call through <code>SFSF_TECH</code> returns <code>RoleEntity</code> rows and a requisition, and a call for job applications is refused."
+    },
+    {
+      "title": "Create the sample requisitions",
+      "where": "<b>Recruiting</b> → <b>Job Requisitions</b> → <b>Create New</b>; or the OData API",
+      "do": [
+        "Create the requisitions of the test-data list (task 12) as the recruiter: <b>Create New</b> → pick the template → <b>Browse \"Families &amp; Roles\"</b> → choose the family and the role → select the job code → fill in the fields → <b>Send to Next Step</b>.",
+        "Set the operators on each requisition: the hiring manager (Priya or Rahul) and the recruiter (Meera).",
+        "Approve the ones marked approved through the route map. Only approved requisitions can be posted: post two of them to the internal and external career site from <b>Job Postings</b>. A posting can take up to 30 minutes to appear, because the indexer runs three times an hour.",
+        "On the hand-edit requisition, change one sentence of the JD in SuccessFactors (FR-12). On the promise requisition, type a promise such as <i>Joining bonus for the right candidate</i> into the JD (FR-15).",
+        "To create requisitions by API instead, post to <code>JobRequisition</code> with <code>templateId</code> and <code>jobRoleEntity</code> (sample below). SAP recommends <code>jobRoleEntity</code>: with only a job code, a random role can be chosen when one job code maps to several roles. If you get <i>jobReqLocale/jobDescription is required</i>, send placeholder text or make <code>listingLayout</code> and <code>extListingLayout</code> optional in the test template; the profile fills the tab after creation (KBA 3587790).",
+        "Record every real <code>jobReqId</code> next to its mock number in the test-data list."
+      ],
+      "code": [
+        {
+          "file": "Request: create a requisition with a role",
+          "lang": "http",
+          "text": "POST https://<api-server>/odata/v2/JobRequisition?$format=json\nContent-Type: application/json\n\n{\n  \"__metadata\": { \"uri\": \"JobRequisition\", \"type\": \"SFOData.JobRequisition\" },\n  \"templateId\": \"<templateId>\",\n  \"jobRoleEntity\": { \"externalCode\": \"<RoleEntity externalCode of Senior ABAP Developer>\" },\n  \"defaultLanguage\": \"en_US\",\n  \"jobReqLocale\": {\n    \"jobTitle\": \"Senior ABAP Developer\",\n    \"externalTitle\": \"Senior ABAP Developer\",\n    \"locale\": \"en_US\"\n  },\n  \"hiringManager\": { \"userName\": \"<Priya's user name>\" },\n  \"recruiter\": { \"userName\": \"<Meera's user name>\" }\n}\n\n# Add every field your template marks as required (for example country and location)."
+        }
+      ],
+      "check": "A <code>GET</code> of each requisition returns its role (<code>jobRoleEntity</code>), its hiring manager and, for the posted ones, its postings."
+    },
+    {
+      "title": "Record the exact OData property names (check S2)",
+      "where": "<b>Admin Center</b> → <b>API Center</b> → <b>OData API Data Dictionary</b>; your API client",
+      "do": [
+        "For each entity the assistant uses, copy into <code>sf-mapping.json</code> the property names, types, <b>MaxLength</b> and the <b>sap: upsertable</b> flag: <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>JobRequisitionOperator</code>, <code>JobRequisitionPosting</code>, <code>JobProfile</code>, <code>JobProfileLocalizedData</code>, the content entities behind the library sections, <code>RoleEntity</code> and <code>TodoEntryV2</code>.",
+        "Check spellings that differ between SAP pages. The <code>JobRequisitionLocale</code> reference table lists <code>intJobDesHeader</code>, while SAP's samples use <code>intJobDescHeader</code>, and the design copied the first. Use what your Data Dictionary shows.",
+        "Read one test requisition with its navigations (first request below) and record the JSON path of the hiring manager's user ID (expected: <code>hiringManager</code> → <code>usersSysId</code>) and of the location code. These are the open S2 property names.",
+        "Read the field permissions as Priya for a pre-approved and an approved requisition (second requests): <code>0</code> hidden, <code>1</code> read-only, <code>3</code> optional (writable), <code>7</code> mandatory.",
+        "Save the metadata of these entities for the CAP developer's stub (third request) as <code>sf-metadata.xml</code>, and save each JSON response with personal data replaced."
+      ],
+      "code": [
+        {
+          "file": "Requests: properties, field permissions, metadata",
+          "lang": "http",
+          "text": "# 1. One requisition with the navigations the assistant reads\n#    (add the location navigation you find in the Data Dictionary, for example location_objList)\nGET https://<api-server>/odata/v2/JobRequisition(<jobReqId>)?$format=json&$expand=hiringManager,recruiter,jobReqLocale,jobRoleEntity,jobReqPostings\n\n# 2. Field permissions of the calling user: 0 hidden, 1 read-only, 3 optional, 7 mandatory\nGET https://<api-server>/odata/v2/JobRequisition(<jobReqId>)?$format=json&$expand=JobRequisitionFieldControls\nGET https://<api-server>/odata/v2/JobRequisitionLocale(<jobReqLocalId>)?$format=json&$expand=jobReqLocalePermissionsNav\n\n# 3. Metadata for the CAP developer's stub (save as sf-metadata.xml)\nGET https://<api-server>/odata/v2/JobRequisition,JobRequisitionLocale,JobRequisitionOperator,JobRequisitionPosting,JobProfile,JobProfileLocalizedData,RoleEntity,TodoEntryV2/$metadata"
+        }
+      ],
+      "check": "Every property and path in <code>sf-mapping.json</code> exists in the Data Dictionary, and each one has a saved sample response."
+    },
+    {
+      "title": "Write the test-data list and hand it over",
+      "where": "<code>sf-test-data.json</code>, shared with the CAP and AI developers",
+      "do": [
+        "Fill the skeleton below with the real IDs: users, roles with their profiles and job codes, and the requisitions with what each one tests.",
+        "Export the three profiles' texts as JSON from the API (task 6) and remove anything personal. The AI developer uses them as master examples and for the first evaluation cases (step 12).",
+        "Walk the CAP developer through the files for 30 minutes: the set-up flags, the mapping, the property paths, the field permissions and, if it applies, the Job Profile tab risk.",
+        "Keep the test instance stable: tell the team before you change templates, permissions or test data, and add each change to <code>change_log</code>."
+      ],
+      "code": [
+        {
+          "file": "sf-test-data.json",
+          "lang": "json",
+          "text": "{\n  \"tenant\": \"<test company ID>\",\n  \"users\": [\n    { \"persona\": \"hiring manager\", \"name\": \"Priya Kumar\", \"sf_user_id\": \"PKUMAR01\", \"city\": \"Pune\",      \"workbench_scope\": \"JD.Manager\" },\n    { \"persona\": \"hiring manager\", \"name\": \"Rahul Iyer\",  \"sf_user_id\": \"RIYER05\",  \"city\": \"Bengaluru\", \"workbench_scope\": \"JD.Manager\" },\n    { \"persona\": \"HR business partner\", \"name\": \"Anil Rao\", \"sf_user_id\": \"ARAO02\", \"workbench_scope\": \"JD.HR\" },\n    { \"persona\": \"HR Head\",     \"name\": \"Nina Das\",    \"sf_user_id\": \"NDAS06\",    \"workbench_scope\": \"JD.HRHead\" },\n    { \"persona\": \"recruiter\",   \"name\": \"Meera Shah\",  \"sf_user_id\": \"MSHAH03\",   \"workbench_scope\": \"JD.Recruiter\" },\n    { \"persona\": \"TA admin\",    \"name\": \"Tom Becker\",  \"sf_user_id\": \"TBECKER04\", \"workbench_scope\": \"JD.Admin\" },\n    { \"persona\": \"technical user\", \"sf_user_id\": \"<integration user ID>\", \"permission_role\": \"JD Technical API\" }\n  ],\n  \"roles\": [\n    { \"name\": \"Senior ABAP Developer\",      \"role_external_code\": \"<GUID>\", \"family\": \"<GUID>\", \"job_code\": \"<code>\", \"profile_external_code\": \"<GUID>\", \"locales\": [\"en_US\", \"de_DE\"] },\n    { \"name\": \"SAP Integration Consultant\", \"role_external_code\": \"<GUID>\", \"family\": \"<GUID>\", \"job_code\": \"<code>\", \"profile_external_code\": \"<GUID>\", \"locales\": [\"en_US\"] },\n    { \"name\": \"Data Engineer\",              \"role_external_code\": \"<GUID>\", \"family\": \"<GUID>\", \"job_code\": \"<code>\", \"profile_external_code\": \"<GUID>\", \"locales\": [\"en_US\"] }\n  ],\n  \"requisitions\": [\n    { \"mock_id\": \"2041\", \"jobReqId\": \"<real ID>\", \"role\": \"Senior ABAP Developer\", \"location_code\": \"<code>\", \"manager\": \"PKUMAR01\", \"state\": \"approved\", \"posted\": false, \"locale\": \"en_US\", \"tests\": \"apply as the manager, write and read back (F1)\" },\n    { \"mock_id\": \"2042\", \"jobReqId\": \"<real ID>\", \"role\": \"Senior ABAP Developer\", \"location_code\": \"<code>\", \"manager\": \"PKUMAR01\", \"state\": \"approved\", \"posted\": true,  \"locale\": \"en_US\", \"tests\": \"posted job goes to the recruiter (PENDING_RECRUITER)\" },\n    { \"mock_id\": \"2047\", \"jobReqId\": \"<real ID>\", \"role\": \"Senior ABAP Developer\", \"location_code\": \"<code>\", \"manager\": \"PKUMAR01\", \"state\": \"pre-approved\", \"posted\": false, \"locale\": \"en_US\", \"tests\": \"field permissions before approval\" },\n    { \"mock_id\": \"2048\", \"jobReqId\": \"<created during the tests>\", \"role\": \"Senior ABAP Developer\", \"manager\": \"PKUMAR01\", \"tests\": \"new requisition (F2): event or 10-minute poll\" },\n    { \"mock_id\": \"2049\", \"jobReqId\": \"<real ID>\", \"role\": \"SAP Integration Consultant\", \"location_code\": \"<code>\", \"manager\": \"PKUMAR01\", \"state\": \"approved\", \"posted\": true,  \"locale\": \"en_US\", \"tests\": \"posted job, second role\" },\n    { \"mock_id\": \"2050\", \"jobReqId\": \"<real ID>\", \"role\": \"SAP Integration Consultant\", \"location_code\": \"<code>\", \"manager\": \"RIYER05\", \"state\": \"approved\", \"posted\": false, \"locale\": \"en_US\", \"tests\": \"JD edited by hand in SuccessFactors (FR-12)\" },\n    { \"mock_id\": \"2053\", \"jobReqId\": \"<real ID>\", \"role\": \"Data Engineer\", \"location_code\": \"<code>\", \"manager\": \"RIYER05\", \"state\": \"approved\", \"posted\": false, \"locale\": \"en_US\", \"tests\": \"promise typed into the JD in SuccessFactors (FR-15)\" },\n    { \"mock_id\": \"de-1\", \"jobReqId\": \"<real ID>\", \"role\": \"Data Engineer\", \"location_code\": \"<a German location>\", \"manager\": \"RIYER05\", \"state\": \"approved\", \"posted\": false, \"locale\": \"de_DE\", \"tests\": \"second language (FR-8)\" }\n  ],\n  \"fixtures\": [\"<file names of the saved API responses>\"],\n  \"change_log\": [ { \"date\": \"<YYYY-MM-DD>\", \"change\": \"<what changed in the test instance>\" } ]\n}"
+        }
+      ],
+      "check": "The CAP developer can build the SuccessFactors stub (step 5) from your files without asking you for IDs or object shapes."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The test instance has a different set-up from production, for example the Job Profile tab only in test.",
+      "fix": "Compare the three flags of task 2 with production first. Get the test instance aligned, or the team builds the wrong write path."
+    },
+    {
+      "problem": "The <b>Job Profile</b> permission is missing in <b>Manage Permission Roles</b>.",
+      "fix": "Turn on security for the Job Profile object in <b>Configure Object Definitions</b> (task 8). The permission then appears under <b>Manage Job &amp; Skill Profile Visibility</b>."
+    },
+    {
+      "problem": "<b>Create Job Profile</b> shows a status icon and no profile can be created.",
+      "fix": "The family is not connected to a template, or the role already has a profile (one profile per role). Connect the family in <b>Manage Job Profile Templates</b>."
+    },
+    {
+      "problem": "New requisitions have an empty Job Profile tab.",
+      "fix": "Activate the profile, check the role's job code mapping, and turn on <b>Show in Job Requisition</b> for the template's sections."
+    },
+    {
+      "problem": "A property is missing in the Data Dictionary or the API after a template change.",
+      "fix": "Refresh the metadata (<b>OData API Metadata Refresh and Export</b>, or <code>/odata/v2/refreshMetadata</code>). A field that no active template defines does not appear at all."
+    },
+    {
+      "problem": "Requisitions created by job code get the wrong role.",
+      "fix": "Create them with <code>jobRoleEntity</code> and the role's <code>externalCode</code>; one job code may map to several roles."
+    },
+    {
+      "problem": "Roles, profiles or managers are matched by name.",
+      "fix": "Store and match IDs only: <code>externalCode</code>, user IDs and location codes (the ID rule in D2). Names repeat and change."
+    },
+    {
+      "problem": "Text pasted from Word breaks the posting on the career site.",
+      "fix": "Type in the editor, or use <b>Paste as Plain Text</b>; SAP warns that pasting from Word causes career site errors."
+    },
+    {
+      "problem": "Everything is tested as the admin user, so permission gaps appear only at go-live.",
+      "fix": "Test as each persona's own user from now on."
+    }
+  ],
+  "done_when": [
+    "<code>sf-mapping.json</code> covers all nine JD sections for this tenant's set-up, holds the set-up flags for test and production, and records HR's sign-off on the locked sections.",
+    "The test instance has three active role profiles (one with German text), a requisition template with <code>jobRole</code>, <code>listingLayout</code>, <code>extListingLayout</code> and the four header and footer fields, and the sample requisitions in the states listed.",
+    "Six test users and the technical user have their permission roles, and each persona's access has been tried.",
+    "The property paths for the hiring manager's user ID and the location code are recorded with sample responses (the first part of check S2).",
+    "The CAP and AI developers have the files, and the Job Profile tab risk (KBA 3658100) has been raised if it applies."
+  ],
+  "handover": "To the CAP developer (steps 4 and 5): <code>sf-mapping.json</code>, <code>sf-test-data.json</code>, <code>sf-metadata.xml</code> and the saved responses. To the AI developer (steps 3, 7 and 12): the sections with their audiences and manager rules, and the three profiles' texts. To the BTP developer (step 1): the test user IDs for IAS and the role collections, and the technical user with its permission role. You continue with writing to Job Profile Builder in step 14 and with the real-tenant checks in step 21.",
+  "docs": [
+    {
+      "label": "Configuring Recruiting Integration with Job Profile Builder",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/ef81370e43994322a3de67b5462e73b2.html"
+    },
+    {
+      "label": "Use Job Profile Builder with Job Requisitions",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/91b937567e3d4924bda332fdd50f469a.html"
+    },
+    {
+      "label": "Configuring Job Requisition Templates to Use Job Profile Builder",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/26cb5f570c7e421db9e658184402df59.html"
+    },
+    {
+      "label": "SAP SuccessFactors Recruiting Integration with Talent Intelligence Hub",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/708ec24ee9ba429f988f0ad009e5d030.html"
+    },
+    {
+      "label": "Job Location Generic Objects on Job Requisition",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/a54d7a8dddd243c6bfc0745bcedf5f1f.html"
+    },
+    {
+      "label": "Job Requisition Element: Field Permission",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/3fea61ed1508495f90bacc9166cd9ad3.html"
+    },
+    {
+      "label": "Recruiting Operators",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/a594a0a633ac4dffaf9bb1730ef2b97f.html"
+    },
+    {
+      "label": "Job Profile Builder Content Types",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/99856fa2c4944001ab5991e92c9454eb.html"
+    },
+    {
+      "label": "Configuring Sections for Your Job Profile Templates",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/0896db039fb6406eaa9e0144e95ea9ab.html"
+    },
+    {
+      "label": "Creating Job Roles",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/b4f0c1f9c37747bfb996b7f85ff0bc79.html"
+    },
+    {
+      "label": "Creating Job Profiles Without Workflow",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/16cd7f44741f4248a0035fca310ba3ad.html"
+    },
+    {
+      "label": "Permissions Required for Using Job Profile Builder",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/ee7a493a24e24264838ae9a3e0d93871.html"
+    },
+    {
+      "label": "OData API reference: JobProfile",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/489fa7182ae64c6c8d31bb4716e24ae2.html"
+    },
+    {
+      "label": "OData API reference: JobRequisition",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/5511f05d636f414084a22909bc35f509.html"
+    },
+    {
+      "label": "OData API reference: JobRequisitionLocale",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/d707018399ec4b7c98d223173b320e68.html"
+    },
+    {
+      "label": "OData API reference: JobRequisitionFieldControls",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/92a3690af3f642da891adeb23290b9f5.html"
+    },
+    {
+      "label": "OData API reference: JobRequisitionOperator",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/5a241c695acc405f909a3d3ff67ee468.html"
+    },
+    {
+      "label": "OData API Data Dictionary",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/2212e86cb3854718904db333e7b0be33.html"
+    },
+    {
+      "label": "Assigning Roles to Groups (role-based permissions)",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/e4a4ce68589841709a8202928c23803a/fbaadf758e00485893d6f099e9f342fa.html"
+    },
+    {
+      "label": "SAP KBA 3658100: Job Profile sections on a requisition cannot be updated through OData",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3658100"
+    },
+    {
+      "label": "SAP KBA 3533149: jobRoleEntity and jobRole on JobRequisition",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3533149"
+    },
+    {
+      "label": "SAP KBA 3587790: jobDescription is required when creating a requisition with a job profile",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3587790"
+    }
+  ],
+  "verify": [
+    "S2: how a requisition's JD can be written when <b>Use Job Profiles in Requisitions</b> is on. SAP KBA 3658100 says the Job Profile tab sections cannot be updated through the OData API; step 14 tests writing <code>jobReqLocale/jobDescription</code> on such a requisition.",
+    "S2: the JSON paths of the hiring manager's user ID (expected <code>hiringManager</code> → <code>usersSysId</code>) and of the location code on this tenant, and the name of the location navigation.",
+    "S2: whether the header property is <code>intJobDescHeader</code> or <code>intJobDesHeader</code>; SAP's reference table and samples differ.",
+    "S1: whether extra text sections (for <code>team_context</code> and <code>skills_nice</code>) appear as extra <code>longDescriptions</code> rows with their own <code>sectionId</code>.",
+    "S5: that hiring managers and recruiters need no OData admin permissions for calls made as them; SAP's JobRequisition page says operator field permissions apply.",
+    "How to see in Admin Center that Talent Intelligence Hub is on; I found no single documented label, so confirm it with the administrator.",
+    "Whether this tenant lets you replace a whole requisition template in <b>Manage Templates</b>, or only through Provisioning.",
+    "The status names used in field permissions: <code>pre-approved</code> is in SAP's sample; check <code>approved</code> and <code>closed</code> in your template."
+  ]
+}

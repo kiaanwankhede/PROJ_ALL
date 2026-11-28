@@ -1,0 +1,144 @@
+{
+  "owner": "btp",
+  "accounts": [
+    "SAP BTP global account: <b>Global Account Administrator</b>, or a named global account administrator who works with you. Needed for subaccounts, entitlements and registering SuccessFactors. Granted by the client's BTP account owner.",
+    "Subaccounts dev, test and production: <b>Subaccount Administrator</b>, and Cloud Foundry Org Manager and Space Manager. Granted by the global account administrator (you can do it yourself once you have that role).",
+    "IAS, test and production tenants: administrator access to the admin console (applications, user groups, subject name identifier), or a named IAS administrator. Granted by the client's identity team.",
+    "Platform sign-in: your user, and later the deploy users, in the IAS tenant the global account trusts for platform users, with its origin (ends in <code>-platform</code>). Ask the client's BTP administrator.",
+    "SuccessFactors test and production: no admin rights for you. The SuccessFactors consultant or the client's SuccessFactors administrator completes the Extension Center registration (permissions <b>Admin Access to MDF OData API</b> and <b>Create Integration with SAP BTP</b>) and the OpenID Connect application for the technical user.",
+    "GitHub repository: the <b>Admin</b> role, to manage environments, secrets and branch protection. Granted by the repository owner.",
+    "The team's password manager or vault, with entries for the AI Core key, the DBADMIN passwords, the deploy users' passwords, the market data key and the <code>SFSF_TECH</code> client secrets.",
+    "Market data API (Phase 3): the Adzuna developer account's app ID and app key, requested by the client and placed in the vault."
+  ],
+  "tools": [
+    {
+      "name": "cf CLI v8",
+      "why": "Log in to Cloud Foundry, create services and keys, read logs, add the network policy.",
+      "install": "Follow the <a href=\"https://github.com/cloudfoundry/cli/wiki/V8-CLI-Installation-Guide\">V8 CLI Installation Guide</a>; on Debian or Ubuntu it is the apt package <code>cf8-cli</code>. Check with <code>cf version</code> (must be 8 or higher)."
+    },
+    {
+      "name": "MultiApps CF CLI plugin",
+      "why": "Adds <code>cf deploy</code>, <code>cf mta</code>, <code>cf mta-ops</code> and <code>cf dmol</code> for MTA deployments.",
+      "install": "<code>cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org</code>, then <code>cf install-plugin -f multiapps</code> (<a href=\"https://github.com/cloudfoundry/multiapps-cli-plugin\">plugin README</a>). Check with <code>cf plugins</code>."
+    },
+    {
+      "name": "Cloud MTA Build Tool (mbt)",
+      "why": "Builds the <code>.mtar</code> archive from <code>mta.yaml</code>.",
+      "install": "<code>npm install -g mbt</code>; on Windows also install GNU Make, as the <a href=\"https://cap.cloud.sap/docs/guides/deploy/to-cf\">CAP deployment guide</a> explains. Check with <code>mbt --version</code>."
+    },
+    {
+      "name": "Node.js 22 (LTS)",
+      "why": "Runs the Application Router locally, <code>mbt</code> and the CAP tools. CAP 10 needs Node.js 22.12 or later.",
+      "install": "Install the LTS version from <a href=\"https://nodejs.org/en/download\">nodejs.org</a>. Check with <code>node --version</code>."
+    },
+    {
+      "name": "btp CLI",
+      "why": "Script global account and subaccount tasks: subaccounts, entitlements, trust, role collections.",
+      "install": "Download it as described in the prerequisites of SAP's <a href=\"https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/20-getting-started/setting-up-a-global-account-via-the-command-line-accd5b2.md\">Setting Up a Global Account via the Command Line</a>, then <code>btp login</code>."
+    },
+    {
+      "name": "Terraform 1.x with the SAP BTP and Cloud Foundry providers",
+      "why": "Create the test and production subaccounts and spaces the same way as dev (step 22).",
+      "install": "Install Terraform, then follow SAP's tutorial <a href=\"https://developers.sap.com/tutorials/btp-terraform-get-started.html\">Get Started with the Terraform Provider for BTP</a>; <code>terraform init</code> downloads the providers <code>SAP/btp</code> and <code>cloudfoundry/cloudfoundry</code>."
+    },
+    {
+      "name": "Python 3 and curl",
+      "why": "Run the small check scripts in steps 1 and 13 (tokens, destinations) and call the AI Core API.",
+      "install": "Usually installed already; check with <code>python3 --version</code> and <code>curl --version</code>. The scripts use only Python's standard library."
+    }
+  ],
+  "learn": [
+    {
+      "label": "Tutorial: Extend SAP SuccessFactors on SAP BTP, Cloud Foundry",
+      "url": "https://developers.sap.com/tutorials/btp-cf-ext-successfactors.html",
+      "why": "Registering SuccessFactors, the Extensibility entitlements and the api-access instance: the core of step 1's connection."
+    },
+    {
+      "label": "CAP: Authentication",
+      "url": "https://cap.cloud.sap/docs/guides/security/authentication",
+      "why": "How XSUAA, <code>xs-security.json</code> and the Application Router fit together in a CAP app, including local tests with a service key."
+    },
+    {
+      "label": "CAP: Deploy to Cloud Foundry",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/to-cf",
+      "why": "Building with <code>mbt</code>, deploying with <code>cf deploy</code>, and MTA extension descriptors per stage (steps 13 and 22)."
+    },
+    {
+      "label": "Tutorial: Provision an Instance of SAP HANA Cloud, SAP HANA Database",
+      "url": "https://developers.sap.com/tutorials/hana-cloud-mission-trial-3/",
+      "why": "Creating the HANA Cloud instance in SAP HANA Cloud Central, allowed connections, stopping and starting."
+    },
+    {
+      "label": "Tutorial: Get Started with the Terraform Provider for BTP",
+      "url": "https://developers.sap.com/tutorials/btp-terraform-get-started.html",
+      "why": "Scripting subaccounts and entitlements, the basis of step 22."
+    },
+    {
+      "label": "Tutorial: Set Up SAP Alert Notification Service",
+      "url": "https://developers.sap.com/tutorials/alert-notification-service.html",
+      "why": "Actions, conditions and subscriptions, used for the crash and failed-job alerts in step 18."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Global account",
+      "meaning": "The client's SAP BTP contract. It holds the purchased entitlements and the subaccounts."
+    },
+    {
+      "term": "Subaccount",
+      "meaning": "An isolated area in one region with its own users, services and security settings. This project has three: dev, test and production."
+    },
+    {
+      "term": "Entitlement",
+      "meaning": "The right to use a service plan in a subaccount, assigned by a global account administrator."
+    },
+    {
+      "term": "Cloud Foundry org and space",
+      "meaning": "The org is the subaccount's Cloud Foundry area; spaces in it hold apps and service instances, and space roles decide who may deploy."
+    },
+    {
+      "term": "Service instance, binding and service key",
+      "meaning": "An instance is your copy of a service. A binding gives an app its credentials in <code>VCAP_SERVICES</code>; a service key gives the same credentials to a person or a tool outside Cloud Foundry, so treat keys like passwords."
+    },
+    {
+      "term": "XSUAA",
+      "meaning": "SAP Authorization and Trust Management service. It issues OAuth tokens with scopes, configured by <code>xs-security.json</code>."
+    },
+    {
+      "term": "Scope, role template, role collection",
+      "meaning": "A scope is one permission; a role template turns scopes into a role; a role collection bundles roles and is assigned to IAS groups or users."
+    },
+    {
+      "term": "IAS (SAP Cloud Identity Services)",
+      "meaning": "The identity service that signs users in. The subaccount trusts the same IAS tenant as SuccessFactors, which gives single sign-on."
+    },
+    {
+      "term": "Origin key",
+      "meaning": "The short name of a trusted identity provider in a subaccount or for platform users, used in group mappings, space members and <code>cf auth --origin</code>."
+    },
+    {
+      "term": "Subject name identifier",
+      "meaning": "The IAS attribute sent as the user's ID. It becomes <code>user_name</code> in the token and must equal the SuccessFactors user ID (check S5)."
+    },
+    {
+      "term": "Application Router",
+      "meaning": "SAP's Node.js app in front of the UI: sign-in, static files and forwarding with the user's token, configured in <code>xs-app.json</code>."
+    },
+    {
+      "term": "Destination",
+      "meaning": "A named connection (URL plus authentication) in the Destination service. <code>SFSF_USER</code> calls SuccessFactors as the signed-in user; <code>SFSF_TECH</code> calls as the technical user."
+    },
+    {
+      "term": "Principal propagation",
+      "meaning": "Passing the signed-in user's identity on to SuccessFactors, so the call runs with that person's SuccessFactors permissions."
+    },
+    {
+      "term": "MTA and .mtar",
+      "meaning": "A multitarget application described by <code>mta.yaml</code>, packed by <code>mbt</code> into one <code>.mtar</code> archive and deployed with <code>cf deploy</code>."
+    },
+    {
+      "term": "Internal route and network policy",
+      "meaning": "An <code>apps.internal</code> route resolves only inside Cloud Foundry; a network policy allows one app (jd-srv) to connect to another (jd-ai) on a given port."
+    }
+  ]
+}

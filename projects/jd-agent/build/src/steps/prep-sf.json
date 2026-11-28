@@ -1,0 +1,138 @@
+{
+  "owner": "sf",
+  "accounts": [
+    "An admin user on the <b>SuccessFactors test instance</b> with Admin Center access, from the client's SuccessFactors administrator. All set-up and tests happen there; production is used only for the go-live set-up.",
+    "Read access to the production settings in Sprint 0 (or a client administrator who shows them), and for step 21 production admin access or a named client administrator who makes the changes.",
+    "A partner or SAP contact with <b>Provisioning</b> access. Customers have none, and some switches need it (for example <b>Enable Job Description Header and Footer</b>, the Recruiting OData API, template uploads).",
+    "An SAP support user (S-user) linked to the client's or your company's customer number, to read SAP Knowledge Base Articles and to raise incidents (for example to enable Event Hub on DC50, DC52 or DC62).",
+    "On the test instance, permission to register OAuth clients and to read the API audit log (<b>Manage OAuth2 Client Applications</b>, <b>Access to OData API Audit Log</b> under <b>Manage Integration Tools</b>).",
+    "Read access to the jd-srv logs in the test subaccount, from the BTP developer, for checks S3, S5, S7 and S8.",
+    "A free SAP Learning account for <a href=\"https://learning.sap.com/\">learning.sap.com</a>."
+  ],
+  "tools": [
+    {
+      "name": "Postman (or Bruno)",
+      "why": "Send OData requests to the test instance as a test user, and hand the requests to the CAP developer as a collection.",
+      "install": "<a href=\"https://www.postman.com/downloads/\">postman.com/downloads</a> or <a href=\"https://www.usebruno.com/downloads\">usebruno.com/downloads</a>. Keep tokens and keys in local secret variables, never in a shared workspace."
+    },
+    {
+      "name": "OpenSSL",
+      "why": "Create the key pair and X.509 certificate for the OAuth client you register in SuccessFactors.",
+      "install": "Usually present on macOS and Linux (<code>openssl version</code>); otherwise see <a href=\"https://openssl-library.org/source/\">openssl-library.org</a>."
+    },
+    {
+      "name": "Java JDK and Apache Maven",
+      "why": "Run SAP's offline SAML assertion generator (KBA 3031657), which gives you tokens for test users.",
+      "install": "<a href=\"https://sapmachine.io/\">SapMachine</a> (SAP's JDK) and <a href=\"https://maven.apache.org/download.cgi\">Apache Maven</a>; the <a href=\"https://userapps.support.sap.com/sap/support/knowledge/en/3031657\">KBA</a> lists the steps."
+    },
+    {
+      "name": "Visual Studio Code",
+      "why": "Edit the requisition template XML, <code>sf-mapping.json</code>, the test-data list and the check log, with syntax checks.",
+      "install": "<a href=\"https://code.visualstudio.com/download\">code.visualstudio.com/download</a>"
+    },
+    {
+      "name": "Python 3",
+      "why": "Count UTF-8 bytes (job profile sections allow 4,000 bytes including tags) and build test texts of an exact size.",
+      "install": "<a href=\"https://www.python.org/downloads/\">python.org/downloads</a>; Notepad++ can also count bytes, as SAP suggests."
+    },
+    {
+      "name": "API Center tools in Admin Center",
+      "why": "<b>OData API Data Dictionary</b> for property names, <b>OData API Metadata Refresh and Export</b>, and the <b>OData API Audit Log</b> to see what each call sent and got back.",
+      "install": "Nothing to install: <b>Admin Center</b> → <b>API Center</b>, with the matching <b>Manage Integration Tools</b> permissions."
+    }
+  ],
+  "learn": [
+    {
+      "label": "SAP SuccessFactors Platform Administration",
+      "url": "https://learning.sap.com/courses/sap-successfactors-platform-administration",
+      "why": "Admin Center, role-based permissions (unit 4), the Metadata Framework, and the optional unit on managing the job architecture with Job Profile Builder."
+    },
+    {
+      "label": "SAP SuccessFactors Recruiting Advanced Academy",
+      "url": "https://learning.sap.com/courses/sap-successfactors-recruiting-advanced-academy",
+      "why": "Unit 1 integrates Job Profile Builder with Recruiting (Use Job Profiles in Requisitions, templates, profiles, Browse Families and Roles); unit 4 covers Integration Center jobs."
+    },
+    {
+      "label": "SAP SuccessFactors Recruiting: Recruiter Experience Academy",
+      "url": "https://learning.sap.com/courses/sap-successfactors-recruiting-recruiter-experience-academy",
+      "why": "Job requisitions and their templates in depth (unit 2): the base for field permissions, operators and posting."
+    },
+    {
+      "label": "Exploring SAP SuccessFactors Employee Central OData API",
+      "url": "https://learning.sap.com/courses/exploring-sap-successfactors-employee-central-odata-api",
+      "why": "How SuccessFactors OData calls, query options, writes, Integration Center and API monitoring work. The examples are Employee Central; the techniques are the same for Recruiting and Job Profile Builder."
+    },
+    {
+      "label": "Exploring the SAP SuccessFactors Role Based Permission Framework",
+      "url": "https://learning.sap.com/courses/exploring-the-sap-successfactors-role-based-permission-framework/introducing-the-role-based-permission-framework",
+      "why": "The permission model behind every persona and the technical user."
+    },
+    {
+      "label": "SAP SuccessFactors API Reference Guide (OData V2): JobRequisition",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/5511f05d636f414084a22909bc35f509.html",
+      "why": "Start here and use the guide's contents for JobProfile, JobRequisitionLocale, TodoEntryV2 and the rest: each page lists permissions, operations and sample payloads."
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Admin Center",
+      "meaning": "The administration area of SuccessFactors. Every tool in these steps is opened from it, or by typing the tool's name into the tool search."
+    },
+    {
+      "term": "Provisioning",
+      "meaning": "SAP's back-end configuration of a tenant. Only partners and SAP can use it; customers ask them for changes."
+    },
+    {
+      "term": "Metadata Framework (MDF)",
+      "meaning": "SuccessFactors' framework for configurable objects. Job Profile Builder's families, roles and profiles are MDF objects, each with an <code>externalCode</code>."
+    },
+    {
+      "term": "externalCode",
+      "meaning": "The ID of an MDF object, such as a role or a job profile. The assistant stores and matches IDs only, never names (D2)."
+    },
+    {
+      "term": "Job Profile Builder",
+      "meaning": "The module where HR keeps families, roles and one job profile per role; the profile holds the role's job description in sections and languages."
+    },
+    {
+      "term": "Job profile template",
+      "meaning": "The layout of the profiles of one or more families: the sections, their order, and where each shows (requisition, internal or external posting)."
+    },
+    {
+      "term": "Content library",
+      "meaning": "Shared lists of items, such as job responsibilities, skills, education and employment conditions, that profiles pick from."
+    },
+    {
+      "term": "Job requisition template",
+      "meaning": "The XML that defines a requisition's fields (for example <code>listingLayout</code>, <code>extListingLayout</code>, <code>jobRole</code>) and their field permissions per operator and status."
+    },
+    {
+      "term": "Recruiting operator",
+      "meaning": "A user's relationship to one requisition: <code>O</code> originator, <code>G</code> hiring manager, <code>R</code> recruiter, and others. Field permissions are given to these letters."
+    },
+    {
+      "term": "Permission role, group and target population",
+      "meaning": "A role is a set of permissions; it is granted to a group of users, sometimes only for a target population of users or data."
+    },
+    {
+      "term": "OData API Data Dictionary",
+      "meaning": "The API Center tool that lists the entities and properties enabled in this tenant, with types, lengths and whether each can be upserted."
+    },
+    {
+      "term": "Upsert",
+      "meaning": "An OData call that updates a record if it exists and creates it if not; each record in the answer has its own status."
+    },
+    {
+      "term": "Intelligent Services Center and Integration Center",
+      "meaning": "ISC lists business events such as <b>Update of Job Requisition</b>; Integration Center builds the call that runs when one happens. ISC reached end of development on 13 November 2026."
+    },
+    {
+      "term": "Talent Intelligence Hub",
+      "meaning": "SAP's central library of skills and competencies. When on, a requisition's descriptions, skills and competencies show on <b>Job Requisition Details</b>."
+    },
+    {
+      "term": "To-do category 41",
+      "meaning": "<b>Complete Task for External Integration</b>: the to-do items the assistant creates through <code>TodoEntryV2</code> when something waits for a person."
+    }
+  ]
+}

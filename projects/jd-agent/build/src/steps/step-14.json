@@ -1,0 +1,380 @@
+{
+  "step": 14,
+  "owner": "sf",
+  "title": "Writing to Job Profile Builder; internal and external posting texts",
+  "goal": "Tested, written rules for writing an approved master into a role's job profile through the OData API as the HR Head (keys, upsert, drafts and activation, byte limits, library items, languages), and for the internal and external posting texts of requisitions (descriptions, headers and footers, the HTML that survives). The CAP developer gets the rules and a request collection to build step 16.",
+  "why": "In flow F3 the HR Head's approval writes the new master into Job Profile Builder, and new requisitions then copy it. A wrong key, an over-long section or a language written into the wrong column damages the client's system of record. Prove every write on the test instance now, before the CAP developer codes the HR Head approval in step 16 and the posting texts in step 17.",
+  "time": "5 to 7 days",
+  "inputs": [
+    "Step 2: <code>sf-mapping.json</code>, <code>sf-test-data.json</code>, the profiles, the requisitions and the test users (Nina Das is the HR Head).",
+    "On the test instance: permission to register an OAuth client (<b>Manage OAuth2 Client Applications</b>) and to read the API audit log (<b>Access to OData API Audit Log</b>).",
+    "The BTP developer's destinations <code>SFSF_USER</code> and <code>SFSF_TECH</code> (step 1), to repeat the key tests through them.",
+    "The design: <a href=\"../design/index.html#d4\">D4</a> (text format, audiences, placeholders) and <a href=\"../design/index.html#a2\">A2</a> (posting texts).",
+    "Python 3 (or Notepad++) to count bytes."
+  ],
+  "concepts": [
+    {
+      "term": "Upsert",
+      "meaning": "A <code>POST</code> to <code>/odata/v2/upsert</code>: SuccessFactors updates the record if its key exists and creates it if not. One failed record does not stop the others, so read each record's status in the answer, not only the HTTP status."
+    },
+    {
+      "term": "JobProfileLocalizedData",
+      "meaning": "One text section of a job profile: a row with its own <code>externalCode</code>, the profile's code in <code>JobProfile_externalCode</code>, a <code>sectionId</code>, a <code>sectionType</code> such as <code>SHORTDESCRIPTION</code> or <code>LONGDESCRIPTION</code>, and one column per language (<code>desc_en_US</code>, <code>desc_de_DE</code> and so on)."
+    },
+    {
+      "term": "Draft and active profile",
+      "meaning": "A profile saved in <b>Manage Job Profiles</b> is a draft until someone activates it; the API property <code>draft</code> tells which. Only active profiles are copied to new requisitions."
+    },
+    {
+      "term": "Byte limit",
+      "meaning": "Job profile content is stored with at most 4,000 bytes per section, counted with its HTML tags. Letters outside plain English (for example ä or ß) take two or more bytes, so German text reaches the limit sooner."
+    },
+    {
+      "term": "Posting texts",
+      "meaning": "What candidates see: the internal and the external description, each with a header and a footer. With the Job Profile tab, each section's <b>Show in internal posting</b> and <b>Show in external posting</b> options decide where it appears."
+    },
+    {
+      "term": "Header and footer templates",
+      "meaning": "Standard texts kept in <b>Admin Center</b> → <b>Recruiting</b> → <b>Manage Job Posting Header and Footer</b>, per language. A recruiter picks one on a requisition; SuccessFactors does not add them by itself."
+    },
+    {
+      "term": "OAuth 2.0 SAML bearer",
+      "meaning": "How a client gets a SuccessFactors token for a named user: a signed SAML assertion naming the user, plus the API key of a registered client, is exchanged at <code>/oauth/token</code>. <code>SFSF_USER</code> does the same for the signed-in user (principal propagation)."
+    },
+    {
+      "term": "API audit log",
+      "meaning": "An API Center tool that keeps recent API calls for up to 90 days; with payload logging on, it shows what was sent and what came back. It can hold personal data, so use it only while you test."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Set up an API client that can act as a test user",
+      "where": "<b>Admin Center</b> → <b>API Center</b> → <b>OAuth Configuration for OData</b>; Postman (or Bruno) on your laptop",
+      "do": [
+        "Create a key pair and a certificate with OpenSSL (first commands below). Keep the private key out of Git and out of shared Postman workspaces.",
+        "Register a client: <b>OAuth Configuration for OData</b> → <b>Register Client Application</b> (or search <b>Manage OAuth2 Client Applications</b>). Enter an <b>Application Name</b> such as <code>jd-agent-test-client</code> and an <b>Application URL</b> (it only identifies the client). Paste the certificate's Base64 text, without the <code>BEGIN CERTIFICATE</code> and <code>END CERTIFICATE</code> lines, into <b>X.509 Certificate</b>. Choose <b>Register</b>, then <b>View</b> to copy the API key.",
+        "Leave <b>Bind to Users</b> off for testing, or bind only the test users.",
+        "Create a SAML assertion for the user you want to act as (for example Nina Das, by her SuccessFactors user ID) with SAP's offline generator in KBA 3031657. It runs with Java and Maven; you fill <code>SAMLAssertion.properties</code> with the token URL, the API key, the user ID and the private key. Do not use the <code>/oauth/idp</code> API: SAP has deprecated it.",
+        "Request a token (second command). It is valid for 24 hours. Keep it in a secret Postman variable and send <code>Authorization: Bearer &lt;token&gt;</code> on every call.",
+        "When the BTP developer's <code>SFSF_USER</code> works, repeat the key tests through it: that also proves principal propagation (check S5)."
+      ],
+      "code": [
+        {
+          "file": "Terminal: key pair and certificate (OpenSSL)",
+          "lang": "bash",
+          "text": "# Key pair and self-signed certificate for the OAuth client (keep the .key file private)\nopenssl req -x509 -newkey rsa:2048 -sha256 -days 365 -nodes \\\n  -keyout jd-test-client.key -out jd-test-client.crt -subj \"/CN=jd-agent-test-client\"\n\n# Print the certificate; paste only the Base64 lines between BEGIN and END into SuccessFactors\ncat jd-test-client.crt"
+        },
+        {
+          "file": "Terminal: request a token",
+          "lang": "bash",
+          "text": "curl -s -X POST \"https://<api-server>/oauth/token\" \\\n  -H \"Content-Type: application/x-www-form-urlencoded\" \\\n  --data-urlencode \"company_id=<company-id>\" \\\n  --data-urlencode \"client_id=<api-key>\" \\\n  --data-urlencode \"grant_type=urn:ietf:params:oauth:grant-type:saml2-bearer\" \\\n  --data-urlencode \"assertion=<base64-saml-assertion>\"\n\n# Answer: {\"access_token\": \"...\", \"token_type\": \"Bearer\", \"expires_in\": 86399}\n# Then send on every call:  Authorization: Bearer <access_token>"
+        }
+      ],
+      "check": "<code>GET https://&lt;api-server&gt;/odata/v2/RoleEntity?$top=1&amp;$format=json</code> with the token returns one role."
+    },
+    {
+      "title": "Turn on the API audit log for the tests",
+      "where": "<b>Admin Center</b> → <b>API Center</b> → <b>Audit Log Settings</b>",
+      "do": [
+        "Switch on <b>OData API Audit Log</b> and <b>Enable Payloads in OData API Audit Log for Edit Errors</b>.",
+        "For a session where you need every payload, switch on <b>Enable All Payloads</b>; it logs all query and edit payloads for the next 4 hours.",
+        "Open <b>Admin Center</b> → <b>API Center</b> → <b>OData API Audit Log</b> and filter by user or time to find each call.",
+        "Ask for your access to be removed when the tests end; the log can contain personal data."
+      ],
+      "check": "After a deliberately failing upsert (for example with a wrong <code>sectionId</code>), the log shows its request and response payloads."
+    },
+    {
+      "title": "Read a role's profile and find each section's key",
+      "where": "Your API client, as Nina Das (HR Head)",
+      "do": [
+        "List the profiles and find the role's profile (first request). A role profile has no position and no <code>subModule</code>; <code>subModule</code> <code>jobReqProfile</code> marks a requisition's own copy, which a master write must never touch.",
+        "Read the profile with its sections (second request). For each row of <code>shortDescriptions</code>, <code>longDescriptions</code>, <code>headers</code> and <code>footers</code>, record <code>externalCode</code>, <code>sectionId</code>, <code>sectionType</code> and the <code>desc_</code> columns.",
+        "Match each <code>sectionId</code> to the template section you see in <b>Manage Job Profiles</b> by comparing the text (<code>desc_localized</code>); the API returns no section titles (KBA 3085039). Put the values into <code>sf-mapping.json</code>.",
+        "For each library section (<code>jobResponsibilityContents</code>, <code>skillContents</code>, <code>educationDegreeContents</code>, <code>employmentConditionContents</code>), record the row's key and the property that points to the library item. Take the exact names from the Data Dictionary.",
+        "Save the answers as fixtures for the CAP developer's stub."
+      ],
+      "code": [
+        {
+          "file": "Requests: read a profile",
+          "lang": "http",
+          "text": "# 1. Find the role's profile (a role profile has no position and no subModule)\nGET https://<api-server>/odata/v2/JobProfile?$format=json&$select=externalCode,name,draft,position,subModule&$expand=jobProfileRoleMappings\n\n# 2. Read the profile with its text and library sections\nGET https://<api-server>/odata/v2/JobProfile(externalCode='<profile-externalCode>')?$format=json&$expand=shortDescriptions,longDescriptions,headers,footers,jobResponsibilityContents,skillContents,educationDegreeContents,employmentConditionContents"
+        }
+      ],
+      "check": "For every section of the Senior ABAP Developer profile you can name the API row and the key that holds it."
+    },
+    {
+      "title": "Write a text section as the HR Head (check S1)",
+      "where": "Your API client, with a token for Nina Das",
+      "do": [
+        "Build an upsert of the long description (below) with the row's existing <code>externalCode</code>, <code>JobProfile_externalCode</code>, <code>sectionId</code>, <code>sectionType</code> and the new <code>desc_en_US</code>. Send <code>externalCode</code> even though the Data Dictionary does not mark it required: without it the call fails with <code>[COE0018] Field [GUID] should be numeric</code> (KBA 3779309).",
+        "Use only the tags the design writes: <code>&lt;p&gt;</code>, <code>&lt;ul&gt;</code>, <code>&lt;li&gt;</code>, <code>&lt;strong&gt;</code> and <code>&lt;em&gt;</code>. Leave out the sentences that hold placeholders such as <code>{location}</code> (D4).",
+        "Send it, and read the status and message of the record in the answer.",
+        "Read the row back and compare it with what you sent. Record any change SuccessFactors made, for example to spaces or tags: the CAP developer stores the hash of the text as read back (D4).",
+        "Open <b>Manage Job Profiles</b>: the section shows the new text, and the profile is still active. If the tenant uses the Job Profile Builder approval workflow, check whether the write created a workflow request instead.",
+        "Repeat the call with a token for Anil Rao (no edit permission) and record the error, so the workbench can show a clear message."
+      ],
+      "code": [
+        {
+          "file": "Request: upsert a long description",
+          "lang": "http",
+          "text": "POST https://<api-server>/odata/v2/upsert?$format=json\nAuthorization: Bearer <token of the HR Head>\nContent-Type: application/json\n\n{\n  \"__metadata\": { \"uri\": \"JobProfileLocalizedData\", \"type\": \"SFOData.JobProfileLocalizedData\" },\n  \"externalCode\": \"<row externalCode, read in task 3>\",\n  \"JobProfile_externalCode\": \"<profile externalCode>\",\n  \"sectionId\": \"<sectionId, read in task 3>\",\n  \"sectionType\": \"LONGDESCRIPTION\",\n  \"desc_en_US\": \"<p>As a Senior ABAP Developer you design, build and maintain custom developments on SAP S/4HANA.</p><ul><li>Design and build ABAP developments for S/4HANA</li><li>Review code and mentor other developers</li></ul>\",\n  \"desc_defaultValue\": \"<the same text, if en_US is the default language>\",\n  \"status\": \"A\"\n}\n\n# The answer lists each record with its own status and message: read them,\n# a 200 for the request does not mean every record was written."
+        }
+      ],
+      "check": "The new text shows in <b>Manage Job Profiles</b>, the API audit log shows Nina Das as the user, and the text as read back is recorded with its differences."
+    },
+    {
+      "title": "Measure the byte limit and the HTML rules",
+      "where": "Your API client and the script below",
+      "do": [
+        "Make test texts with the script: 3,900 and 4,100 bytes, counted with the tags, in English and in German.",
+        "Write each into a test section and record the result: accepted, cut, or refused with which message. In the UI the error reads like <i>The text entered is XXXX bytes. This must be less than XXXX bytes long.</i>",
+        "Write one text with each tag (<code>&lt;p&gt;</code>, <code>&lt;ul&gt;</code>, <code>&lt;li&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;br&gt;</code>, <code>&lt;br/&gt;</code>) and one with tags the design never writes (a link, a <code>style</code> attribute, a script). Read back and note for each tag: kept, changed, removed or refused. SAP lists <code>p</code>, <code>a</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>ol</code>, <code>ul</code> and <code>li</code> as the tags allowed in competency descriptions.",
+        "Test the line break on its own. An SAP KBA (3744690) reportedly links intermittent HTTP 500 errors on description upserts to line-break tags; if you see that, tell the CAP developer to write paragraphs instead of <code>&lt;br&gt;</code>.",
+        "Run the same size and tag tests on the requisition fields in task 8. SAP KBA 2081562 gives 4,000 characters for a requisition description; check whether the tenant counts characters or bytes.",
+        "Put the results into two tables of the write rules (task 11): limits per field, and tags per field."
+      ],
+      "code": [
+        {
+          "file": "make_text.py",
+          "lang": "python",
+          "text": "# make_text.py: build an HTML test text of an exact size in UTF-8 bytes\n# usage: python3 make_text.py 3900 en      python3 make_text.py 4100 de\nimport sys\n\nsize, lang = int(sys.argv[1]), sys.argv[2]\nword = \"Größenprüfung \" if lang == \"de\" else \"Size check \"\nhtml = \"<p>\"\nwhile len((html + word + \"</p>\").encode(\"utf-8\")) <= size:\n    html += word\nhtml += \"</p>\"\npad = size - len(html.encode(\"utf-8\"))\nhtml = html[:-4] + \"x\" * pad + \"</p>\"   # fill the last bytes with ASCII letters\nprint(len(html.encode(\"utf-8\")), \"bytes,\", len(html), \"characters\")\nwith open(f\"text_{size}_{lang}.html\", \"w\", encoding=\"utf-8\") as f:\n    f.write(html)"
+        }
+      ],
+      "check": "You know the real limit and the kept tags for each field, and the tag list of D4 is confirmed or corrected."
+    },
+    {
+      "title": "Write the second language",
+      "where": "Your API client; the UI in German",
+      "do": [
+        "Upsert the same row with <code>desc_de_DE</code> only, with the same keys. Read back and check that <code>desc_en_US</code> did not change. If it changed or emptied, the rule becomes: always send every language column you read.",
+        "Switch your UI to German (<b>Settings</b> → <b>Change Language</b>), open the profile in <b>Manage Job Profiles</b> and check the German text.",
+        "List the <code>desc_</code> columns in the metadata. A language without a column is not enabled in the tenant: the assistant must flag it, never write it into another language's column (FR-8).",
+        "Create a German requisition for the role and check that it copies the German text."
+      ],
+      "check": "German users and the German requisition see the German text, and the English text is unchanged."
+    },
+    {
+      "title": "Check drafts, activation and library items (check S1)",
+      "where": "<b>Manage Job Profiles</b>, <b>Manage Job Profile Content</b> and your API client",
+      "do": [
+        "Create a profile in the UI and leave it as a draft. Read it (<code>draft</code> should be <code>true</code>), write a section to it, activate it in the UI and read it again. Record whether an API write ever changes <code>draft</code>; do not use the API to activate until check S1 shows it works.",
+        "After your master write, create a new requisition for the role and check that it copies the new text: that is the NATIVE path of D4.",
+        "Open a requisition created before the write and check that it did not change: the copy is made when the requisition is created (A2).",
+        "In <b>Manage Job Profile Content</b> change the text of one responsibility that two profiles use, then open both profiles and record whether they show the change (check S1). The assistant's rule stays: write to the profile, never to a shared library item.",
+        "Find out how a profile gets a responsibility that no library item holds yet: a new library item first, or text on the profile's own row. This decides how the CAP developer writes new responsibilities from a master."
+      ],
+      "check": "The write rules say what state a master write leaves the profile in, how new requisitions pick it up, and how library sections are written."
+    },
+    {
+      "title": "Write the posting texts of a requisition (check S2)",
+      "where": "Your API client, on a requisition that is not posted (mock 2041), as Priya, as Meera and as the technical user",
+      "do": [
+        "Read the calling user's field permissions first (step 2, task 11) and write only fields with <code>3</code> or <code>7</code>. Record what Priya may write in pre-approved and in approved status.",
+        "Upsert the internal and external description through the parent requisition (below). <code>JobRequisitionLocale</code> cannot be upserted on its own (KBA 3302915), and the locale must be one the requisition supports.",
+        "Read back, then open the requisition: <b>Internal Posting Preview</b> and <b>External Posting Preview</b> show what candidates will see.",
+        "Without the Job Profile tab, this is the write path: record what SuccessFactors changed in the HTML. With the Job Profile tab, record exactly what happens: an error, no change, or the tab replaced by one text block. SAP says the tab's sections cannot be updated through OData (KBA 3658100), so this result decides the write path of flow F2.",
+        "With Talent Intelligence Hub, check where the written descriptions appear on <b>Job Requisition Details</b>.",
+        "Only on the test instance, update a posted test requisition once and watch its posting: SAP says any update of a requisition also updates its posting. In production the assistant never writes a posted job without a recruiter's decision."
+      ],
+      "code": [
+        {
+          "file": "Request: posting texts through the parent requisition",
+          "lang": "http",
+          "text": "POST https://<api-server>/odata/v2/upsert?$format=json\nAuthorization: Bearer <token of the calling user>\nContent-Type: application/json\n\n{\n  \"__metadata\": { \"uri\": \"JobRequisition(<jobReqId>L)\", \"type\": \"SFOData.JobRequisition\" },\n  \"jobReqLocale\": {\n    \"results\": [\n      {\n        \"__metadata\": { \"uri\": \"JobRequisitionLocale\", \"type\": \"SFOData.JobRequisitionLocale\" },\n        \"locale\": \"en_US\",\n        \"jobDescription\": \"<p>Internal posting: the locked core plus the internal-only sections.</p>\",\n        \"externalJobDescription\": \"<p>External posting: the locked core plus the external-only sections.</p>\"\n      }\n    ]\n  }\n}\n\n# Read back:\nGET https://<api-server>/odata/v2/JobRequisition(<jobReqId>)?$format=json&$expand=jobReqLocale"
+        }
+      ],
+      "check": "For this tenant's set-up you have a working write or a documented blocker, the HTML as read back, and the field permissions per persona and status."
+    },
+    {
+      "title": "Set up headers and footers",
+      "where": "<b>Admin Center</b> → <b>Recruiting</b> → <b>Manage Job Posting Header and Footer</b>; a test requisition",
+      "do": [
+        "Check the prerequisites: recruiting languages chosen in Admin Center (<b>Recruiting</b> → <b>Manage Recruiting Languages</b>), <b>Enable Job Description Header and Footer</b> on in Provisioning, the four header and footer fields in the requisition template, and the <b>Manage Job Posting Header and Footer</b> permission.",
+        "Choose <b>Take Action</b> → <b>Edit or Create New Content</b> and create a template, for example <code>JD Agent test</code> (the name cannot be changed later). Fill <b>Internal Header</b>, <b>External Header</b>, <b>Internal Footer</b> and <b>External Footer</b> for each <b>Locale</b> (<code>en_US</code> and <code>de_DE</code>).",
+        "Add it to a requisition with <b>Add Header and Footer Content</b>, or by API with <code>templateHeaderFooter</code> (below), or write the four texts directly.",
+        "Set a header and footer for every posting language. A language without them uses the default language's header and footer, so one posting mixes two languages (KBA 2081562).",
+        "Agree with HR where the locked legal text lives: in the profile's footer or in the requisition footers. Put the equal-opportunity statement into the external footer only (D4 audiences)."
+      ],
+      "code": [
+        {
+          "file": "Request: header and footer template on a requisition",
+          "lang": "http",
+          "text": "POST https://<api-server>/odata/v2/upsert?$format=json\nContent-Type: application/json\n\n{\n  \"__metadata\": { \"uri\": \"JobRequisition(<jobReqId>L)\", \"type\": \"SFOData.JobRequisition\" },\n  \"jobReqLocale\": [\n    { \"locale\": \"en_US\", \"templateHeaderFooter\": \"JD Agent test\" },\n    { \"locale\": \"de_DE\", \"templateHeaderFooter\": \"JD Agent test\" }\n  ]\n}\n\n# Or write the texts directly, per locale:\n#   \"intJobDescHeader\", \"intJobDescFooter\", \"extJobDescHeader\", \"extJobDescFooter\"\n#   (check the exact spelling in the Data Dictionary)"
+        }
+      ],
+      "check": "<b>Internal Posting Preview</b> and <b>External Posting Preview</b> show the right header and footer in each language."
+    },
+    {
+      "title": "Set the audience of each section (Job Profile tab only)",
+      "where": "<b>Admin Center</b> → <b>Manage Job Profile Templates</b>; a new test requisition",
+      "do": [
+        "For each template section select the gear icon → <b>Show in Job Requisition</b> → <b>Show in external posting</b>, <b>Show in internal posting</b> or both, as agreed in step 2 (for example career path internal only, benefits external only, the locked core on both).",
+        "Make sure the requisition template defines <code>extListingLayout</code>; SAP says <b>Show in external posting</b> does not work without it.",
+        "Create a new requisition and compare <b>Internal Posting Preview</b> with <b>External Posting Preview</b>.",
+        "Note the limits for the CAP developer: with the Job Profile tab the two postings differ by section, not by wording, so different internal wording needs an internal-only section (A2); and candidates see only the names of library items."
+      ],
+      "check": "Internal-only sections appear only in the internal preview, and external-only sections only in the external one."
+    },
+    {
+      "title": "Write the rules down for the CAP developer (step 16)",
+      "where": "<code>sf-write-rules.md</code> and an exported request collection, next to <code>sf-mapping.json</code>",
+      "do": [
+        "Fill the template below with what you proved: what to call, as whom, with which keys, the limits, the tags, the languages, drafts, library items, posting texts, and each error you saw with its message.",
+        "Export the Postman collection without tokens, keys or the private key; use variables for the server, the company and the IDs.",
+        "Add the rate limits that matter: <code>/odata/v2/upsert</code> and <code>/odata/v2/$batch</code> 25 requests per minute, <code>/odata/v2/JobRequisition</code> 50 per minute. In soft mode answers carry <code>RateLimit</code> headers instead of a 429, but re-rendering many requisitions after a master change must still stay under them.",
+        "Walk the CAP developer through it, and copy the S1 and S2 findings into the check log of step 21."
+      ],
+      "code": [
+        {
+          "file": "sf-write-rules.md (template)",
+          "lang": "markdown",
+          "text": "# sf-write-rules.md  (one page; keep it next to sf-mapping.json)\n\n## 1. Master to Job Profile Builder (flow F3, approveMaster)\n- Called as: the HR Head, through SFSF_USER. Permissions needed: <list from tests>\n- Find the profile: <query>; never touch subModule = jobReqProfile\n- Text sections: upsert JobProfileLocalizedData with externalCode + JobProfile_externalCode\n  + sectionId + sectionType + desc_<locale>. Keys come from a read in the same request.\n- Library sections: <how a responsibility, skill, education or condition is written>\n- Languages: <send all desc_ columns read | only the changed one>; columns that exist: <list>\n- Draft and active: <what a write does to an active profile; workflow request or not>\n- Placeholder sentences ({location}, {salary_range}, {work_model}): left out\n- Read back after the write; differences SuccessFactors makes: <list>\n\n## 2. Posting texts on requisitions (flows F1, F2, step 17)\n- Set-up of this tenant: <jpb_on_requisitions, tih_enabled>\n- Write path: <JobRequisition upsert with jobReqLocale | blocked, see S2>\n- Fields: jobDescription, externalJobDescription, <header and footer fields>\n- Who may write what in which status: <table from the field controls>\n- Headers and footers: <template by name | own text>; one per posting language\n\n## 3. Limits and HTML\n| Field | Limit (bytes or characters) | Error seen |\n| Tag | Profile section | Requisition field | Career site |\n\n## 4. Errors seen and their meaning\n| Call | Message | Cause | What the service does |\n\n## 5. Rate limits\n/odata/v2/upsert and $batch: 25 per minute; /odata/v2/JobRequisition: 50 per minute\n(soft mode on <date>: RateLimit headers, no 429)"
+        }
+      ],
+      "check": "The CAP developer can code the master write of <code>approveMaster()</code> and the posting texts of step 17 without new questions."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The upsert answers HTTP 200, but nothing changed.",
+      "fix": "Read the status and message of each record in the answer; one failed record does not fail the request."
+    },
+    {
+      "problem": "<code>[COE0018] Field [GUID] should be numeric</code> when writing a description.",
+      "fix": "Send the row's <code>externalCode</code>, read just before the write (KBA 3779309)."
+    },
+    {
+      "problem": "Writes as the HR Head are refused.",
+      "fix": "Check that security is on for the Job Profile object and that the HR Head's role has <b>Job Profile</b> view and edit under <b>Manage Job &amp; Skill Profile Visibility</b>, with a target population that includes the profiles."
+    },
+    {
+      "problem": "A German text is refused although it has fewer than 4,000 characters.",
+      "fix": "The limit is 4,000 bytes including tags. Count UTF-8 bytes, not characters."
+    },
+    {
+      "problem": "Intermittent HTTP 500 on description writes.",
+      "fix": "Write closed paragraphs (<code>&lt;p&gt;…&lt;/p&gt;</code>) instead of line breaks, and test again."
+    },
+    {
+      "problem": "Writing one language empties another.",
+      "fix": "If task 6 shows this, always send every language column you read."
+    },
+    {
+      "problem": "The header and footer button is missing on requisitions.",
+      "fix": "All four header and footer fields must be defined and permissioned in the template, and <b>Enable Job Description Header and Footer</b> must be on in Provisioning (KBA 2081562)."
+    },
+    {
+      "problem": "<i>Locale ... is not supported for templateId</i>.",
+      "fix": "Write only languages the requisition is posted in (<code>defaultLanguage</code>, <code>jobPostLanguage</code>)."
+    },
+    {
+      "problem": "A test write changed a live posting.",
+      "fix": "Test posted requisitions only on the test instance. In production a posted job always waits for a recruiter (<code>PENDING_RECRUITER</code>)."
+    },
+    {
+      "problem": "Profile descriptions imported with Integration Center do not appear.",
+      "fix": "SAP says long and short descriptions cannot be updated through Integration Center (KBA 3546014). Use the OData API, or <b>Manage Job Profile Content Import/Export</b> for bulk loads."
+    },
+    {
+      "problem": "A token or the private key ends up in a shared collection or in Git.",
+      "fix": "Keep them in local secret variables. If one leaks, register a new certificate and delete the old client."
+    }
+  ],
+  "done_when": [
+    "A master section has been written as the HR Head in English and in German, read back, seen in <b>Manage Job Profiles</b>, and copied by a new requisition.",
+    "The byte limits and the kept HTML tags are recorded for profile sections and for requisition fields.",
+    "The posting-text write path for this tenant's set-up is tested (or its blocker documented), with field permissions per persona and status.",
+    "A header and footer template exists in both languages, and the internal and external previews show the right sections.",
+    "<code>sf-write-rules.md</code> and the request collection without secrets are with the CAP developer, and the S1 and S2 findings are in the check log."
+  ],
+  "handover": "To the CAP developer for step 16 (the HR Head's approval writes the master) and step 17 (posting texts and the second language): <code>sf-write-rules.md</code>, the request collection, the fixtures, and the limit and tag tables. To the AI developer: the byte limit per section and the allowed tags, so the drafting flow G1 checks length against the real limits. Your S1 and S2 results carry over to step 21.",
+  "docs": [
+    {
+      "label": "OData API reference: JobProfile",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/489fa7182ae64c6c8d31bb4716e24ae2.html"
+    },
+    {
+      "label": "OData API reference: Upsert",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/c1330c5b2034472b909509fafcfe1471.html"
+    },
+    {
+      "label": "Registering Your OAuth2 Client Application",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/6b3c741483de47b290d075d798163bc1.html"
+    },
+    {
+      "label": "Generating a SAML Assertion",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/4e27e8f6ae2748ab9f23228dd6a31b06.html"
+    },
+    {
+      "label": "Requesting an Access Token",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/223bc880027b4da7983e2f60c49d3992.html"
+    },
+    {
+      "label": "Enabling API Audit Logs",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/6f4784d2f5694cf8842cef8c84bcb55c.html"
+    },
+    {
+      "label": "Text Limitation Errors When Creating Job Profile Content",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/5aa01211bb64422ba4115d423522f97d.html"
+    },
+    {
+      "label": "List of Supported HTML Tags in Competency Descriptions",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/61ddbb9700354929afa4c952c23147d9.html"
+    },
+    {
+      "label": "Configuring Sections for Your Job Profile Templates",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/0896db039fb6406eaa9e0144e95ea9ab.html"
+    },
+    {
+      "label": "OData API reference: JobRequisition",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/5511f05d636f414084a22909bc35f509.html"
+    },
+    {
+      "label": "OData API reference: JobRequisitionLocale",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/d707018399ec4b7c98d223173b320e68.html"
+    },
+    {
+      "label": "Creating and Editing Job Posting Header and Footer Templates",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/4595ce1d26654609a4af7db53a55f6fa.html"
+    },
+    {
+      "label": "Enabling and Updating Header and Footer Fields",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/55bc4107928947e983aca32c0287f17d.html"
+    },
+    {
+      "label": "Job Descriptions (posting previews)",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/2e2c351df085477aa499e034a458671f.html"
+    },
+    {
+      "label": "Rate Limits",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/335e2bb91fd34f5ba3ff5bfcf00ba4aa.html"
+    },
+    {
+      "label": "SAP KBA 3031657: generate SAML assertions with SAP's offline tool",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3031657"
+    },
+    {
+      "label": "SAP KBA 3779309: JobProfileLocalizedData upsert needs externalCode",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3779309"
+    },
+    {
+      "label": "SAP KBA 3302915: upsert JobRequisitionLocale through JobRequisition",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3302915"
+    },
+    {
+      "label": "SAP KBA 2081562: Job Posting Header and Footer",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2081562"
+    }
+  ],
+  "verify": [
+    "S1: whether an API write to an active profile keeps it active, turns it into a draft, or starts a Job Profile Builder workflow request.",
+    "S1: whether a write of <code>desc_de_DE</code> alone leaves <code>desc_en_US</code> unchanged.",
+    "S1: how library rows (<code>jobResponsibilityContents</code> and the others) point to library items, whether a profile can hold its own text for a responsibility, and whether editing a library item changes existing profiles. Take the property names of the content entities from the Data Dictionary.",
+    "S1: that the 4,000-byte limit, which SAP documents for <b>Manage Job Profiles</b>, also applies to API writes.",
+    "S1: whether <code>&lt;br&gt;</code> causes HTTP 500 on description upserts; KBA 3744690 is said to describe this, but I could not open it.",
+    "S2: what an upsert of <code>jobReqLocale/jobDescription</code> does on a requisition with the Job Profile tab (KBA 3658100 says the tab's sections cannot be updated through OData).",
+    "S2: which HTML tags the requisition editor and the career site keep, and whether the 4,000-character requisition limit (KBA 2081562) counts characters or bytes.",
+    "S2: whether <code>templateHeaderFooter</code> works in an upsert of an existing requisition; SAP's sample shows it when a requisition is created.",
+    "S5: whether the HR Head also needs <b>Manage Job Profiles</b> or <b>Manage Job Profile Content</b> edit rights for API writes, on top of the Job Profile object permission."
+  ]
+}

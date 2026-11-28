@@ -1,0 +1,135 @@
+[
+  {
+    "step": 4, "owner": "cap", "title": "CAP service and data model", "time": "3 to 4 days",
+    "goal": "jd-srv exists with the data model and the OData service, every entity and action has its scope, and it can call jd-ai's stubs with a token.",
+    "inputs": ["The section mapping and test-data list (step 2).", "The jd-ai API contract in OpenAPI (step 3).", "The scopes in <code>xs-security.json</code> (step 1)."],
+    "build": [
+      "The CDS model of the nine tables (<a href=\"../design/index.html#database\">C3.4</a>, D5), keyed by SuccessFactors IDs: JSON in <code>LargeString</code> columns, embeddings as <code>Vector</code>, statuses as enums.",
+      "The OData V4 service <code>JDService</code> at <code>/odata/v4/jd</code>, with <code>@requires</code> on every entity and action (<a href=\"../design/index.html#apis\">C3.3</a>).",
+      "A client for jd-ai, generated from or checked against the OpenAPI contract: a client-credentials token from XSUAA that carries <code>AI.Invoke</code>, the time limits and error mapping from the contract.",
+      "Local development: <code>cds watch</code> with SQLite, one mocked user per persona with that persona's scopes, and jd-ai running locally in stub mode.",
+      "Tests with <code>cds.test</code>: the scope on each entity and action, and a call to jd-ai's stub."
+    ],
+    "done_when": ["Each persona's mocked user sees and does only what its scope allows.", "A test calls <code>/ai/draft</code> on jd-ai's stub with a token and gets schema-valid JSON back.", "The model deploys to an HDI container in the dev space (with the BTP developer)."],
+    "handover": "The data model and the OData API to everyone; the API for the pages in step 9."
+  },
+  {
+    "step": 5, "owner": "cap", "title": "Test data and a SuccessFactors stub for automated tests", "time": "2 days",
+    "goal": "Automated tests run without the SuccessFactors test instance, on data recorded from it.",
+    "inputs": ["The test data in the SuccessFactors test instance (step 2).", "The destinations to the test instance (step 1)."],
+    "build": [
+      "Record the responses for the step-2 test data from the test instance: <code>RoleEntity</code>, <code>JobProfile</code>, <code>JobRequisition</code>, <code>JobRequisitionLocale</code>, <code>TodoEntryV2</code>. Keep the people synthetic.",
+      "A small stub that serves them under the same OData paths, so jd-srv's code does not change between stub and real system.",
+      "CAP profiles: the stub for automated tests and CI; the real test instance through <code>cds bind</code> (hybrid testing) for manual tests.",
+      "A short note of anything the stub cannot imitate, such as permissions per user (check S5)."
+    ],
+    "done_when": ["The test suite runs in CI against the stub.", "The same sample requisitions give the same results against the stub and against the test instance."],
+    "handover": "The stub and recorded data, for every later CAP step and for the AI developer's tests."
+  },
+  {
+    "step": 8, "owner": "cap", "title": "Draft and refine actions; rule checks", "time": "1 week",
+    "goal": "A manager's draft and refinements are created through jd-ai's drafting flow G1, checked again in CAP, stored as versions and logged.",
+    "inputs": ["jd-srv and its data model (step 4).", "The stub (step 5).", "The drafting flow G1 and the shared file of rule test cases (step 7)."],
+    "build": [
+      "The actions <code>draft(roleId, mode, instruction)</code> and <code>Drafts.refine(instruction)</code>: gather the active master, the manager's current version, the locked sections, the rule settings and the <code>ACTIVE</code> market results, then call <code>/ai/draft</code>.",
+      "The rule checks in CAP, run again on what comes back: locked sections, required skills, the word list for promises (FR-15), inclusive language, pay range, length. They pass the same shared test cases as jd-ai's check step.",
+      "Store <code>JD_VARIANT</code> as a draft, with <code>REQUESTED_BY</code> from the token; keep each refinement as a version.",
+      "Write <code>AUDIT_LOG</code> with the prompt, model, tokens and jd-ai's step log."
+    ],
+    "done_when": ["A draft for a step-2 role returns in under 20 seconds (FR-1).", "No draft ever changes a locked section.", "The shared rule test cases pass in both services.", "Each draft has an audit line with tokens and the step log."],
+    "handover": "The draft API for the Draft page (step 9)."
+  },
+  {
+    "step": 9, "owner": "cap", "title": "Workbench pages: My roles and Draft", "time": "1 to 1.5 weeks",
+    "goal": "The hiring manager's two pages work against jd-srv, as in the mock screens.",
+    "inputs": ["The draft API (step 8).", "The mock screens (<a href=\"../mockups/index.html\">mockups</a>) as the reference."],
+    "build": [
+      "A freestyle SAPUI5 app on the OData V4 model, in SAP Fiori's Horizon look.",
+      "My roles: the manager's roles and open requisitions, read from SuccessFactors as the manager (<code>SFSF_USER</code>), so only what SuccessFactors allows appears.",
+      "Draft: the instruction box and quick asks, versions, the comparison with locked sections greyed, the checks with what the AI fixed in its own draft, and the evidence card.",
+      "Texts in i18n files, ready for a second language; a deep link to one role's draft (check S8)."
+    ],
+    "done_when": ["The manager's walkthrough steps of the mock work against jd-srv with the test instance.", "Only the manager's own requisitions appear.", "The pages work at phone width and with a keyboard."],
+    "handover": "The pages, for the apply step (10) and for the first deployment (13)."
+  },
+  {
+    "step": 10, "owner": "cap", "title": "Approve and apply", "time": "1 week",
+    "goal": "A manager approves a version and it is written to the chosen requisitions, or sent to HR when the change is big.",
+    "inputs": ["The Draft page (step 9).", "<code>/ai/check</code> for the deviation (step 7)."],
+    "build": [
+      "<code>Drafts.apply(requisitions)</code>: the deviation score through <code>/ai/check</code>, then <code>APPROVED</code> or <code>PENDING_HR</code> (FR-5).",
+      "Render the JD per language and audience (D4); write it to each requisition as the manager (<code>SFSF_USER</code>) only when it differs; read it back and store the hashes in <code>REQ_JD_LINK</code>.",
+      "Posted requisitions go to the recruiter queue instead of being written.",
+      "Notifications when something waits: an email and a SuccessFactors to-do item (<code>TodoEntryV2</code>, category 41)."
+    ],
+    "done_when": ["A small change is written to two unposted requisitions as the manager and read back.", "A big change waits for HR.", "A posted requisition goes to the queue.", "A manager cannot apply to a requisition they may not edit in SuccessFactors."],
+    "handover": "Applied versions, for new requisitions (step 11)."
+  },
+  {
+    "step": 11, "owner": "cap", "title": "New requisitions (F2) and the recruiter queue", "time": "1 week",
+    "goal": "New requisitions get the right version without AI, hand edits are never overwritten, and the recruiter decides what the assistant must not.",
+    "inputs": ["Apply (step 10).", "The event set-up from the SuccessFactors consultant (checks S3 and S7)."],
+    "build": [
+      "<code>POST /events/requisition</code> for the requisition event, and <code>POST /jobs/poll</code> for the 10-minute check.",
+      "The resolution rule (which version applies) and the write decision table (<a href=\"../design/index.html#d4\">D4</a>, F2).",
+      "Hand edits found by their hashes are left alone (FR-12) and listed for the recruiter; promises typed into SuccessFactors are flagged.",
+      "The recruiter queue page and its <code>decide(choice)</code> action."
+    ],
+    "done_when": ["A requisition created in the test instance gets the manager's version within 10 minutes, with no AI call.", "A hand-edited requisition is not overwritten and appears in the queue.", "The recruiter's choices are written and logged."],
+    "handover": "A complete Phase 1 app for the first deployment (step 13)."
+  },
+  {
+    "step": 16, "owner": "cap", "title": "HR page, HR Head approvals and re-merge (F3)", "time": "1.5 weeks",
+    "goal": "HR approves big changes and drafts master changes; the HR Head approves them; an approved master reaches Job Profile Builder and every manager's version.",
+    "inputs": ["The rules for writing to Job Profile Builder (step 14).", "The re-merge flow G2 (step 15)."],
+    "build": [
+      "Approvals: approve, or reject with a reason.",
+      "The master editor: <code>draftMaster(instruction)</code> through <code>/ai/draft</code> in master mode, then <code>submitMaster()</code> to the HR Head.",
+      "HR Head approvals: <code>approveMaster()</code> and <code>rejectMaster(reason)</code>; nobody approves their own request (FR-16).",
+      "On approval: write the master to Job Profile Builder as the HR Head, following step 14's rules, and read it back. Then a background job calls <code>/ai/merge</code> in batches and stores each result (moved, or <code>NEEDS_REBASE</code> with the AI's proposal).",
+      "Re-render open, unposted requisitions; posted ones wait for the recruiter. Notify the managers with clashes."
+    ],
+    "done_when": ["The mock's HR and HR Head walkthrough steps work against jd-srv.", "An approved master appears in Job Profile Builder and reads back the same.", "Managers' versions move onto it; a clash reaches the manager with the AI's proposal."],
+    "handover": "Master versions and re-merge, for the nightly import (step 17)."
+  },
+  {
+    "step": 17, "owner": "cap", "title": "Nightly import (F0), second language, internal and external postings", "time": "1 week",
+    "goal": "Edits made directly in SuccessFactors become master versions by morning, every version exists in a second language, and each JD gives an internal and an external posting.",
+    "inputs": ["The HR page and re-merge (step 16).", "Translation through <code>/ai/translate</code> (step 15).", "The posting fields (step 14)."],
+    "build": [
+      "<code>POST /jobs/nightly</code>: read job profiles changed in SuccessFactors (by hash), store them as new master versions marked as edited in SuccessFactors, and start the re-merge (F0, FR-13).",
+      "A second language: translate each master and version through <code>/ai/translate</code>; flag a missing translation, never skip it (FR-8).",
+      "Internal and external postings (FR-11): the same locked core, with internal-only and external-only sections; checks on both."
+    ],
+    "done_when": ["An edit made in Job Profile Builder appears as a new master version the next morning.", "Each approved version has its second language.", "Internal and external texts differ only where the rules allow."],
+    "handover": "Phase 2 complete; the jobs are scheduled in step 18."
+  },
+  {
+    "step": 20, "owner": "cap", "title": "Market research page, HR Head approval, evidence on the Draft page", "time": "1 week",
+    "goal": "HR runs market research, the HR Head approves new results, and drafts use only approved results.",
+    "inputs": ["The market research flow G3 (step 19).", "Scheduled jobs and the market data key (step 18)."],
+    "build": [
+      "<code>MarketResearch</code> and <code>runResearch(roleId, location)</code>: call <code>/ai/research</code> with the IDs already in <code>POSTING_SEEN</code> and how many matched, the allowed nearby cities and the skills library names.",
+      "Store the facts in <code>POSTING_SEEN</code>; compute the shares and pay percentiles for <code>MARKET_BENCHMARK</code> with status <code>PENDING</code>, who ran it, and G3's searches and reasons.",
+      "<code>approveResearch()</code> and <code>rejectResearch(reason)</code> for the HR Head; drafts read only <code>ACTIVE</code> results.",
+      "<code>POST /jobs/market</code>: the quarterly run per role and city, as one batch for the HR Head.",
+      "The Market research page as in the mock, including how the search went."
+    ],
+    "done_when": ["A rerun reads only new postings.", "New results wait for the HR Head, and drafts use them only after approval.", "A widened search shows each search and its reason."],
+    "handover": "Phase 3 complete, ready for go-live."
+  },
+  {
+    "step": 23, "owner": "cap", "title": "Cut-over to production; fix what the checks find", "time": "3 to 5 days",
+    "goal": "The app runs against production SuccessFactors with real users, after the fixes the real-tenant checks called for.",
+    "inputs": ["Production subaccount and connection (step 22).", "The results of the real-tenant checks (step 21)."],
+    "build": [
+      "Fix what the checks found: field names, HTML tags that do not survive, event timing.",
+      "Production settings: locked sections, approval thresholds, market sources, languages.",
+      "A first import of the masters from production Job Profile Builder (the nightly job, run once by hand).",
+      "A switch that turns off all writes to SuccessFactors, for a quick rollback.",
+      "Smoke tests per persona with pilot users, read-only first."
+    ],
+    "done_when": ["The first import ran in production.", "A pilot manager drafted and applied a version to a pilot requisition.", "A day of normal use with no errors in the logs."],
+    "handover": "A running production app for the evaluation on real JDs (step 24) and acceptance tests (step 25)."
+  }
+]

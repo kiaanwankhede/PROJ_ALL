@@ -1,0 +1,376 @@
+{
+  "step": 21,
+  "owner": "sf",
+  "title": "Real-tenant checks and production set-up",
+  "goal": "Checks S1, S2, S3, S5, S7 and S8 (and S4 only if past-hire patterns are switched on) are run on the test instance, each with evidence and a verdict in a check log; and the production SuccessFactors tenant is ready for go-live: permission roles, the requisition template, the home-page entry point, the to-do permission, the requisition event, the technical user, a backup and checked data.",
+  "why": "Every fact marked ◐ in the design waits for these checks, and the CAP developer fixes what they find in the cut-over (step 23). Production must be ready before the BTP developer connects it (step 22). Start the checks on the test instance as soon as step 2 is done: a difference found early costs less.",
+  "time": "8 to 10 days: 4 to 5 days of checks spread over Phases 1 to 3, then 3 to 5 days of production set-up with the client's administrator",
+  "inputs": [
+    "Steps 2 and 14: the mapping, the test data, the write rules, the API client and the first S1 and S2 results.",
+    "jd-srv and the workbench deployed in the test subaccount (step 13), connected to the test instance through <code>SFSF_USER</code> and <code>SFSF_TECH</code>, and the BTP developer's time for S5, S7 and S8.",
+    "The jd-srv event endpoint <code>POST /events/requisition</code> and an OAuth client that SuccessFactors may use to call it, from the CAP and BTP developers.",
+    "For production: a named client administrator who makes or approves each change, the client's change process, and an agreed change window.",
+    "The design: <a href=\"../design/index.html#rt\">the real-tenant checks</a>, <a href=\"../design/index.html#d9\">D9</a>, <a href=\"../design/index.html#c3\">C3</a> (entry point, to-do items) and <a href=\"../design/index.html#f2\">F2</a> (events and the 10-minute poll)."
+  ],
+  "concepts": [
+    {
+      "term": "Real-tenant check",
+      "meaning": "A short, scripted test of one design assumption (S1 to S9) on a real tenant, recorded with evidence and a verdict: confirmed, different (and how), blocked (and by what) or not run (and why)."
+    },
+    {
+      "term": "Intelligent Services Center (ISC)",
+      "meaning": "The Admin Center tool that lists SuccessFactors business events, such as <b>Update of Job Requisition</b>, and runs an Integration Center integration when one happens. It reached end of development on 13 November 2026: existing integrations keep working, but SAP adds no new events."
+    },
+    {
+      "term": "SAP Cloud Application Event Hub",
+      "meaning": "SAP's service for events between SAP cloud systems, set up in the BTP cockpit. SuccessFactors Recruiting publishes <code>sap.sf.recruiting.JobRequisition.Updated.v1</code> there, and SAP recommends it for new event-driven integrations."
+    },
+    {
+      "term": "Integration Center",
+      "meaning": "A SuccessFactors tool to build integrations without code. Here it sends a REST call to jd-srv when the requisition event fires."
+    },
+    {
+      "term": "Security Center",
+      "meaning": "The Admin Center tool that keeps keys and OAuth configurations for outbound calls, for example the client-credentials configuration Integration Center uses to call jd-srv."
+    },
+    {
+      "term": "Principal propagation",
+      "meaning": "BTP passes the signed-in user to SuccessFactors, which then runs each call with that user's permissions. The SAML assertion behind it must name the user by their SuccessFactors user ID."
+    },
+    {
+      "term": "Quick link and UI Integration Card",
+      "meaning": "Two ways to open the workbench from the home page: a custom quick link (a URL shown to a target group) or a UI Integration Card (a small card built on BTP, shown in the <b>Explore More</b> section of the home page)."
+    },
+    {
+      "term": "To-do category 41",
+      "meaning": "<b>Complete Task for External Integration</b>: the to-do category that outside apps may create through <code>TodoEntryV2</code>. Status 2 makes an item visible; status 3 marks it done."
+    },
+    {
+      "term": "Configuration Transport Center",
+      "meaning": "An Admin Center tool that moves platform configuration, including permission roles, permission groups and Integration Center definitions, between tenants. SAP says it does not support Job Profile Builder."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Start the check log",
+      "where": "<code>checks-log.json</code> (or a sheet with the same columns), shared with the team",
+      "do": [
+        "Copy the template below: one entry per check, with the tenant, the date, who ran it, the steps, the evidence, the verdict and the follow-up.",
+        "Use only these verdicts: <code>confirmed</code>, <code>different</code> (say how), <code>blocked</code> (say by what) and <code>not run</code> (say why).",
+        "Keep evidence as screenshots and request and response files with personal data replaced. Never store tokens, keys or secrets in it.",
+        "Give every <code>different</code> or <code>blocked</code> a follow-up with an owner: usually the CAP developer in step 23, sometimes the BTP developer in step 22."
+      ],
+      "code": [
+        {
+          "file": "checks-log.json",
+          "lang": "json",
+          "text": "{\n  \"tenant\": \"<test company ID>\",\n  \"release\": \"<for example 2H 2026>\",\n  \"checks\": [\n    {\n      \"id\": \"S1\",\n      \"title\": \"JobProfile read and upsert, drafts, length limits, library items\",\n      \"run_by\": \"<name>\", \"date\": \"<YYYY-MM-DD>\",\n      \"steps\": [\"<what you did, in order>\"],\n      \"evidence\": [\"<file names: screenshots, request and response files without personal data>\"],\n      \"verdict\": \"<confirmed | different | blocked | not run>\",\n      \"finding\": \"<what is true on this tenant, if different from the design>\",\n      \"follow_up\": { \"owner\": \"<CAP developer | BTP developer | SuccessFactors consultant>\", \"step\": 23, \"what\": \"<change>\" }\n    },\n    { \"id\": \"S2\", \"title\": \"Requisition JD write path, HTML tags, manager and location property names\" },\n    { \"id\": \"S3\", \"title\": \"Integration Center event for Update of Job Requisition: delay, does creation fire it\" },\n    { \"id\": \"S4\", \"title\": \"Hired applications and resumes (only if past-hire patterns are on)\" },\n    { \"id\": \"S5\", \"title\": \"IAS user to SuccessFactors user mapping; calls as the user; their API permissions\" },\n    { \"id\": \"S6\", \"title\": \"Joule Studio MCP destinations\", \"verdict\": \"not run\", \"finding\": \"Solution 1 only\" },\n    { \"id\": \"S7\", \"title\": \"SAP Cloud Application Event Hub events for job requisitions\" },\n    { \"id\": \"S8\", \"title\": \"Quick link or UI Integration Card, deep links, where category 41 to-do items appear\" },\n    { \"id\": \"S9\", \"title\": \"OAuth client with the service's certificate\", \"verdict\": \"not run\", \"finding\": \"Solution 3 only\" }\n  ]\n}"
+        }
+      ],
+      "check": "The log has an entry for S1 to S9, with S6 and S9 marked <code>not run</code> because they belong to the other solutions."
+    },
+    {
+      "title": "Run S1: job profile read, write, drafts, limits and library items",
+      "where": "Test instance; your API client and the test workbench",
+      "do": [
+        "Copy your step 14 results (tasks 3 to 7) into the log: keys, the upsert payload, draft behaviour, the byte limit, the kept tags and the second language.",
+        "Repeat the master write through the workbench: as the HR Head, approve a master change in the test workbench, then check in the <b>OData API Audit Log</b> that jd-srv wrote it as her and read it back.",
+        "Finish the library test: change a library item that two profiles use and record whether the existing profiles changed.",
+        "Record the verdict and what the CAP developer must change, if anything."
+      ],
+      "check": "S1 has evidence for the read, the upsert, draft behaviour, the byte limit, library items and the second language."
+    },
+    {
+      "title": "Run S2: requisition write path, HTML and property names",
+      "where": "Test instance; requisitions from the test-data list",
+      "do": [
+        "Record the write path that worked in step 14 (task 8) for this tenant's set-up, or the blocker. If the Job Profile tab cannot be written, record what the team decided with the CAP developer.",
+        "Look for the link between a requisition and its own profile copy: list the <code>JobProfile</code> rows with <code>subModule</code> <code>jobReqProfile</code> (request below) and look for a property or navigation that holds the <code>jobReqId</code>.",
+        "Record the HTML as read back for each tag the design writes, and check the external posting in <b>External Posting Preview</b> and on the test career site.",
+        "Confirm the paths of the hiring manager's user ID and of the location code on two requisitions from different locations.",
+        "Apply through the workbench as Priya to a requisition she may edit and to one she may not: the second must be refused (FR-14)."
+      ],
+      "code": [
+        {
+          "file": "Request: requisition profile copies",
+          "lang": "http",
+          "text": "# Requisition copies of job profiles; look for a property or navigation that holds the jobReqId.\n# If the filter is refused, drop it and filter the answer by hand.\nGET https://<api-server>/odata/v2/JobProfile?$format=json&$filter=subModule eq 'jobReqProfile'&$select=externalCode,name,draft,subModule&$top=20"
+        }
+      ],
+      "check": "S2 has the write path, the HTML table, the profile-copy link (or <i>not found</i>) and the two property paths."
+    },
+    {
+      "title": "Run S3: the Integration Center event for Update of Job Requisition",
+      "where": "<b>Admin Center</b> → <b>Security Center</b> → <b>OAuth Configurations</b>; <b>Admin Center</b> → <b>Intelligent Services Center</b>",
+      "do": [
+        "Get from the BTP developer the token URL, client ID and client secret of the client that may call <code>/events/requisition</code>. In <b>Security Center</b> → <b>OAuth Configurations</b> → <b>Add</b>, choose <b>OAuth 2.0</b> with the grant type <b>Client_Credentials</b> and enter them. Do not put the secret anywhere else.",
+        "In <b>Intelligent Services Center</b> open the event <b>Update of Job Requisition</b>, go to <b>Activities</b> → <b>Custom Activities</b> → <b>Integration</b>, and choose <b>Create Integration</b>. Pick <b>REST</b> as the destination type and JSON as the format, then <b>Create</b>.",
+        "In Integration Center keep the business keys on <b>Configure Fields</b> (the requisition ID); jd-srv reads the rest itself (F2). On <b>Destination Settings</b> enter the REST API URL <code>https://&lt;jd-srv-test-host&gt;/events/requisition</code>, choose <b>OAuth</b> as the authentication type with your configuration, and the method <b>POST</b>. Save, then choose <b>Go to ISC</b>.",
+        "Trigger it four ways: edit an approved requisition, approve a pre-approved one, close one, and create a new one. For each, record whether the event fired (<b>Event Monitoring</b> in ISC), the delay until jd-srv received it, and the payload.",
+        "Record whether creation fires the event. The design expects it to fire only for approved or closed requisitions, so new ones may arrive through the 10-minute poll until they are approved.",
+        "Note for the CAP developer: an Integration Center run fails if the endpoint does not answer within five minutes, and it stops on 401 and 403."
+      ],
+      "check": "S3 lists which actions fire the event, the delay for each, and a sample payload."
+    },
+    {
+      "title": "Run S7: requisition events through SAP Cloud Application Event Hub",
+      "where": "With the BTP developer: BTP cockpit → <b>System Landscape</b>; SuccessFactors test instance",
+      "do": [
+        "Check the prerequisites with the BTP developer: an enterprise BTP account with the Event Hub entitlement, the SuccessFactors system in <b>System Landscape</b>, and event distribution in the tenant's region. If the tenant runs in DC50, DC52 or DC62, open an SAP incident on the component <code>LOD-SF-INT-INC</code> to enable Event Hub.",
+        "The BTP developer creates the formation, adds the event <code>sap.sf.recruiting.JobRequisition.Updated.v1</code> as an integration dependency by hand (SAP says automatic discovery is not available for SuccessFactors yet), subscribes jd-srv and enables the subscription.",
+        "Repeat the four actions of S3 and record which ones produce an event, the delay, and the payload (CloudEvents format).",
+        "Decide with the team which event path production uses: Event Hub if S7 passes, otherwise the ISC integration of S3. Keep the 10-minute poll either way (F2)."
+      ],
+      "check": "S7 has a verdict, a payload sample and the decision on the production event path."
+    },
+    {
+      "title": "Run S5: user mapping and calls as the user",
+      "where": "Test workbench; test instance → <b>API Center</b> → <b>OData API Audit Log</b>",
+      "do": [
+        "Sign in to the test workbench through IAS as each persona. Compare the SuccessFactors user ID the workbench uses with the user's ID in SuccessFactors.",
+        "Open My roles as Priya and as Rahul: each sees only requisitions where they are an operator. In the audit log, each call carries the signed-in user, not the technical user.",
+        "Try to apply as Priya to Rahul's requisition: SuccessFactors must refuse it (FR-14).",
+        "Record which SuccessFactors permissions each persona needed for the calls made as them. If a call fails only for lack of an OData permission, record which one fixed it.",
+        "If calls fail with 401, check with the BTP developer that the assertion names the user by the SuccessFactors user ID, not the user name or email."
+      ],
+      "check": "S5 shows the ID mapping for all five personas and the permissions each one needed."
+    },
+    {
+      "title": "Run S8: entry point, deep links and to-do items",
+      "where": "<b>Admin Center</b> → <b>Manage Home Page</b> → <b>Quick Links</b>; your API client as the technical user",
+      "do": [
+        "Create a test quick link: <b>Create Link</b> → title <b>JD Workbench</b> (add translations with <b>Translate</b>) → target <b>URL</b> with the test workbench URL, <b>Open Link in New Window/Tab</b> on, <b>Show in App</b> set to <b>Web Only</b> → <b>Target Group</b>: the test permission groups → <b>Active Period</b>: <b>Always</b> → save. New links start disabled, so turn on <b>Enabled</b>; changes can take 5 minutes to show.",
+        "Click it as Priya: the workbench opens without a password prompt (single sign-on through IAS).",
+        "Create a to-do item for Priya as the technical user (below): category 41, status 2, a <code>linkUrl</code> to one requisition's draft. Look for it in the To-Do panel, on the home page and in the mobile app; SAP's two category tables disagree on whether category 41 shows on the web home page.",
+        "Click the to-do link: it must open that draft after sign-in (the deep link). Then set the item to status 3 and check that it disappears.",
+        "Optional: assess a UI Integration Card with the BTP developer. It needs SAP Business Application Studio, the Extensibility service destination with <code>WebIDEUsage</code> set to <code>SuccessFactorsExtensionCard</code>, the <b>Deploy Integration Extensions to SAP SuccessFactors</b> permission, a Security Center destination, and then <b>Manage Home Page</b> → <b>UI Integration Cards</b>. Record whether it is worth the effort over the quick link."
+      ],
+      "code": [
+        {
+          "file": "Request: category 41 to-do item",
+          "lang": "http",
+          "text": "POST https://<api-server>/odata/v2/TodoEntryV2?$format=json\nAuthorization: Bearer <token of the technical user>\nContent-Type: application/json\n\n{\n  \"__metadata\": {},\n  \"todoEntryName\": \"Your version of Senior ABAP Developer needs a look\",\n  \"status\": 2,\n  \"categoryId\": \"41\",\n  \"linkUrl\": \"https://<workbench-test-url>/<route to the draft of one requisition>\",\n  \"dueDate\": \"/Date(<epoch milliseconds>+0000)/\",\n  \"userNav\": {\n    \"__metadata\": { \"uri\": \"https://<api-server>/odata/v2/User('<Priya's user ID>')\", \"type\": \"SFOData.User\" }\n  }\n}\n\n# status: 2 = current (visible), 3 = done. 0 and 1 are not visible to users.\n# Read Priya's items:  GET .../odata/v2/TodoEntryV2?$format=json&$filter=categoryId eq '41' and status eq 2"
+        }
+      ],
+      "check": "S8 records where category 41 items appear, whether the deep link works, and which entry point production gets."
+    },
+    {
+      "title": "S4: only if past-hire patterns are switched on",
+      "where": "Test instance; your API client as the technical user",
+      "do": [
+        "Ask HR and legal whether past-hire patterns (FR-3) are approved. If not, mark S4 <code>not run</code> with the reason and skip this task.",
+        "If they are: add only the permissions to read hired applications to the technical user's role, then query <code>JobApplication</code> for recent hires and record whether anonymized applications are marked and whether resumes can be read.",
+        "Record the reference of the data protection impact assessment before any hire data leaves SuccessFactors."
+      ],
+      "check": "S4 is either <code>not run</code> with a reason, or has evidence and the legal approval reference."
+    },
+    {
+      "title": "Plan the production changes and take a backup",
+      "where": "A change list approved by the client; production <b>Admin Center</b> → <b>Manage Job Profile Content Import/Export</b> and <b>Scheduled Job Manager</b>",
+      "do": [
+        "Write the production change list: each change (permission roles, template changes, header and footer templates, technical user, event, quick link, to-do permission), where it is made, who makes it, when, how to check it and how to undo it.",
+        "Get it approved through the client's change process and agree the change window.",
+        "Back up the job profile data before any change: <b>Manage Job Profile Content Import/Export</b> → <b>Download Data Import File Template</b> → pick the content type → <b>Yes</b> to include existing data; then download the CSV in <b>Scheduled Job Manager</b> (<b>Download Status</b>). Do it for job profiles and each content type the assistant writes.",
+        "Ask the administrator to save the current requisition template XML and screenshots of the permission roles you will change."
+      ],
+      "check": "The change list is approved, and the backup files are stored where the support team can find them."
+    },
+    {
+      "title": "Set up the production permission roles",
+      "where": "Production <b>Admin Center</b> → <b>Configure Object Definitions</b>, <b>Manage Permission Roles</b>, <b>Manage Permission Groups</b>",
+      "do": [
+        "Turn on security for the Job Profile object if it is not on yet (as in step 2), and check with one HR user that <b>Manage Job Profiles</b> still works as before.",
+        "Create the roles that S5 proved necessary: the HR Head's edit on <b>Job Profile</b> (for master writes), the technical user's <code>JD Technical API</code> role, and any extra permission a persona needed. Move them with <b>Configuration Transport Center</b>, which supports permission roles and groups, or recreate them by hand from your test notes.",
+        "Grant them to the real groups HR names (HR Heads, HR business partners), starting with the pilot users of step 25.",
+        "Do not copy test users, test groups or test data into production."
+      ],
+      "check": "A real HR Head can open the role profiles in <b>Manage Job Profiles</b>, and the roles match the change list."
+    },
+    {
+      "title": "Apply the template and Job Profile Builder changes",
+      "where": "Production <b>Admin Center</b> → <b>Manage Templates</b> (or Provisioning through the partner), <b>Manage Job Profile Templates</b>, <b>Manage Job Posting Header and Footer</b>",
+      "do": [
+        "Apply only the requisition template changes proven on the test instance (field permissions, header and footer fields, <code>jobRole</code>). Do not change <b>Use Job Profiles in Requisitions</b> or other set-up switches unless the client decided so.",
+        "Refresh the API metadata after the change (<b>OData API Metadata Refresh and Export</b>).",
+        "Check the <b>Show in Job Requisition</b> and posting options of each Job Profile Builder template section against <code>sf-mapping.json</code>.",
+        "Create the header and footer templates in every posting language.",
+        "Open one existing production requisition that is not posted, read only, and check that nothing changed in its JD."
+      ],
+      "check": "The production template, the section options and the header and footer templates match the change list, and the metadata shows the expected fields."
+    },
+    {
+      "title": "Prepare the technical user, the event, the to-do permission and the quick link",
+      "where": "Production <b>Admin Center</b>",
+      "do": [
+        "Create or name the production integration user for <code>SFSF_TECH</code> and grant it <code>JD Technical API</code>, including <b>OData API To-Do External Categories Import</b> for category 41. Give its ID to the BTP developer for step 22.",
+        "For the BTP developer's pairing in step 22, make sure an administrator with <b>Admin Access to MDF OData API</b> and <b>Create Integration with SAP BTP</b> can paste the integration token in <b>Admin Center</b> → <b>Extension Center</b>.",
+        "Prepare the event path chosen in S3 and S7 with the production jd-srv URL and its own OAuth configuration. Switch it on only during the cut-over (step 23), with the CAP developer.",
+        "Create the production quick link with the production workbench URL and the pilot users as <b>Target Group</b>, and leave <b>Enabled</b> off until go-live (step 25)."
+      ],
+      "check": "Each item is in place and switched off where planned, and the BTP developer has the technical user's ID."
+    },
+    {
+      "title": "Check the production data",
+      "where": "Production, read only: your API client as the technical user, <b>Manage Job Profiles</b>, <b>Admin Center</b> → <b>Check Tool</b>",
+      "do": [
+        "List the roles used for hiring and check that each has exactly one active role profile (requests below).",
+        "Check each role's job code mapping, and note job codes that map to several roles.",
+        "Check that each profile has text in every language the role is hired in, and that no section is over 4,000 bytes.",
+        "Count the open requisitions per role and how many are posted. Give the counts to the CAP developer: the first sync after cut-over must stay under the API rate limits, and posted jobs go to recruiters.",
+        "Run the Job Profile Builder and Recruiting checks in <b>Check Tool</b>, and fix or record each error.",
+        "Check that every pilot user has an IAS user that maps to their SuccessFactors user ID (S5)."
+      ],
+      "code": [
+        {
+          "file": "Requests: production data checks",
+          "lang": "http",
+          "text": "# Run read-only, as the technical user, in production\n# 1. Roles and their job codes\nGET https://<api-server>/odata/v2/RoleEntity?$format=json&$select=externalCode,name_en_US,status&$expand=jobCodeMappings\n\n# 2. Role profiles: active (draft false), one per role\nGET https://<api-server>/odata/v2/JobProfile?$format=json&$select=externalCode,name,draft,position,subModule&$expand=jobProfileRoleMappings\n\n# 3. Languages and sizes of each profile's text sections\nGET https://<api-server>/odata/v2/JobProfile(externalCode='<code>')?$format=json&$expand=shortDescriptions,longDescriptions\n\n# 4. Open requisitions with their postings (repeat with $skip to page through)\nGET https://<api-server>/odata/v2/JobRequisition?$format=json&$filter=internalStatus eq '1'&$select=jobReqId,jobRole,internalStatus&$expand=jobReqPostings&$top=200"
+        }
+      ],
+      "check": "Every exception is listed with an owner, and none blocks go-live without a decision."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The requisition event never fires for new requisitions.",
+      "fix": "Expected if it fires only for approved or closed requisitions; the 10-minute poll covers new ones (F2). Record it in S3."
+    },
+    {
+      "problem": "ISC is planned as the long-term event path.",
+      "fix": "It reached end of development on 13 November 2026 (end of maintenance 19 November 2027). Plan Event Hub (S7) and keep the poll."
+    },
+    {
+      "problem": "The Integration Center call to jd-srv fails at the token step.",
+      "fix": "Integration Center supports only standard OAuth 2.0 (custom headers, no custom body parameters). Ask the BTP developer for a plain client-credentials client."
+    },
+    {
+      "problem": "The quick link does not show.",
+      "fix": "New links are disabled by default. Check <b>Enabled</b> and the target group, and wait up to 5 minutes. A tenant can have at most 15 custom quick links."
+    },
+    {
+      "problem": "To-do items are created, but nobody sees them.",
+      "fix": "Use status 2; statuses 0 and 1 are not visible. Check where category 41 appears (S8) and say so in training."
+    },
+    {
+      "problem": "The technical user is a real person's account.",
+      "fix": "Use a dedicated integration user. A person's account breaks when they leave and blurs the audit trail."
+    },
+    {
+      "problem": "A permission change in production affects real users at once.",
+      "fix": "Change only what the change list says, start with pilot groups, and check with one real user after each change."
+    },
+    {
+      "problem": "The first sync writes hundreds of requisitions in a burst.",
+      "fix": "Stay under the rate limits (<code>/odata/v2/upsert</code> 25 per minute) and watch the <code>RateLimit</code> headers; soft mode can become hard mode."
+    },
+    {
+      "problem": "Configuration Transport Center is used for Job Profile Builder.",
+      "fix": "It does not support Job Profile Builder. Set up templates by hand, use <b>Manage Job Profile Content Import/Export</b> for content, and never move test content to production."
+    },
+    {
+      "problem": "Event Hub cannot be enabled.",
+      "fix": "For DC50, DC52 and DC62 raise an incident on <code>LOD-SF-INT-INC</code>, and check that the region supports event distribution."
+    }
+  ],
+  "done_when": [
+    "The check log has a verdict and evidence for S1, S2, S3, S5, S7 and S8, and S4 is done or marked <code>not run</code> with a reason.",
+    "Every <code>different</code> or <code>blocked</code> verdict has an owner and a step (22 or 23).",
+    "The production change list is approved and done: permission roles, template changes, header and footer templates, the technical user and its permissions, the event path prepared, and the quick link created but disabled.",
+    "A backup of the job profile data and the requisition template is stored.",
+    "The production data checks are done, and their exceptions are listed with owners."
+  ],
+  "handover": "To the BTP developer (step 22): the production technical user's ID, the event path decision with the OAuth details for SuccessFactors, and the administrator who pastes the Extension Center token. To the CAP developer (step 23): the check log with every difference and its fix, the event payload samples and the open requisition counts. To step 25: the switches to turn on at go-live (the event and the quick link) and the backup files.",
+  "docs": [
+    {
+      "label": "Creating a New Integration in Intelligent Services Center",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/e85fac4e6a3b4884b6451d4208cdb778/995de706051f45a49a7782d87731c720.html"
+    },
+    {
+      "label": "Integrating Intelligent Services with Integration Center",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/e85fac4e6a3b4884b6451d4208cdb778/c187392494804ee0baf6b4b58bb428b4.html"
+    },
+    {
+      "label": "Recruiting Events for Intelligent Services",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/c6c8822f57e64444960064941e1056ac.html"
+    },
+    {
+      "label": "Configuring REST based Outbound Integration",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/60ba370328e0485797adde67aee846a0/58e791b4e5db4ded8feea216e8a18e86.html"
+    },
+    {
+      "label": "OAuth 2.0 with Grant Type as Client Credential (Security Center)",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/57afafe9a8f148ac872b7197fa6027b2/712f54cba9b84cf4ba5739b6dff69e8a.html"
+    },
+    {
+      "label": "Replacement of Intelligent Service Center with SAP Cloud Application Event Hub",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/9d9a65d3d81f41449d5996609cafec8a.html"
+    },
+    {
+      "label": "SAP SuccessFactors Events Available in SAP Cloud Application Event Hub",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e14ebd4384e4c38aff69f66aa00c74f/80f669a610f4479ba50b76f9674fa629.html"
+    },
+    {
+      "label": "Event Hub: Prerequisites",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e14ebd4384e4c38aff69f66aa00c74f/59d7ae8d7a0141159b44ceeefef23f9e.html"
+    },
+    {
+      "label": "Process of Setting Up SAP SuccessFactors Integration with SAP Cloud Application Event Hub",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e14ebd4384e4c38aff69f66aa00c74f/75caa74d2b1a4984a49412f171d05e4f.html"
+    },
+    {
+      "label": "Creating or Editing Custom Quick Links on the Home Page",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e56af8b533f439395da01074e7aca7a/bd65e2e552874fc48983a410e70a21d8.html"
+    },
+    {
+      "label": "Adding UI Integration Cards to the Home Page",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e56af8b533f439395da01074e7aca7a/9d4e9c759c6c4f709e3cfbbc80ba98f4.html"
+    },
+    {
+      "label": "Creating a UI Integration Card for SAP SuccessFactors",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/4c8b2fb1c9f440bea7af10b753edfc9d/cedfc6cfd5cc4a30b3bf6d9ebd79553c.html"
+    },
+    {
+      "label": "OData API reference: TodoEntryV2",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/cb29d40f60594c559dd1251e084cdcf7.html"
+    },
+    {
+      "label": "Where To-Do Tasks Appear",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/eef819cca9d941c19a2dc9e1fe3b195c.html"
+    },
+    {
+      "label": "List of To-Do Categories",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/9f08fe0df6604f28b357bf08b3aa5f97.html"
+    },
+    {
+      "label": "Configuring Integration Between SAP SuccessFactors and SAP BTP (Extension Center)",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6c9f794920b947648737d914a669f195/0b013fcb94f84aa3ab50eec2a53c85ce.html"
+    },
+    {
+      "label": "API Access Configuration JSON File (Extensibility service, technical user)",
+      "url": "https://help.sap.com/docs/BTP/65de2977205c403bbc107264b8eccf4b/543fbd6103d746f19c410dc2092d6f5e.html"
+    },
+    {
+      "label": "Products and Configuration Types Supported in Configuration Transport Center",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/8c9fccb5d25142b1b8cba20640b5e923/b4f1d4cb114c45e5a59b6abf0fd4f922.html"
+    },
+    {
+      "label": "Exporting Your Job Profile Data Using Manage Job Profile Content Import/Export",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/51aba40147164d7f8041b13885cb9507.html"
+    },
+    {
+      "label": "Rate Limits",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/335e2bb91fd34f5ba3ff5bfcf00ba4aa.html"
+    }
+  ],
+  "verify": [
+    "S3: which actions fire <b>Update of Job Requisition</b> (create, approve, edit, close) and the delay. The design quotes SAP's event list as saying it fires when an approved or closed requisition is updated; the SAP pages I read only say it fires when a requisition is updated.",
+    "S7: whether this tenant's data center and region support Event Hub, whether <code>sap.sf.recruiting.JobRequisition.Updated.v1</code> also fires on creation, and how jd-srv subscribes (a BTP decision).",
+    "S8: where category 41 items appear. SAP's <b>List of To-Do Categories</b> says not on the web home page, while <b>Where To-Do Tasks Appear</b> says yes. Also check that <code>linkUrl</code> is accepted when the item is created.",
+    "S8: a quick link is one fixed URL for a target group, so per-requisition deep links come from to-do items and emails; confirm the workbench route works after the IAS sign-in redirect.",
+    "The to-do permission's name: the TodoEntryV2 page says <b>OData API To-Do External Categories Import</b>, the role-based permissions list shows <b>OData API Todo Import</b>. Use the one the tenant shows under <b>Manage Integration Tools</b>.",
+    "Whether new ISC integrations can still be created on this tenant after 13 November 2026.",
+    "Whether the <code>$filter</code> on <code>subModule</code> of <code>JobProfile</code> is accepted (S2).",
+    "Whether the API rate limits are in soft or hard mode on the production tenant at go-live.",
+    "SAP marks the <code>systemUser</code> property of the Extensibility service destination as deprecated; confirm with the BTP developer how <code>SFSF_TECH</code> is set up."
+  ]
+}

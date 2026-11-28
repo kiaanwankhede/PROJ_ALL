@@ -1,0 +1,356 @@
+{
+  "step": 22,
+  "owner": "btp",
+  "title": "Test and production subaccounts; connect production SuccessFactors",
+  "goal": "Test and production subaccounts built like dev from a script; production SuccessFactors connected through the production IAS tenant with its own <code>SFSF_USER</code> and <code>SFSF_TECH</code>; real users in IAS groups; deployments only through the pipeline (or SAP Cloud Transport Management); S5 passed in production; backups checked; the platform go-live checklist signed off.",
+  "why": "Go-live needs a production platform that matches what was tested. A script avoids the small differences that break production, such as a missing entitlement or an unmapped group. The step waits for step 21, because the SuccessFactors consultant first prepares production SuccessFactors and runs the real-tenant checks.",
+  "time": "5 to 7 days, including waiting for the client's administrators",
+  "inputs": [
+    "Steps 13 and 18 done in dev: the pipeline, the jobs, <code>market-api</code>, logging and alerts.",
+    "Step 21 (SuccessFactors consultant): production SuccessFactors set up, with permissions, the technical user and the OpenID Connect application for <code>SFSF_TECH</code> in the production IAS tenant, and the S1 to S5 results from the test instance.",
+    "A global account administrator, the production IAS administrator, and a production SuccessFactors user with the Extension Center permissions (step 1, task 13).",
+    "Decisions: subdomains, who goes into which group, the go-live date, and who approves production deployments.",
+    "Terraform 1.x (or the btp CLI) and the cf CLI on your laptop (prep list)."
+  ],
+  "concepts": [
+    {
+      "term": "Landscape",
+      "meaning": "Three subaccounts with the same set-up: dev for the team, test for acceptance with the SuccessFactors test instance, production for real users with production SuccessFactors. Nothing is built by hand in test or production except what the script cannot do."
+    },
+    {
+      "term": "Infrastructure as code",
+      "meaning": "Terraform files (or btp CLI scripts) that describe subaccounts, entitlements, trust and spaces. They live in Git and are applied the same way for each stage, so test and production cannot drift apart."
+    },
+    {
+      "term": "MTA extension descriptor (.mtaext)",
+      "meaning": "A small YAML file that changes parameters of <code>mta.yaml</code> for one stage (hosts, memory, instances, plans) without copying it. <code>cf deploy -e</code> applies it."
+    },
+    {
+      "term": "Transport (SAP Cloud Transport Management)",
+      "meaning": "Moves the same MTA archive from a test node to a production node, with an import step that a release owner triggers. It deploys through a destination to the space's deploy service. It is an alternative to deploying production from the pipeline."
+    },
+    {
+      "term": "Production IAS tenant",
+      "meaning": "SAP provides a test and a production IAS tenant. Production SuccessFactors signs users in through the production one, so the production subaccount trusts that tenant, with its own groups and its own subject name identifier setting."
+    },
+    {
+      "term": "HANA Cloud backups",
+      "meaning": "HANA Cloud takes a full data backup every day and log backups every 15 minutes. It keeps them 14 days by default, adjustable from 1 to 215 days. The daily backup runs only while the instance is running."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Plan the landscape",
+      "where": "Runbook page, agreed with the client",
+      "do": [
+        "Fill in the table below and agree it with the client: names, subdomains (these cannot change later), hosts, IAS tenants, SuccessFactors systems, plans, and who may deploy.",
+        "Use the same region as dev, so that the AI models and services tested in dev are the same in production.",
+        "Test uses the SuccessFactors test instance that dev already uses. It is registered once in the global account and can be entitled to more than one subaccount.",
+        "Production is the only stage connected to production SuccessFactors. Never develop or test against it (brief: production only at go-live)."
+      ],
+      "code": [
+        {
+          "file": "landscape",
+          "lang": "text",
+          "text": "                     dev                         test                        prod\nSubaccount           jd-agent-dev                jd-agent-test               jd-agent-prod (Used for production)\nSubdomain            <client>-jd-agent-dev       <client>-jd-agent-test      <client>-jd-agent-prod\nRegion               <same region for all three>\nCF org / space       jd-agent-dev / dev          jd-agent-test / test        jd-agent-prod / prod\nRouter host          jd-agent-<suffix>-dev       jd-agent-<suffix>-test      jd-agent-<suffix>\njd-srv host          jd-srv-<suffix>-dev         jd-srv-<suffix>-test        jd-srv-<suffix>\njd-ai internal host  jd-ai-<suffix>-dev          jd-ai-<suffix>-test         jd-ai-<suffix>-prod\nIAS tenant           the test tenant SuccessFactors test uses             the production tenant\nSuccessFactors       <client>-SFSF-TEST          <client>-SFSF-TEST          <client>-SFSF-PROD\nCloud Logging plan   dev                         dev                         standard\nWho deploys          pipeline (+ team)           pipeline only               pipeline only, with approval\nTeam's space role    Space Developer             Space Auditor               Space Auditor\n"
+        }
+      ],
+      "check": "The client signs off the table, including the hosts and who approves production deployments."
+    },
+    {
+      "title": "Create the test and production subaccounts with Terraform",
+      "where": "Repository folder <code>infra/btp/</code>; terminal",
+      "do": [
+        "Write <code>main.tf</code> and one <code>.tfvars</code> file per stage as below. The provider logs in with <code>BTP_USERNAME</code> and <code>BTP_PASSWORD</code> from the environment (two-factor sign-in is not supported); type the password, never store it.",
+        "Run <code>terraform init</code>, then for each stage <code>terraform workspace new test</code> (then <code>prod</code>), <code>terraform plan -var-file=test.tfvars</code> and <code>terraform apply -var-file=test.tfvars</code>.",
+        "Keep the Terraform state safe: it records the IDs of the client's accounts. Store it where the client approves, not on one laptop.",
+        "The script also creates the trust to the stage's IAS tenant. Then set that tenant's subject name identifier exactly as in dev (step 1, task 5) for the application <b>SAP BTP subaccount jd-agent-&lt;stage&gt;</b>.",
+        "Leave <code>create_group_mappings</code> at <code>false</code> until the first deployment has created the role collections (task 7).",
+        "Without Terraform, the btp CLI does the same: <code>btp create accounts/subaccount</code>, <code>btp assign accounts/entitlement</code>, <code>btp create accounts/environment-instance</code> and <code>btp create security/trust</code>."
+      ],
+      "code": [
+        {
+          "file": "infra/btp/main.tf",
+          "lang": "hcl",
+          "text": "# infra/btp/main.tf: one subaccount per stage. Run once for test and once for prod:\n#   terraform workspace new test      (or: prod)\n#   terraform apply -var-file=test.tfvars\n# Credentials: export BTP_USERNAME and BTP_PASSWORD (a user without two-factor sign-in); never in files.\nterraform {\n  required_providers {\n    btp = {\n      source  = \"SAP/btp\"\n      version = \"~> 1.28\"\n    }\n  }\n}\n\nprovider \"btp\" {\n  globalaccount = var.globalaccount        # the global account's subdomain\n}\n\nvariable \"globalaccount\" { type = string }\nvariable \"stage\"         { type = string }  # \"test\" or \"prod\"\nvariable \"region\"        { type = string }  # the same region as dev\nvariable \"subdomain\"     { type = string }\nvariable \"ias_host\"      { type = string }  # <tenant>.accounts.ondemand.com used by this stage's SuccessFactors\nvariable \"cf_memory_gb\"  { type = number }  # for example 4 in test, 8 in prod\nvariable \"logging_plan\"  { type = string }  # \"dev\" in test, \"standard\" in prod\n\nvariable \"create_group_mappings\" {\n  type    = bool\n  default = false                           # set to true after the first deployment created the role collections\n}\n\nlocals {\n  entitlements = {\n    \"xsuaa:application\"                 = null\n    \"destination:lite\"                  = null\n    \"hana-cloud:hana\"                   = null\n    \"hana-cloud-tools:tools\"            = null\n    \"hana:hdi-shared\"                   = null\n    \"aicore:extended\"                   = null\n    \"jobscheduler:standard\"             = null\n    \"alert-notification:standard\"       = null\n    \"cloud-logging:${var.logging_plan}\" = null\n    \"APPLICATION_RUNTIME:MEMORY\"        = var.cf_memory_gb\n  }\n  role_collections = [\"JD_Manager\", \"JD_HR\", \"JD_HRHead\", \"JD_Recruiter\", \"JD_Admin\"]\n}\n\nresource \"btp_subaccount\" \"jd\" {\n  name      = \"jd-agent-${var.stage}\"\n  subdomain = var.subdomain\n  region    = var.region\n  usage     = var.stage == \"prod\" ? \"USED_FOR_PRODUCTION\" : \"NOT_USED_FOR_PRODUCTION\"\n}\n\nresource \"btp_subaccount_entitlement\" \"jd\" {\n  for_each      = local.entitlements\n  subaccount_id = btp_subaccount.jd.id\n  service_name  = split(\":\", each.key)[0]\n  plan_name     = split(\":\", each.key)[1]\n  amount        = each.value\n}\n\nresource \"btp_subaccount_environment_instance\" \"cf\" {\n  subaccount_id    = btp_subaccount.jd.id\n  name             = \"jd-agent-${var.stage}\"\n  environment_type = \"cloudfoundry\"\n  service_name     = \"cloudfoundry\"\n  plan_name        = \"standard\"\n  parameters       = jsonencode({ instance_name = \"jd-agent-${var.stage}\" })\n}\n\nresource \"btp_subaccount_subscription\" \"hana_tools\" {\n  subaccount_id = btp_subaccount.jd.id\n  app_name      = \"hana-cloud-tools\"\n  plan_name     = \"tools\"\n  depends_on    = [btp_subaccount_entitlement.jd]\n}\n\nresource \"btp_subaccount_trust_configuration\" \"ias\" {\n  subaccount_id     = btp_subaccount.jd.id\n  identity_provider = var.ias_host\n  origin            = \"sfsf-ias\"\n}\n\n# IAS group -> role collection (same names as in dev). Only after the first deployment.\nresource \"btp_subaccount_role_collection_assignment\" \"groups\" {\n  for_each             = var.create_group_mappings ? toset(local.role_collections) : toset([])\n  subaccount_id        = btp_subaccount.jd.id\n  role_collection_name = each.value\n  group_name           = each.value\n  origin               = btp_subaccount_trust_configuration.ias.origin\n}\n\noutput \"subaccount_id\" { value = btp_subaccount.jd.id }\noutput \"cf_org_id\"     { value = btp_subaccount_environment_instance.cf.platform_id }\n"
+        },
+        {
+          "file": "infra/btp/prod.tfvars",
+          "lang": "hcl",
+          "text": "# infra/btp/prod.tfvars (no secrets in this file)\nglobalaccount = \"<global account subdomain>\"\nstage         = \"prod\"\nregion        = \"<region of dev>\"\nsubdomain     = \"<client>-jd-agent-prod\"\nias_host      = \"<production tenant>.accounts.ondemand.com\"\ncf_memory_gb  = 8\nlogging_plan  = \"standard\"\n"
+        }
+      ],
+      "check": "<code>terraform plan</code> shows no changes after the apply; both subaccounts show the entitlements, a Cloud Foundry org and an active trust; production is marked <b>Used for production</b>."
+    },
+    {
+      "title": "Create the spaces and their members",
+      "where": "Repository folder <code>infra/cf/</code>; terminal",
+      "do": [
+        "Create a deploy user per stage, as in step 13 (<code>jd-deployer-test@…</code>, <code>jd-deployer-prod@…</code>), directly in the IAS tenant for platform users, with passwords in the vault.",
+        "Apply <code>infra/cf</code> once per stage with the org ID from <code>infra/btp</code> and the stage's API endpoint. It creates the space, makes the deploy user Space Developer, the team Space Auditor (read-only, can read logs) and you Space Manager, and switches SSH off in production.",
+        "In production nobody else is Space Developer: every change goes through the pipeline."
+      ],
+      "code": [
+        {
+          "file": "infra/cf/main.tf",
+          "lang": "hcl",
+          "text": "# infra/cf/main.tf: the space and its members. Run after infra/btp; one workspace per stage.\n# Credentials: export CF_USER, CF_PASSWORD and CF_ORIGIN; never in files.\nterraform {\n  required_providers {\n    cloudfoundry = {\n      source  = \"cloudfoundry/cloudfoundry\"\n      version = \"~> 1.19\"\n    }\n  }\n}\n\nprovider \"cloudfoundry\" {\n  api_url = var.cf_api_url                  # API endpoint from the new subaccount's Overview\n}\n\nvariable \"cf_api_url\" { type = string }\nvariable \"cf_org_id\"  { type = string }     # output cf_org_id of infra/btp\nvariable \"stage\"      { type = string }\nvariable \"origin\"     { type = string }     # the platform origin, ending in -platform\nvariable \"deployers\"  { type = list(string) }  # the stage's deploy user\nvariable \"auditors\"   { type = list(string) }  # the team: read-only, can read logs\nvariable \"managers\"   { type = list(string) }  # you and a deputy\n\nresource \"cloudfoundry_org_role\" \"users\" {\n  for_each = toset(concat(var.deployers, var.auditors, var.managers))\n  username = each.value\n  type     = \"organization_user\"\n  org      = var.cf_org_id\n  origin   = var.origin\n}\n\nresource \"cloudfoundry_space\" \"jd\" {\n  name       = var.stage\n  org        = var.cf_org_id\n  allow_ssh  = var.stage == \"prod\" ? false : true\n  depends_on = [cloudfoundry_org_role.users]\n}\n\nresource \"cloudfoundry_space_role\" \"deployers\" {\n  for_each = toset(var.deployers)\n  username = each.value\n  type     = \"space_developer\"\n  space    = cloudfoundry_space.jd.id\n  origin   = var.origin\n}\n\nresource \"cloudfoundry_space_role\" \"auditors\" {\n  for_each = toset(var.auditors)\n  username = each.value\n  type     = \"space_auditor\"\n  space    = cloudfoundry_space.jd.id\n  origin   = var.origin\n}\n\nresource \"cloudfoundry_space_role\" \"managers\" {\n  for_each = toset(var.managers)\n  username = each.value\n  type     = \"space_manager\"\n  space    = cloudfoundry_space.jd.id\n  origin   = var.origin\n}\n"
+        }
+      ],
+      "check": "<code>cf space-users jd-agent-prod prod</code> lists the deploy user as Space Developer and the team as Space Auditor only."
+    },
+    {
+      "title": "Do the steps the script does not cover",
+      "where": "Cockpit, SAP HANA Cloud Central and terminal, in test and then in production",
+      "do": [
+        "HANA Cloud: create <code>jd-hana-test</code> and <code>jd-hana-prod</code> in SAP HANA Cloud Central as in step 1, task 11, and map them to the stage's org and space. Production: memory sized with the CAP developer, a replica if the client's availability target needs one, and <b>Allow only BTP IP addresses</b>. Keep the DBADMIN passwords in the vault; they stay out of Terraform state this way.",
+        "Assign <b>SAP HANA Cloud Administrator</b> only to the people who run the database.",
+        "AI Core, <code>market-api</code> and alerts: run the commands below in each space. Production gets its own AI Core tenant: the AI developer creates the resource group and the orchestration deployment there (step 24) and checks that the chosen model exists in the region.",
+        "Alert Notification: create the email action, the two conditions and the subscription as in step 18, task 10.",
+        "Job Scheduling: after the first deployment (task 8), create the three jobs with the stage's jd-srv URL, as in step 18."
+      ],
+      "code": [
+        {
+          "file": "terminal (test and prod)",
+          "lang": "bash",
+          "text": "# Run in each new space (test, then prod) after: cf login -a <API endpoint> --sso; cf target -o jd-agent-<stage> -s <stage>\n\n# AI Core (one tenant per subaccount). No service key in prod unless the AI developer needs one for a set-up task,\n# and then only for that task: delete it afterwards.\ncf create-service aicore extended jd-aicore\n\n# The market data key, with the two names step 19 reads (values from the vault, typed at the prompt)\ncf create-user-provided-service market-api -p \"app_id, app_key\"\n\n# Alerts, as in step 18\ncf create-service alert-notification standard jd-alerts -c '{\"enableCloudControllerAuditEvents\": true}'\n\n# Checks\ncf services\n"
+        }
+      ],
+      "check": "<code>cf services</code> in each space lists <code>jd-aicore</code>, <code>market-api</code> and <code>jd-alerts</code>, and the HANA Cloud instance is running and mapped."
+    },
+    {
+      "title": "Connect production SuccessFactors",
+      "where": "Global account → <b>System Landscape</b> → <b>Systems</b>; production SuccessFactors <b>Admin Center</b> → <b>Extension Center</b>; production subaccount",
+      "do": [
+        "Register production SuccessFactors exactly as in step 1, task 13, with the name <code>&lt;client&gt;-SFSF-PROD</code>. The production SuccessFactors administrator pastes the token (single use, valid 7 days).",
+        "Entitle <b>SAP SuccessFactors Extensibility</b> <code>api-access</code> for <code>&lt;client&gt;-SFSF-PROD</code> to <code>jd-agent-prod</code> only. Entitle the test system to <code>jd-agent-test</code> too.",
+        "In each subaccount, create <code>SFSF_USER</code> (step 1, task 14) against that stage's system, and <code>SFSF_TECH</code> (step 1, task 15) with the OpenID Connect application from that stage's IAS tenant. Production uses the production tenant's client ID, secret and dependency name.",
+        "Check both destinations' URLs with a second person: a production destination that points to the test instance, or the reverse, is the most expensive mistake here.",
+        "Run <code>check_sfsf_tech.py</code> (step 1) in test and in production: it makes one read-only call and must answer 200. Delete the Destination service key straight afterwards."
+      ],
+      "check": "In <code>jd-agent-prod</code>, <code>SFSF_USER</code> and <code>SFSF_TECH</code> point to the production API server, and the technical check answers 200."
+    },
+    {
+      "title": "Put the real users into IAS groups",
+      "where": "Production IAS admin console → <b>Users &amp; Authorizations</b> → <b>User Groups</b>",
+      "do": [
+        "Create the five groups in the production tenant with the same names as in dev: <code>JD_Manager</code>, <code>JD_HR</code>, <code>JD_HRHead</code>, <code>JD_Recruiter</code>, <code>JD_Admin</code>.",
+        "Fill <code>JD_HR</code>, <code>JD_HRHead</code>, <code>JD_Recruiter</code> and <code>JD_Admin</code> from the client's named list. Give <code>JD_Admin</code> to as few people as possible: it covers the settings and, until decided otherwise, the audit log.",
+        "Hiring managers are many and change often. Decide with the SuccessFactors consultant and the client's identity team how <code>JD_Manager</code> stays current: maintained by hand, or filled automatically by Identity Provisioning from SuccessFactors. Write down who owns it.",
+        "Users who leave must lose access: with IAS as the source, disabling the user in IAS (or in SuccessFactors, if it provisions IAS) removes it."
+      ],
+      "check": "Each group has the agreed members, and the owner of <code>JD_Manager</code> is named in the runbook."
+    },
+    {
+      "title": "Write the extension descriptors and map the groups",
+      "where": "Repository: <code>deploy/test.mtaext</code> and <code>deploy/prod.mtaext</code>; <code>infra/btp</code>",
+      "do": [
+        "Write one descriptor per stage, as below. It sets the hosts, more memory and two instances of each app in production, and the logging plan <code>standard</code>.",
+        "The redirect URIs follow the router's route automatically (<code>app-api</code> in <code>mta.yaml</code>), so they need no entry here.",
+        "After the first deployment into a stage (task 8), set <code>create_group_mappings = true</code> and apply <code>infra/btp</code> again for that stage. The five role collections then get their IAS groups.",
+        "Two instances need twice the memory: check that <code>cf_memory_gb</code> covers it, with room for staging."
+      ],
+      "code": [
+        {
+          "file": "deploy/prod.mtaext",
+          "lang": "yaml",
+          "text": "# deploy/prod.mtaext: what differs in production. deploy/test.mtaext is the same with test hosts.\n_schema-version: \"3.1\"\nID: jd-agent-prod\nextends: jd-agent\n\nmodules:\n  - name: jd-approuter\n    parameters:\n      instances: 2\n      routes:\n        - route: jd-agent-<suffix>.${default-domain}\n  - name: jd-srv\n    parameters:\n      instances: 2\n      memory: 1G\n      routes:\n        - route: jd-srv-<suffix>.${default-domain}\n  - name: jd-ai\n    parameters:\n      instances: 2\n      memory: 1G\n      routes:\n        - route: jd-ai-<suffix>-prod.apps.internal\n\nresources:\n  - name: jd-logs\n    parameters:\n      service-plan: standard\n      config:\n        retention_period: 30\n"
+        }
+      ],
+      "check": "<b>Security</b> → <b>Role Collections</b> in test and production show each JD role collection with its IAS group."
+    },
+    {
+      "title": "Deploy through the pipeline only",
+      "where": "GitHub → repository → <b>Settings</b> → <b>Environments</b>; <code>.github/workflows/deploy.yml</code>",
+      "do": [
+        "Create the environments <code>test</code> and <code>production</code> with their own variables and their own <code>CF_PASSWORD</code>. For <code>production</code>, set <b>Required reviewers</b> to the client's release owner and allow only the <code>main</code> branch.",
+        "Add the two jobs below. They deploy the same archive that dev received, add the network policy and run the smoke test.",
+        "The first deployment into each stage creates <code>jd-uaa</code>, <code>jd-hdi</code>, <code>jd-destination</code>, <code>jd-scheduler</code> and <code>jd-logs</code>. <code>jd-aicore</code> and <code>market-api</code> must exist already (task 4).",
+        "If the client wants transports instead of a direct deployment to production, use SAP Cloud Transport Management (setup below): the pipeline uploads to the test node, and the release owner imports into production.",
+        "Keep the default deployment strategy. With blue-green, the network policy has to be added for the new apps as well."
+      ],
+      "code": [
+        {
+          "file": ".github/workflows/deploy.yml (jobs to add)",
+          "lang": "yaml",
+          "text": "# .github/workflows/deploy.yml: add after the deploy-dev job from step 13.\n# GitHub -> Settings -> Environments: \"test\" and \"production\" with the same variables as \"dev\"\n# (their own CF_API, CF_ORG, CF_SPACE, CF_USERNAME, CF_ORIGIN, JD_SRV_HOST) and their own CF_PASSWORD.\n# \"production\": Required reviewers = the client's release owner; Deployment branches = main only.\n\n  deploy-test:\n    needs: deploy-dev\n    runs-on: ubuntu-latest\n    environment: test\n    concurrency: deploy-test\n    env:\n      CF_USERNAME: ${{ vars.CF_USERNAME }}\n      CF_PASSWORD: ${{ secrets.CF_PASSWORD }}\n    steps:\n      - uses: actions/checkout@v4             # for deploy/test.mtaext\n      - uses: actions/download-artifact@v4\n        with:\n          name: mtar\n      - name: Install the cf CLI v8 and the MultiApps plugin\n        run: |\n          curl -fsSL \"https://packages.cloudfoundry.org/stable?release=linux64-binary&version=v8&source=github\" | tar -zx\n          sudo mv cf8 cf /usr/local/bin/\n          cf add-plugin-repo CF-Community https://plugins.cloudfoundry.org\n          cf install-plugin -f multiapps\n      - name: Log in\n        run: |\n          cf api \"${{ vars.CF_API }}\"\n          cf auth --origin \"${{ vars.CF_ORIGIN }}\"\n          cf target -o \"${{ vars.CF_ORG }}\" -s \"${{ vars.CF_SPACE }}\"\n      - run: cf deploy jd-agent.mtar -e deploy/test.mtaext -f\n      - run: cf add-network-policy jd-srv jd-ai --protocol tcp --port 8080\n      - name: Smoke test\n        run: |\n          test \"$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.JD_SRV_HOST }}/health)\" = \"200\"\n          test \"$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.JD_SRV_HOST }}/odata/v4/jd/)\" = \"401\"\n\n  deploy-prod:\n    needs: deploy-test\n    runs-on: ubuntu-latest\n    environment: production                   # waits for the required reviewer\n    concurrency: deploy-prod\n    env:\n      CF_USERNAME: ${{ vars.CF_USERNAME }}\n      CF_PASSWORD: ${{ secrets.CF_PASSWORD }}\n    steps:\n      # the same steps as deploy-test, with deploy/prod.mtaext\n"
+        },
+        {
+          "file": "SAP Cloud Transport Management (alternative)",
+          "lang": "text",
+          "text": "SAP Cloud Transport Management (only if the client prefers it to the pipeline for production)\n\nDestination in the subaccount where Cloud Transport Management runs (Connectivity -> Destinations -> Create -> From Scratch):\n  Name            JD_PROD_DEPLOY\n  Type            HTTP\n  Proxy Type      Internet\n  URL             https://deploy-service.cf.<domain>/slprot/<GUID of space prod>/slp\n                  (<domain> from the prod API endpoint, e.g. api.cf.eu10-004.hana.ondemand.com -> eu10-004.hana.ondemand.com;\n                   GUID: cf space prod --guid)\n  Authentication  OAuth2Password\n  Client ID       cf\n  User/Password   the prod deploy user (vault)\n  Additional property: origin = <origin ending in -platform>\n\nTransport nodes: JD_TEST (upload node, deploys to test) -> JD_PROD (target, destination JD_PROD_DEPLOY).\nThe pipeline uploads the same jd-agent.mtar to JD_TEST; the release owner imports it into JD_PROD.\n"
+        }
+      ],
+      "check": "One release goes dev → test → production, and the production job starts only after the reviewer approves; <code>cf mta jd-agent</code> in production shows the same version as in test."
+    },
+    {
+      "title": "Check S5 in production",
+      "where": "Production Workbench and SuccessFactors, with the SuccessFactors consultant",
+      "do": [
+        "Ask the client for a few real users willing to test, and for one requisition that may be changed for the test.",
+        "Run the tests in the table. They cover the user mapping, principal propagation and the permissions of people calling as themselves.",
+        "Test 2 is the key one: <code>name</code> must be the person's SuccessFactors user ID. If it differs from dev, the production IAS application has a different subject name identifier.",
+        "Write the results into check S5, with date and tester. Any failure blocks go-live."
+      ],
+      "code": [
+        {
+          "file": "S5 test plan (production)",
+          "lang": "text",
+          "text": "S5 in production (with the SuccessFactors consultant; real users chosen by the client)\n\n #  Test                                                   Expected\n 1  A real manager signs in from the SuccessFactors        IAS sign-in without a second password (single sign-on)\n    quick link\n 2  /user-api/currentUser                                  name = the manager's SuccessFactors user ID;\n                                                           JD.Manager and uaa.user; no AI.Invoke\n 3  My roles                                               only this manager's open requisitions\n 4  Apply a small change to one test requisition the       written as the manager; the read-back matches;\n    client picked for this                                 the change history in SuccessFactors names the manager\n 5  A recruiter and an HR user sign in                     only their own pages and actions\n 6  A user without a JD group                              403 from /odata/v4/jd/\n 7  A user who is in IAS but not in SuccessFactors          the Workbench shows an error, not a crash; the log\n                                                           shows the 401 from SuccessFactors\n 8  SFSF_TECH (check_sfsf_tech.py from step 1)             200 from production SuccessFactors\n"
+        }
+      ],
+      "check": "All eight tests pass and are recorded in check S5."
+    },
+    {
+      "title": "Check HANA Cloud backups and recovery",
+      "where": "SAP HANA Cloud Central → <code>jd-hana-prod</code> → ⋯ → <b>Manage Configuration</b>",
+      "do": [
+        "Check the backup retention (14 days by default) and set the value agreed with the client, between 1 and 215 days. Longer retention costs more storage. Keep it at least as long as the time in which someone would notice lost data.",
+        "Never stop the production instance on a schedule: daily backups run only while it is running.",
+        "Write the recovery steps into the runbook: who decides, the recovery point (up to the last 15-minute log backup), and how to point jd-srv at the recovered database. Rehearse once in test.",
+        "Remember the split: SuccessFactors keeps the official JD text; HANA keeps versions, links, evidence and the audit log (FR-9). A restore must not lose the audit log beyond the recovery point."
+      ],
+      "check": "The retention value is set and recorded, and one recovery rehearsal in test is documented in the runbook."
+    },
+    {
+      "title": "Sign off the platform go-live checklist",
+      "where": "Runbook; with the CAP developer, the AI developer and the SuccessFactors consultant",
+      "do": [
+        "Go through the checklist below, item by item, in production.",
+        "Each item gets a name and a date. Open items need an owner and a date before the go-live meeting (step 25).",
+        "Keep the checklist with the runbook; repeat its connection and access sections after every major change."
+      ],
+      "code": [
+        {
+          "file": "go-live checklist",
+          "lang": "text",
+          "text": "Platform go-live checklist (BTP)\n\nAccounts and access\n[ ] test and prod built from infra/ (Terraform state stored safely), prod marked \"Used for production\"\n[ ] prod: only the deploy user is Space Developer; the team is Space Auditor; SSH off\n[ ] trust to the production IAS tenant; subject name identifier set and S5 passed (all 8 tests)\n[ ] IAS groups filled with the real users; group mappings applied; no direct user assignments left\n[ ] default identity provider hidden for user logon in prod\n\nConnections\n[ ] SFSF_USER and SFSF_TECH in prod point to production SuccessFactors (URL checked by two people)\n[ ] SFSF_TECH uses OAuth client credentials through IAS, not SystemUser\n[ ] market-api exists in prod with app_id and app_key, bound to jd-ai only\n[ ] jd-aicore in prod: resource group and orchestration deployment ready (AI developer, step 24)\n\nDeployment\n[ ] the same jd-agent.mtar passed test before prod; prod deployed by the pipeline (or Cloud TMS) only\n[ ] network policy jd-srv -> jd-ai present; jd-ai has no public route\n[ ] redirect URIs in prod: only the prod router (a local router with a prod key must be refused)\n[ ] Job Scheduling: three jobs with prod URLs, UTC times agreed, error alerts on\n\nOperations\n[ ] SAP Cloud Logging (standard) receives logs; retention agreed with the client's data protection officer\n[ ] Alert Notification: action confirmed; test event received; failed-job alert received\n[ ] HANA Cloud: backup retention set; instance never stopped by schedule; recovery steps in the runbook\n[ ] SuccessFactors API rate limits: jobs and bulk re-rendering stay within 600 per minute for the tenant,\n    50 per minute on JobRequisition and 25 per minute on upsert/$batch/JobRequisitionLocale\n[ ] keys and passwords in the vault with owners and rotation dates; no service keys left in prod\n[ ] runbook: deploy, roll back, rotate keys, add a user, read logs, who is on call\n"
+        }
+      ],
+      "check": "Every item is ticked or has an agreed owner and date, and the client's release owner has signed it."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "<code>terraform apply</code> fails on an entitlement.",
+      "fix": "The global account lacks quota for that plan, or the plan has another name in the region. Compare with <code>btp list accounts/entitlement</code> and ask the BTP account owner."
+    },
+    {
+      "problem": "Establishing trust fails for the production IAS tenant.",
+      "fix": "The production tenant is not associated with the global account's customer ID. The IAS administrator links it; then apply again."
+    },
+    {
+      "problem": "S5 passes in test but fails in production.",
+      "fix": "The production IAS application for the subaccount uses another subject name identifier, or production users lack the attribute. Set it as in dev and check a few users' data."
+    },
+    {
+      "problem": "The group mapping fails because a role collection does not exist.",
+      "fix": "Role collections come from <code>jd-uaa</code>, so they exist only after the first deployment. Apply the mapping afterwards (<code>create_group_mappings</code>)."
+    },
+    {
+      "problem": "The first production deployment fails on <code>market-api</code> or <code>jd-aicore</code>.",
+      "fix": "Both are created by hand in each space (task 4) before the first deployment."
+    },
+    {
+      "problem": "Drafts fail in production while dev works.",
+      "fix": "Production has its own AI Core tenant: the resource group, the orchestration deployment or the model may be missing there (AI developer, step 24)."
+    },
+    {
+      "problem": "The production deploy job cannot log in.",
+      "fix": "The prod deploy user has two-factor sign-in, is not in the platform IAS tenant, or is not Space Developer in <code>prod</code>. Test with <code>cf auth --origin</code>."
+    },
+    {
+      "problem": "After go-live, the nightly import or a re-render after a master change starts to fail with 429.",
+      "fix": "SuccessFactors moved the rate limits to hard mode. Stay within 50 calls per minute on <code>JobRequisition</code>, 25 on <code>upsert</code>, <code>$batch</code> and <code>JobRequisitionLocale</code>, and 600 for the whole tenant, which is shared with other integrations. Back off on 429 using <code>Retry-After</code> (CAP developer)."
+    }
+  ],
+  "done_when": [
+    "Test and production subaccounts exist from <code>infra/</code>; <code>terraform plan</code> shows no drift; production is marked <b>Used for production</b>.",
+    "Production trusts the production IAS tenant, with the same subject name identifier rule as dev; the five groups are filled and mapped.",
+    "Production SuccessFactors is registered and connected only to <code>jd-agent-prod</code>; <code>SFSF_USER</code> and <code>SFSF_TECH</code> are checked; <code>SFSF_TECH</code> does not use <code>SystemUser</code>.",
+    "One release has gone dev → test → production through the pipeline (or Cloud Transport Management), with approval for production.",
+    "S5 passed in production and is recorded.",
+    "HANA Cloud backup retention is set and a recovery rehearsal is documented.",
+    "The platform go-live checklist is signed off by the client's release owner."
+  ],
+  "handover": "To the CAP developer (step 23, cut-over): the production URLs, the jobs to create with production URLs, and the rate-limit rules for jobs and bulk writes. To the AI developer (step 24): the production AI Core tenant and the resource group to prepare, and the rerun of the evaluation on real JDs. To the SuccessFactors consultant (step 25): the S5 results, the real users' groups, and the Workbench address for the quick link (S8). The runbook and the checklist go to whoever runs the platform after go-live.",
+  "docs": [
+    {
+      "label": "Setting Up a Global Account via the Command Line (btp CLI)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/20-getting-started/setting-up-a-global-account-via-the-command-line-accd5b2.md"
+    },
+    {
+      "label": "Managing Trust from SAP BTP to an SAP Cloud Identity Services Tenant (btp CLI)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/50-administration-and-ops/managing-trust-from-sap-btp-to-an-sap-cloud-identity-services-tenant-6140107.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: provider and authentication",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/index.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: btp_subaccount",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/resources/subaccount.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: btp_subaccount_entitlement",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/resources/subaccount_entitlement.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: btp_subaccount_environment_instance",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/resources/subaccount_environment_instance.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: btp_subaccount_trust_configuration",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/resources/subaccount_trust_configuration.md"
+    },
+    {
+      "label": "Terraform Provider for SAP BTP: btp_subaccount_role_collection_assignment",
+      "url": "https://github.com/SAP/terraform-provider-btp/blob/main/docs/resources/subaccount_role_collection_assignment.md"
+    },
+    {
+      "label": "Terraform Provider for Cloud Foundry: cloudfoundry_space",
+      "url": "https://github.com/cloudfoundry/terraform-provider-cloudfoundry/blob/main/docs/resources/space.md"
+    },
+    {
+      "label": "SAP BTP Terraform samples: a DevOps subaccount with Cloud Foundry space and roles",
+      "url": "https://github.com/SAP-samples/btp-terraform-samples/blob/main/released/usecases/devops/main.tf"
+    },
+    {
+      "label": "Tutorial: Get Started with the Terraform Provider for BTP",
+      "url": "https://developers.sap.com/tutorials/btp-terraform-get-started.html"
+    },
+    {
+      "label": "SAP AI Core: Enabling the Service in Cloud Foundry (one tenant per subaccount)",
+      "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/enabling-the-service-in-cloud-foundry-0619d8a.md"
+    },
+    {
+      "label": "Cloud Transport Management: Destinations to SAP Cloud Deployment Service with OAuth2Password",
+      "url": "https://github.com/SAP-docs/btp-cloud-transport-management/blob/main/docs/20-configure-landscape/creating-destinations-using-sap-cloud-deployment-service-with-oauth2password-authenticati-a26a721.md"
+    },
+    {
+      "label": "CAP: Deploy to Cloud Foundry (MTA extension descriptors)",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/to-cf"
+    },
+    {
+      "label": "CAP: Deploy using CI/CD Pipelines (environments for production)",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/cicd"
+    },
+    {
+      "label": "SAP Learning: Backing up a SAP HANA Cloud Database",
+      "url": "https://learning.sap.com/courses/provisioning-and-administering-databases-in-sap-hana-cloud/backing-up-a-sap-hana-cloud-database_f956bf77-ab6f-44ab-b268-91c47e0a7360"
+    },
+    {
+      "label": "SAP SuccessFactors API Reference Guide, 2H 2026: Rate Limits",
+      "url": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "verify": [
+    "The HANA Cloud recovery procedure: SAP sources differ between a self-service recovery in SAP HANA Cloud Central and recovery through SAP support. Confirm the current way, and where the backup list is shown, before the rehearsal.",
+    "SAP Alert Notification plan names in the region (<code>standard</code> is assumed in the Terraform entitlements).",
+    "Whether Identity Provisioning can fill the IAS group <code>JD_Manager</code> from SuccessFactors for this tenant (decision with the SuccessFactors consultant and the client's identity team).",
+    "That the <code>redirect-uris</code> in production contain only the production router: run a local Application Router (step 1, task 10) with a temporary key of the production <code>jd-uaa</code>; XSUAA must refuse the localhost redirect. Delete the key afterwards.",
+    "When SuccessFactors switches its API rate limits from soft to hard mode for this tenant.",
+    "That the production <code>SFSF_TECH</code> uses the OpenID Connect application from the production IAS tenant (step 21), and the current status of the deprecated <code>SystemUser</code> property if any legacy destination is still around.",
+    "Whether the Space Auditor role lets the team read logs in production as intended (<code>cf logs</code>); if not, use Space Supporter."
+  ]
+}

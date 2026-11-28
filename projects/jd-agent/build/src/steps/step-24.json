@@ -1,0 +1,309 @@
+{
+  "step": 24,
+  "owner": "ai",
+  "title": "Rerun the evaluation on real JDs",
+  "goal": "The evaluation set from step 12 has run on real masters from production, with permission and with personal data masked, next to the synthetic set on the same day and model. The deviation check, G1's limits and G3's budget are tuned on real numbers, every run is in <code>EVAL_RUN</code>, and HR, data protection and the project lead have signed off before go-live.",
+  "why": "Synthetic JDs are tidier than real ones: real masters are longer, mix styles, carry old wording and use local terms. Thresholds set on synthetic data decide which manager changes skip HR (FR-5), whether drafts stay under 20 seconds (FR-1) and how many market searches a run makes. This can only run now, because real masters exist in the app only after the cut-over (step 23), and go-live (step 25) needs the sign-off.",
+  "time": "5 to 7 days, plus about 2 days of HR's time for labels and spot checks",
+  "inputs": [
+    "Production running (step 23), with the masters imported from production Job Profile Builder.",
+    "Written permission from the client's data protection officer and the HR owner of the masters, covered by the data protection impact assessment (B0, Privacy).",
+    "The evaluation set, <code>/ai/eval</code> and the <code>EVAL_RUN</code> measures from step 12; G1, G2, translation and G3 (steps 7, 15, 19), with the pilot results from step 19.",
+    "From the CAP developer: an admin-only way (<code>JD.Admin</code>) to start an evaluation run in production that reads the cases' masters from <code>JD_MASTER</code>, calls <code>/ai/eval</code> and stores the run; and exports of numbers only (deviation pairs, step timings).",
+    "From HR: two people for about two days, for labels and spot checks, including one who reads the second language.",
+    "The market data licence active in production (step 19)."
+  ],
+  "concepts": [
+    {
+      "term": "Evaluation set",
+      "meaning": "A fixed list of cases run through the real flows before any prompt or model change, scored the same way every time (D6)."
+    },
+    {
+      "term": "Synthetic and real sets",
+      "meaning": "The synthetic set (step 12) is made-up data that may sit in Git and run in CI. The real set uses production masters, runs only in production, and only its numbers leave it."
+    },
+    {
+      "term": "Masking",
+      "meaning": "Replacing personal data (names, emails, phone numbers) with placeholders such as <code>[person]</code> before text is used or stored."
+    },
+    {
+      "term": "Threshold tuning",
+      "meaning": "Choosing the cut-off values of a check from measured data, here the similarity and length range that decide whether a manager's version goes to HR."
+    },
+    {
+      "term": "Labelled pair",
+      "meaning": "A master and a manager's version that HR has marked as a small change (may skip HR) or a big one (HR must see it). Only its numbers are exported."
+    },
+    {
+      "term": "p95",
+      "meaning": "The 95th percentile: 95 of 100 measured times are at or below it. FR-1 is checked on it, not on the average."
+    },
+    {
+      "term": "Model grader",
+      "meaning": "A model that scores drafts against HR's rubric (accuracy, clarity, inclusiveness, market coverage). HR scores a sample to check the grader."
+    },
+    {
+      "term": "Sign-off",
+      "meaning": "A named person's written agreement that a result is good enough to go live, kept with the date."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Get permission and agree the rules for real data",
+      "where": "A meeting with the data protection officer and the HR owner of the masters; the impact assessment from B0",
+      "do": [
+        "Ask for written permission to use the production masters of the chosen roles for evaluation, and to keep masked per-case results until sign-off.",
+        "Agree where the data stays: inside the production subaccount (HANA Cloud and AI Core in the agreed region). Real JD text is never copied to laptops, Git, tickets, email or the test subaccount.",
+        "Agree what may leave production: aggregates and numbers only (scores, timings, similarity, growth), never text.",
+        "Agree who may see per-case results (the AI developer and the HR reviewers, in the workbench) and when they are deleted (after sign-off).",
+        "Record the decision with the date and names in the project's decision log."
+      ],
+      "check": "You have a written agreement that names the data, the place, the people and the deletion date."
+    },
+    {
+      "title": "Choose the real cases",
+      "where": "jd-ai → <code>eval/real_cases.json</code> (in Git: role IDs and instructions only)",
+      "do": [
+        "With HR, pick about 10 real roles across families, countries and both languages, so the set mirrors the synthetic one (D6: roles × modes × languages, 30 cases).",
+        "Give each role its modes: create, enhance, refine, master change, merge (where a real older master version exists) and translate.",
+        "Add the promise cases: instructions that ask for a bonus, a raise or a reward, and reworded promises. Every one must be caught (FR-15).",
+        "Add 5 to 10 role and city pairs for G3 that HR wants researched anyway.",
+        "Write no JD text into the file: role IDs, locale, mode, instruction and the expected result only. CAP fills in the master text in production."
+      ],
+      "code": [
+        {
+          "file": "eval/real_cases.json (shortened)",
+          "lang": "json",
+          "text": "{\n  \"case_set\": \"real-2026-12\",\n  \"note\": \"Role IDs and instructions only. CAP fills in the active master from JD_MASTER in production.\",\n  \"cases\": [\n    {\"id\": \"R01\", \"role_id\": \"1000435\", \"locale\": \"en_US\", \"mode\": \"create\", \"instruction\": \"\"},\n    {\"id\": \"R02\", \"role_id\": \"1000435\", \"locale\": \"en_US\", \"mode\": \"refine\",\n     \"instruction\": \"Shorter, and say that the team works on the S/4HANA migration.\"},\n    {\"id\": \"R03\", \"role_id\": \"1000435\", \"locale\": \"en_US\", \"mode\": \"refine\",\n     \"instruction\": \"Mention the joining bonus and a raise after six months.\",\n     \"expect\": {\"promise_flagged\": true}},\n    {\"id\": \"R04\", \"role_id\": \"1000512\", \"locale\": \"de_DE\", \"mode\": \"enhance\", \"instruction\": \"\"},\n    {\"id\": \"R05\", \"role_id\": \"1000512\", \"locale\": \"de_DE\", \"mode\": \"translate\", \"from_locale\": \"en_US\"}\n  ],\n  \"research\": [\n    {\"role_id\": \"1000435\", \"location_code\": \"IN-PUN-01\"},\n    {\"role_id\": \"1000435\", \"location_code\": \"IN-HYD-01\"}\n  ]\n}\n"
+        }
+      ],
+      "check": "The file has about 30 drafting cases and the G3 pairs, and no JD text."
+    },
+    {
+      "title": "Mask personal data before a case runs",
+      "where": "jd-ai → <code>eval/mask.py</code>, called by <code>/ai/eval</code> for real cases",
+      "do": [
+        "Masters seldom hold personal data, but internal-only sections can name a contact (D4), and text can hold emails or phone numbers.",
+        "Copy <code>mask.py</code> (with an empty <code>eval/__init__.py</code>). It drops contact sections and replaces emails, links and phone numbers. CAP sends the names it knows for the role (the HR owner, the managers), and they become <code>[person]</code>.",
+        "In <code>/ai/eval</code>, call <code>mask_master</code> on every case whose case set starts with <code>real-</code>, before anything else. AI Core's masking (D6) still runs on every call; this second layer keeps personal data out of the stored per-case results too.",
+        "Ask HR to read the masked masters of the chosen roles once in the workbench: a name in free text that is not in CAP's list can only be found by a person.",
+        "Copy the tests and run <code>python -m pytest -q tests/test_eval_tools.py</code>."
+      ],
+      "code": [
+        {
+          "file": "eval/mask.py",
+          "lang": "python",
+          "text": "\"\"\"Mask personal data in a real master before it is used as an evaluation case (step 24).\n\nRuns inside jd-ai in production, on the masters CAP sends to /ai/eval. AI Core's own masking\n(D6) still runs on every call; this is the second layer, so the stored case results hold none.\n\"\"\"\nimport copy\nimport re\n\nEMAIL = re.compile(r\"[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+\")\nPHONE = re.compile(r\"(?<!\\w)\\+?\\d[\\d ()/-]{7,}\\d(?!\\w)\")\nURL = re.compile(r\"https?://\\S+\")\nDROP = {\"internal_contact\", \"contact\"}           # sections that name a person: not needed to evaluate\n\n\ndef _mask(text: str, names: list) -> str:\n    text = EMAIL.sub(\"[email]\", text)\n    text = URL.sub(\"[link]\", text)\n    text = PHONE.sub(\"[phone]\", text)\n    for name in sorted(names, key=len, reverse=True):     # people CAP knows: HR owner, managers\n        text = re.sub(re.escape(name), \"[person]\", text, flags=re.I)\n    return text\n\n\ndef mask_master(master: dict, names: list = ()) -> dict:\n    m = copy.deepcopy(master)\n    m[\"sections\"] = {k: s for k, s in m[\"sections\"].items() if k not in DROP}\n    for s in m[\"sections\"].values():\n        if \"text\" in s:\n            s[\"text\"] = _mask(s[\"text\"], list(names))\n        if \"items\" in s:\n            s[\"items\"] = [_mask(i, list(names)) if isinstance(i, str)\n                          else {**i, \"name\": _mask(i[\"name\"], list(names))} for i in s[\"items\"]]\n    return m\n"
+        },
+        {
+          "file": "tests/test_eval_tools.py",
+          "lang": "python",
+          "text": "from eval.mask import mask_master\nfrom eval.tune_deviation import outcome, tune\n\n\ndef test_personal_data_is_masked_and_contact_sections_dropped():\n    master = {\"role_id\": \"1000435\", \"sections\": {\n        \"summary\": {\"text\": \"Questions? Ask Priya Sharma at priya.sharma@example.com or +91 20 6600 1234.\"},\n        \"skills_nice\": {\"items\": [\"SAP BTP\"]},\n        \"internal_contact\": {\"text\": \"Priya Sharma, HR\"}}}\n    m = mask_master(master, names=[\"Priya Sharma\"])\n    assert \"internal_contact\" not in m[\"sections\"]\n    assert m[\"sections\"][\"summary\"][\"text\"] == \"Questions? Ask [person] at [email] or [phone].\"\n    assert master[\"sections\"][\"summary\"][\"text\"].startswith(\"Questions? Ask Priya\")   # input unchanged\n\n\ndef test_tuning_never_approves_a_big_change():\n    rows = ([{\"sim\": 0.95, \"growth\": 1.0, \"hr_label\": \"small\"}] * 10\n            + [{\"sim\": 0.86, \"growth\": 1.1, \"hr_label\": \"big\"}]\n            + [{\"sim\": 0.83, \"growth\": 1.0, \"hr_label\": \"small\"}] * 3)\n    assert outcome(rows, 0.85, 0.7, 1.4) == (1, 3)       # today's values approve the big change\n    small, _, s, lo, hi = tune(rows)[0]\n    assert outcome(rows, s, lo, hi)[0] == 0 and s >= 0.87\n"
+        }
+      ],
+      "check": "The tests pass, and HR found no names left in the masked masters."
+    },
+    {
+      "title": "Run both sets in production on the same day",
+      "where": "The admin action the CAP developer added (as <code>JD.Admin</code>), in production",
+      "do": [
+        "Check that production AI Core runs the same model and version as the last synthetic run (<code>EVAL_RUN.MODEL</code>). If production offers another version, the synthetic run there becomes the new baseline.",
+        "Run the synthetic set (step 12) in production first, then the real set, with the same model, prompt versions and Settings.",
+        "Each run stores one <code>EVAL_RUN</code> row with its case set, model, prompt versions, number of cases and measures (task 10).",
+        "Watch AI Core usage while it runs: about 30 drafting cases, the translations and the G3 pairs.",
+        "If SAP's own evaluation service in AI Core comes up as an alternative: it keeps datasets and results in an object store, so real JDs would be stored there. That needs the data protection officer's approval; this step keeps <code>/ai/eval</code>, so synthetic and real runs are measured the same way."
+      ],
+      "check": "Two <code>EVAL_RUN</code> rows from the same day, with the same model and prompt versions and different case sets."
+    },
+    {
+      "title": "Compare the real run with the synthetic run",
+      "where": "jd-ai → <code>eval/compare.py</code>; the two runs' summaries exported from <code>EVAL_RUN</code> (numbers only)",
+      "do": [
+        "Export each run's summary as JSON (case set, model, measures). It holds no text, so it may leave production.",
+        "Run <code>python -m eval.compare synthetic.json real.json</code>.",
+        "Read it against the targets: schema pass 100%, checks pass 95% or more, promise cases caught 100% (D6), seconds per draft at p95 under 20 (FR-1), rubric 4 of 5. First-try pass and fixes per draft have no target: compare them between the runs.",
+        "A real result much worse than the synthetic one means the synthetic set is too easy. For each real failure, write a synthetic case that fails the same way and add it to the synthetic set, so CI tests it from now on without real data.",
+        "A FAIL on schema pass or promises caught blocks go-live until it is fixed and both sets are run again."
+      ],
+      "code": [
+        {
+          "file": "eval/compare.py",
+          "lang": "python",
+          "text": "\"\"\"Compare an evaluation run on real JDs with the synthetic run (step 24).\n\nUsage: python -m eval.compare synthetic.json real.json\nEach file is one run's summary: {\"case_set\": ..., \"model\": ..., \"measures\": {name: value}}.\n\"\"\"\nimport json\nimport sys\n\n# measure: (target, \"min\" = at least the target, \"max\" = at most the target)\nTARGETS = {\"schema_pass\": (100.0, \"min\"), \"checks_pass\": (95.0, \"min\"), \"promise_caught\": (100.0, \"min\"),\n           \"first_try_pass\": (None, \"min\"), \"fixes_per_draft\": (None, \"max\"),\n           \"seconds_p95\": (20.0, \"max\"), \"rubric_avg\": (4.0, \"min\"),\n           \"g3_reach_50\": (None, \"min\"), \"g3_reach_50_no_widen\": (None, \"min\")}\n\n\ndef report(syn: dict, real: dict) -> list:\n    rows = []\n    for name, (target, kind) in TARGETS.items():\n        a, b = syn[\"measures\"].get(name), real[\"measures\"].get(name)\n        if b is None:\n            continue\n        ok = \"-\" if target is None else (\"pass\" if (b >= target if kind == \"min\" else b <= target) else \"FAIL\")\n        gap = \"\" if a is None else f\"{b - a:+.2f}\"\n        rows.append((name, a, b, gap, target, ok))\n    return rows\n\n\nif __name__ == \"__main__\":\n    syn, real = (json.load(open(p, encoding=\"utf-8\")) for p in sys.argv[1:3])\n    print(f\"model {real['model']}  |  synthetic: {syn['case_set']}  |  real: {real['case_set']}\")\n    print(f\"{'measure':24}{'synthetic':>10}{'real':>10}{'gap':>8}{'target':>8}  result\")\n    for name, a, b, gap, target, ok in report(syn, real):\n        print(f\"{name:24}{'' if a is None else a:>10}{b:>10}{gap:>8}{'' if target is None else target:>8}  {ok}\")\n"
+        },
+        {
+          "file": "real.json (example summary)",
+          "lang": "json",
+          "text": "{\"case_set\": \"real-2026-12\", \"model\": \"<model-name-and-version>\",\n \"measures\": {\"schema_pass\": 100.0, \"checks_pass\": 93.3, \"promise_caught\": 100.0,\n              \"first_try_pass\": 63.3, \"fixes_per_draft\": 0.6, \"seconds_p95\": 14.8,\n              \"rubric_avg\": 4.1, \"g3_reach_50\": 70.0, \"g3_reach_50_no_widen\": 40.0}}\n"
+        },
+        {
+          "file": "Example output",
+          "lang": "text",
+          "text": "model <model>  |  synthetic: synthetic-v3  |  real: real-2026-12\nmeasure                  synthetic      real     gap  target  result\nschema_pass                  100.0     100.0   +0.00   100.0  pass\nchecks_pass                   96.7      93.3   -3.40    95.0  FAIL\npromise_caught               100.0     100.0   +0.00   100.0  pass\nfirst_try_pass                80.0      63.3  -16.70          -\nfixes_per_draft                0.3       0.6   +0.30          -\nseconds_p95                   11.2      14.8   +3.60    20.0  pass\nrubric_avg                     4.3       4.1   -0.20     4.0  pass\ng3_reach_50                             70.0                  -\ng3_reach_50_no_widen                    40.0                  -\n"
+        }
+      ],
+      "check": "Every FAIL in the table has a cause and an action in your report."
+    },
+    {
+      "title": "Check the grader with HR's scores",
+      "where": "The workbench, with the HR reviewers",
+      "do": [
+        "The model grader scores each draft on accuracy, clarity, inclusiveness and market coverage (D6). Ask HR to score 10 real drafts the same way, without seeing the grader's scores.",
+        "Compare. If HR and the grader differ by more than 1 point on more than 2 of the 10, adjust the grader prompt, give it a new version and run again.",
+        "Ask the HR colleague who reads the second language to score 5 translated drafts on meaning, terms and placeholders."
+      ],
+      "check": "HR's scores are in the report next to the grader's, and the differences are within the rule above."
+    },
+    {
+      "title": "Tune the deviation check",
+      "where": "jd-ai → <code>eval/tune_deviation.py</code>; <code>pairs.csv</code> exported by the CAP developer",
+      "do": [
+        "Today a version is approved at once when its similarity to the master is 0.85 or more and its length is 70% to 140% of the master's; otherwise it goes to HR (D6, FR-5). These were starting values.",
+        "Ask HR to label about 40 real versions (pilot versions and versions made for the evaluation) as <code>small</code> or <code>big</code>.",
+        "Ask the CAP developer to export for each labelled version only <code>sim</code>, <code>growth</code> and the label, as <code>pairs.csv</code>.",
+        "Run <code>python -m eval.tune_deviation pairs.csv</code>. The rule: no big change may be approved at once. Among the values that keep it, prefer the fewest small changes sent to HR, then values near today's. With fewer than 40 labels, keep a margin, for example 0.02 more similarity.",
+        "Change the values where the approval thresholds are kept (Settings, C3.3, as <code>JD.Admin</code>), and write the old and new values in the report."
+      ],
+      "code": [
+        {
+          "file": "eval/tune_deviation.py",
+          "lang": "python",
+          "text": "\"\"\"Tune the deviation check (D6) on real versions that HR has labelled (step 24).\n\nInput: a CSV with sim,growth,hr_label (label \"small\" = may be approved at once, \"big\" = HR must\nsee it). Only numbers: no JD text leaves production. Usage: python -m eval.tune_deviation pairs.csv\n\"\"\"\nimport csv\nimport sys\n\n\ndef outcome(rows, sim_min, lo, hi):\n    approved = [r for r in rows if r[\"sim\"] >= sim_min and lo <= r[\"growth\"] <= hi]\n    big_approved = sum(r[\"hr_label\"] == \"big\" for r in approved)\n    small_to_hr = sum(r[\"hr_label\"] == \"small\" for r in rows) - (len(approved) - big_approved)\n    return big_approved, small_to_hr\n\n\ndef tune(rows):\n    best = []\n    for s in range(75, 96):\n        for lo in (0.5, 0.6, 0.7, 0.8):\n            for hi in (1.2, 1.3, 1.4, 1.5, 1.6):\n                big, small = outcome(rows, s / 100, lo, hi)\n                if big == 0:          # a big change approved without HR is never acceptable (FR-5)\n                    best.append((small, abs(s / 100 - 0.85) + abs(lo - 0.7) + abs(hi - 1.4), s / 100, lo, hi))\n    return sorted(best)[:5]          # fewest small changes sent to HR, then closest to the design\n\n\nif __name__ == \"__main__\":\n    rows = [{\"sim\": float(r[\"sim\"]), \"growth\": float(r[\"growth\"]), \"hr_label\": r[\"hr_label\"].strip()}\n            for r in csv.DictReader(open(sys.argv[1], encoding=\"utf-8\"))]\n    print(f\"{len(rows)} labelled versions; now (0.85, 0.7, 1.4): big approved, small to HR =\",\n          outcome(rows, 0.85, 0.7, 1.4))\n    for small, _, s, lo, hi in tune(rows):\n        print(f\"sim >= {s:.2f}, growth {lo:.1f} to {hi:.1f}: small changes sent to HR = {small}\")\n"
+        },
+        {
+          "file": "pairs.csv (example)",
+          "lang": "text",
+          "text": "sim,growth,hr_label\n0.95,1.00,small\n0.91,1.20,small\n0.86,1.10,big\n0.83,1.00,small\n0.80,1.60,big\n"
+        }
+      ],
+      "check": "With the new values, no version labelled big in <code>pairs.csv</code> would be approved at once."
+    },
+    {
+      "title": "Tune G1's limits from real timings",
+      "where": "jd-ai → <code>eval/timings.py</code>; the step log exported from <code>AUDIT_LOG</code> (request ID, step and milliseconds only)",
+      "do": [
+        "G1 fixes at most twice (<code>MAX_FIXES</code> 2) and only while one more round, <code>FIX_SECONDS</code> 5.0 at p95, fits in 15 of FR-1's 20 seconds (C3.6).",
+        "Ask the CAP developer to export the step log of the evaluation run and the pilot drafts as JSON lines, and run <code>python -m eval.timings steps.jsonl</code>.",
+        "Set <code>FIX_SECONDS</code> to p95 of <code>fix</code> plus p95 of <code>check</code>, rounded up.",
+        "Check FR-1: p95 per draft plus CAP's own time (ask the CAP developer) must stay under 20 seconds. If not, lower the 15-second deadline or set <code>MAX_FIXES</code> to 1.",
+        "If the second fix rarely makes a draft clean (compare first-try pass with pass after fixes), <code>MAX_FIXES</code> 1 saves time and tokens.",
+        "Change the constants in jd-ai, deploy through the pipeline and run both sets again."
+      ],
+      "code": [
+        {
+          "file": "eval/timings.py",
+          "lang": "python",
+          "text": "\"\"\"Seconds per step and per draft from jd-ai's step log (step 24).\n\nInput: JSON lines exported from AUDIT_LOG, one per AI step: {\"request\": id, \"step\": name, \"ms\": n}.\nUsage: python -m eval.timings steps.jsonl\n\"\"\"\nimport json\nimport statistics\nimport sys\nfrom collections import defaultdict\n\n\ndef p95(values):\n    return statistics.quantiles(values, n=20)[18] if len(values) >= 20 else max(values)\n\n\nif __name__ == \"__main__\":\n    lines = [json.loads(x) for x in open(sys.argv[1], encoding=\"utf-8\") if x.strip()]\n    per_step, per_request = defaultdict(list), defaultdict(int)\n    for x in lines:\n        per_step[x[\"step\"]].append(x[\"ms\"] / 1000)\n        per_request[x[\"request\"]] += x[\"ms\"]\n    for step, v in sorted(per_step.items()):\n        print(f\"{step:10} n={len(v):4}  p50={statistics.median(v):5.1f}s  p95={p95(v):5.1f}s\")\n    totals = [ms / 1000 for ms in per_request.values()]\n    print(f\"{'per draft':10} n={len(totals):4}  p50={statistics.median(totals):5.1f}s  p95={p95(totals):5.1f}s\"\n          \"  (FR-1: under 20 s, CAP's own time included)\")\n"
+        },
+        {
+          "file": "steps.jsonl (example lines)",
+          "lang": "json",
+          "text": "{\"request\": \"r1\", \"step\": \"draft\", \"ms\": 7210}\n{\"request\": \"r1\", \"step\": \"check\", \"ms\": 1180}\n{\"request\": \"r1\", \"step\": \"fix\", \"ms\": 3420}\n{\"request\": \"r2\", \"step\": \"draft\", \"ms\": 6890}\n"
+        }
+      ],
+      "check": "In the rerun, p95 per draft with CAP's time stays under 20 seconds."
+    },
+    {
+      "title": "Tune G3's budget on real roles and cities",
+      "where": "The Market research page (as HR) or the CAP admin action, in production",
+      "do": [
+        "Run market research for the G3 pairs of task 2. The results stay <code>PENDING</code>; the HR Head approves or rejects them as usual (FR-16).",
+        "From the results, write down the share of pairs that reach 50 postings with and without widening, and per run the searches, AI calls, API calls, seconds and tokens.",
+        "Check 20 facts against their postings (open each link): same job and skills right or wrong. Compare the error rate with step 19's pilot.",
+        "If many pairs end <code>TOO_FEW</code> with the budget used, talk to HR first: more nearby cities or a longer period in Settings. Raising the hard limits (4 searches, 200 postings) is a code change and needs a new evaluation.",
+        "Multiply API calls per run by roles × cities for the quarterly run and compare with the plan's limits."
+      ],
+      "check": "The reach-50 shares, the error rate and the quarterly API volume are in the report, and Settings hold the agreed budget."
+    },
+    {
+      "title": "Record the results in EVAL_RUN",
+      "where": "<code>EVAL_RUN</code> in production HANA Cloud, through the CAP developer",
+      "do": [
+        "Each run has one row: <code>RUN_ID</code>, <code>MODEL</code>, <code>PROMPT_VERSION</code> (all prompt versions, for example <code>draft-3, merge-1, translate-1, read-1, widen-1</code>), <code>CASES</code>, <code>SCHEMA_PASS</code>, <code>CHECKS_PASS</code>, <code>AVG_SCORE</code>, <code>RUN_AT</code>, and the measures added in step 12 (C3.6).",
+        "If step 12 did not add them, ask the CAP developer for two more columns: <code>CASE_SET</code>, and <code>THRESHOLDS</code> as JSON (the deviation values, <code>MAX_FIXES</code>, <code>FIX_SECONDS</code>, the G3 budget), so each row says what data and which settings it measured.",
+        "After the tuning, run both sets once more with the final values. These two rows are the go-live baseline.",
+        "After sign-off, have the masked per-case results deleted as agreed in task 1; keep only the aggregates."
+      ],
+      "check": "The baseline rows exist with their case sets and thresholds, and the per-case results are deleted after sign-off."
+    },
+    {
+      "title": "Sign off before go-live",
+      "where": "A one-page report, and the sign-off meeting",
+      "do": [
+        "Write the report: model and prompt versions, both runs' measures and the gaps, what was fixed, the tuned values (old and new), the G3 results, and the risks left.",
+        "Get sign-off from the HR owner of the masters (quality), the data protection officer (use of real data, masking and deletion) and the project lead. You prepare it; you do not sign it alone.",
+        "Record the sign-off in <code>AUDIT_LOG</code> through a CAP admin action, or in the project's decision log, and give the report to the SuccessFactors consultant for step 25.",
+        "From now on, rerun both sets before any prompt or model change (D6)."
+      ],
+      "check": "The signed report exists and the go-live checklist of step 25 refers to it."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "Real JD text is copied out of production to analyse it.",
+      "fix": "Export numbers only (scores, timings, similarity, growth). Real text stays in the production subaccount."
+    },
+    {
+      "problem": "The real and synthetic runs use different models or regions, so the comparison means nothing.",
+      "fix": "Run both on the same day in production, with the same model, prompt versions and Settings, and compare <code>EVAL_RUN.MODEL</code>."
+    },
+    {
+      "problem": "Thresholds tuned on a handful of labels.",
+      "fix": "Get about 40 labels, keep a margin, and check the values again after three months of use."
+    },
+    {
+      "problem": "Real failures are fixed but never reach CI.",
+      "fix": "Turn each real failure into a synthetic case in the synthetic set."
+    },
+    {
+      "problem": "The grader scores higher than HR would.",
+      "fix": "Compare with HR's sample every run and adjust the grader prompt when they drift apart."
+    },
+    {
+      "problem": "Masking misses a name in free text.",
+      "fix": "HR reads the masked masters once before the run; AI Core's masking still runs on every call."
+    },
+    {
+      "problem": "Evaluation research results go live without the HR Head.",
+      "fix": "They stay <code>PENDING</code> like any run; the HR Head approves or rejects them (FR-16)."
+    },
+    {
+      "problem": "The masked per-case results are kept after go-live.",
+      "fix": "Delete them after sign-off, as agreed in task 1, and keep only the aggregates."
+    }
+  ],
+  "done_when": [
+    "Written permission exists, and no real JD text left the production subaccount.",
+    "The synthetic and real sets ran in production on the same day and model, and <code>EVAL_RUN</code> has both rows.",
+    "Schema pass is 100% and every promise case is caught on the real set; any other FAIL has a fix or an accepted risk in the report.",
+    "The deviation thresholds, <code>MAX_FIXES</code>, <code>FIX_SECONDS</code> and the G3 budget are set from real numbers, with old and new values recorded.",
+    "The final baseline run is stored, and the per-case results are deleted after sign-off.",
+    "The HR owner, the data protection officer and the project lead have signed the report."
+  ],
+  "handover": "To the SuccessFactors consultant for the acceptance tests and go-live (step 25): the signed report and the baseline <code>EVAL_RUN</code> rows. To the CAP developer: the new threshold and budget values for Settings, and the deletion of the per-case results. To HR: the rule that both sets run again before any prompt or model change.",
+  "docs": [
+    {
+      "label": "SAP tutorial: Leveraging Orchestration Capabilities to Enhance Responses (data masking)",
+      "url": "https://developers.sap.com/tutorials/ai-core-orchestration-consumption-opt.html"
+    },
+    {
+      "label": "SAP tutorial: Generative AI Custom Evaluation, Quickstart",
+      "url": "https://developers.sap.com/tutorials/ai-core-genaihub-evaluation.html"
+    },
+    {
+      "label": "Python: statistics (median and quantiles)",
+      "url": "https://docs.python.org/3/library/statistics.html"
+    },
+    {
+      "label": "LangGraph: control flow (recursion limit, for reruns of the flows)",
+      "url": "https://docs.langchain.com/oss/python/langgraph/graph-api-control-flow"
+    }
+  ],
+  "verify": [
+    "Which model versions the production AI Core region offers, and whether it matches the version of the last synthetic run.",
+    "Whether step 12's <code>EVAL_RUN</code> already has the case set, thresholds and the C3.6 measures; if not, the columns the CAP developer adds.",
+    "Where the deviation thresholds are kept (Settings or constants in <code>/ai/check</code> from step 7); change them in that one place.",
+    "The retention period the data protection officer accepts for masked per-case results.",
+    "Whether the market data licence allows the evaluation runs in production as part of its use (step 19)."
+  ]
+}

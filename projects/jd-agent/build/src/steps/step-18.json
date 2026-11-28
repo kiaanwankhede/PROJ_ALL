@@ -1,0 +1,374 @@
+{
+  "step": 18,
+  "owner": "btp",
+  "title": "Scheduled jobs, the market data key, monitoring",
+  "goal": "SAP Job Scheduling service starts jd-srv's three jobs with a technical token; the market data key reaches only jd-ai, as the user-provided service <code>market-api</code>; logs go to SAP Cloud Logging; and the team gets an email when an app crashes or a job fails.",
+  "why": "The nightly import (F0, step 17), the 10-minute poll for new requisitions (F2) and the quarterly market check (F4, step 20) run when nobody is watching, so they need a scheduler and alerts. Market research (G3, step 19) needs the market data key. Setting this up now, on the deployment from step 13, unblocks steps 19 and 20.",
+  "time": "2 to 3 days",
+  "inputs": [
+    "Step 13 done: the MTA is deployed in dev, and the pipeline deploys every merge to <code>main</code>.",
+    "From the CAP developer: <code>POST /jobs/nightly</code>, <code>/jobs/poll</code> and <code>/jobs/market</code> in jd-srv, protected by the new scope. A stub that answers 200 is enough for the test runs.",
+    "The Adzuna developer account's two values, the app ID and the app key, in the vault. The client requests the account.",
+    "Entitlements in dev: SAP Job Scheduling service <code>standard</code> (from step 1), SAP Cloud Logging <code>dev</code>, SAP Alert Notification service.",
+    "A team mailbox for alerts."
+  ],
+  "concepts": [
+    {
+      "term": "SAP Job Scheduling service",
+      "meaning": "A BTP service that calls an app's HTTP endpoint on a schedule: a cron pattern, a repeat interval or a single time. It works in UTC and sends an OAuth token with the scope your app granted it."
+    },
+    {
+      "term": "grant-as-authority-to-apps",
+      "meaning": "A property of a scope in <code>xs-security.json</code>. It grants the scope to another service instance, here the Job Scheduling instance, for its client-credentials tokens. So the scheduler, and no person, may call <code>/jobs/...</code>."
+    },
+    {
+      "term": "Synchronous and asynchronous jobs",
+      "meaning": "A synchronous endpoint finishes within 15 seconds and answers 200 to 399 (not 202). A long job answers 202 at once, then reports success or failure through the scheduler's Update Job Run Log API."
+    },
+    {
+      "term": "User-provided service",
+      "meaning": "A service instance you create by hand with your own credentials (<code>cf create-user-provided-service</code>). Bound apps read it from <code>VCAP_SERVICES</code> like any binding, so the key is never in Git or in <code>mta.yaml</code>."
+    },
+    {
+      "term": "SAP Cloud Logging",
+      "meaning": "SAP's current logging service for Cloud Foundry, built on OpenSearch. It stores the logs of bound apps and the router's request logs for a retention period, with dashboards for searching. It replaces the SAP Application Logging service."
+    },
+    {
+      "term": "SAP Alert Notification service",
+      "meaning": "Receives events, such as an app crash or a failed job, and sends them through actions such as email. Conditions filter the events; a subscription links conditions to actions."
+    },
+    {
+      "term": "Health check",
+      "meaning": "Cloud Foundry calls <code>GET /health</code> on every instance. If it fails, Cloud Foundry restarts the instance, and the crash raises an event that Alert Notification can pick up."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Grant the scheduler a scope",
+      "where": "Repository: <code>xs-security.json</code> and <code>mta.yaml</code>",
+      "do": [
+        "Add the scope <code>JD.Jobs</code> below to <code>xs-security.json</code>. <code>$XSSERVICENAME(jd-scheduler)</code> names the Job Scheduling instance in the same space.",
+        "Do not add it to any role template: people must never get it.",
+        "Add the <code>jd-scheduler</code> resource to <code>mta.yaml</code>, bind it to jd-srv, and give <code>jd-uaa</code> the line <code>processed-after: [jd-scheduler]</code>. SAP requires the scheduler instance to exist before XSUAA is created or updated with the grant; without this line the MTA processes resources in parallel.",
+        "Tell the CAP developer to protect the jobs service with <code>@requires: 'JD.Jobs'</code>. CAP strips the <code>$XSAPPNAME.</code> prefix, just as for the people scopes.",
+        "The scheduler caches its token for up to 12 hours. After renaming the scope, expect up to 12 hours of 403 errors, so choose the name once."
+      ],
+      "code": [
+        {
+          "file": "xs-security.json (scope to add)",
+          "lang": "json",
+          "text": "// xs-security.json: add this entry to \"scopes\". It is in no role template, so no person can get it.\n{\n  \"name\": \"$XSAPPNAME.JD.Jobs\",\n  \"description\": \"Technical: SAP Job Scheduling service calls jd-srv's /jobs endpoints\",\n  \"grant-as-authority-to-apps\": [\"$XSSERVICENAME(jd-scheduler)\"]\n}\n"
+        },
+        {
+          "file": "mta.yaml (additions)",
+          "lang": "yaml",
+          "text": "# mta.yaml: additions for step 18\n\n# 1. In module jd-srv, under requires:\n      - name: jd-scheduler\n\n# 2. In resource jd-uaa, so the scheduler instance exists before XSUAA refers to it:\n  - name: jd-uaa\n    type: org.cloudfoundry.managed-service\n    processed-after: [jd-scheduler]\n    parameters:\n      # ... unchanged ...\n\n# 3. New resource:\n  - name: jd-scheduler\n    type: org.cloudfoundry.managed-service\n    parameters:\n      service: jobscheduler\n      service-plan: standard      # XSUAA authentication is the default, no parameters needed\n"
+        }
+      ],
+      "check": "After the pipeline has deployed, <code>cf services</code> shows <code>jd-scheduler</code> bound to jd-srv, and the deployment log shows <code>jd-uaa</code> updated after <code>jd-scheduler</code> was created."
+    },
+    {
+      "title": "Open the Job Scheduling dashboard and set the time-out",
+      "where": "Cockpit → subaccount → <b>Services</b> → <b>Instances and Subscriptions</b> → <code>jd-scheduler</code> → <b>View Dashboard</b>",
+      "do": [
+        "Open the dashboard. You need the Space Developer role in <code>dev</code> to make changes; Space Auditor gives read-only access.",
+        "Under <b>Configurations</b>, set <b>Asynchronous Execution Timeout (s)</b> to cover the longest job, for example 3600 for the nightly import. Ask the CAP developer for measured durations and adjust later. The maximum is 604800 (7 days).",
+        "Agree the contract with the CAP developer. Long jobs answer 202 and then call Update Job Run Log with the headers <code>x-sap-job-id</code>, <code>x-sap-job-schedule-id</code>, <code>x-sap-job-run-id</code> and <code>x-sap-scheduler-host</code>. Short jobs answer 200 within 15 seconds."
+      ],
+      "check": "The dashboard opens and <b>Configurations</b> shows your time-out."
+    },
+    {
+      "title": "Create the three jobs",
+      "where": "Job Scheduling dashboard → <b>HTTP Jobs</b> → <b>Create Job</b>",
+      "do": [
+        "Create each job in the table: <b>Name</b>, <b>Target Application</b> <code>jd-srv</code>, <b>URL</b>, <b>HTTP Method</b> POST, <b>Send ANS Error Events</b> on, <b>Activate Job</b> on.",
+        "Open each job and add its schedule: a cron pattern for the nightly import and the quarterly check, a repeat interval of <code>10 minutes</code> for the poll.",
+        "Times are UTC. Move the nightly run to the client's quiet hours and away from SuccessFactors maintenance windows; agree this with the SuccessFactors consultant.",
+        "Keep the 10-minute poll even if requisition events arrive later (checks S3 and S7). The design keeps it as the safety net."
+      ],
+      "code": [
+        {
+          "file": "jobs (dev)",
+          "lang": "text",
+          "text": "Job (Name)               URL (HTTP Method POST)                                                   Schedule (UTC)\njd-nightly-import        https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/jobs/nightly   cron  * * * * 1 30 0\n                                                                                                     (every day at 01:30)\njd-requisition-poll      https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/jobs/poll      repeatInterval  10 minutes\njd-market-quarterly      https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/jobs/market    cron  * 1,4,7,10 1 * 3 0 0\n                                                                                                     (1 Jan, Apr, Jul, Oct at 03:00)\n\nAll three: Target Application = jd-srv, Send ANS Error Events = on, Activate Job = on.\nCron fields, left to right: Year Month Day DayOfWeek Hour Minute Second. Times are UTC.\n"
+        }
+      ],
+      "check": "<b>HTTP Jobs</b> lists three active jobs, each with an active schedule and a next run time."
+    },
+    {
+      "title": "Run each job once and read the run log",
+      "where": "Job Scheduling dashboard → the job → schedules and <b>Run Logs</b>; terminal",
+      "do": [
+        "For each job, add a one-time schedule that runs now. The value <code>now</code> is a valid one-time time in the scheduler's human-readable format.",
+        "Open <b>Run Logs</b>. A synchronous job ends successful; an asynchronous job first shows as running, then as successful once the CAP code reports through Update Job Run Log.",
+        "In <code>cf logs jd-srv --recent</code>, find the call and check that it arrived with a token that has <code>JD.Jobs</code> (the CAP developer can log the scope, never the token).",
+        "Check that the endpoint refuses callers without a token (command below)."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Without a token the jobs endpoints must refuse the call\ncurl -s -o /dev/null -w \"%{http_code}\\n\" -X POST \\\n  https://jd-srv-<suffix>-dev.cfapps.<region>.hana.ondemand.com/jobs/nightly\n#   expect 401\n"
+        }
+      ],
+      "check": "All three test runs are successful in <b>Run Logs</b>, and the call without a token gets 401."
+    },
+    {
+      "title": "Store the market data key as market-api",
+      "where": "Terminal, targeted at space <code>dev</code>",
+      "do": [
+        "Take the Adzuna app ID and app key from the vault.",
+        "Create the user-provided service with exactly the credential names <code>app_id</code> and <code>app_key</code>: step 19's code reads these two names. The interactive form below keeps the values out of your shell history.",
+        "Never write the values into <code>mta.yaml</code>, an <code>.mtaext</code> file, a test file or the pipeline.",
+        "Create <code>market-api</code> the same way in every space that gets this MTA (test and production in step 22). A deployment fails if it is missing."
+      ],
+      "code": [
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "# Create the service: the cf CLI asks for each value, so the key does not end up in your shell history\ncf create-user-provided-service market-api -p \"app_id, app_key\"\n#   app_id> <Adzuna app ID, from the vault>\n#   app_key> <Adzuna app key, from the vault>\n\n# The same in one line (the values then stay in your shell history: clear it afterwards)\n#   cf create-user-provided-service market-api -p '{\"app_id\":\"<app id>\",\"app_key\":\"<app key>\"}'\n\ncf service market-api            # type: user-provided. The credentials are not shown\n"
+        }
+      ],
+      "check": "<code>cf service market-api</code> shows a user-provided service, and nothing in the repository contains the key (<code>git grep -n app_key</code> finds only names, no values)."
+    },
+    {
+      "title": "Bind market-api to jd-ai only",
+      "where": "Repository: <code>mta.yaml</code>; terminal",
+      "do": [
+        "Add the resource and the binding below. Bind it only to jd-ai: jd-srv never calls the market data API.",
+        "Hand the snippet to the AI developer for step 19: jd-ai reads the two values from <code>VCAP_SERVICES</code> at runtime.",
+        "jd-ai still gets no Destination binding: the key comes only through this binding.",
+        "Merge; the pipeline deploys the binding."
+      ],
+      "code": [
+        {
+          "file": "mta.yaml (additions)",
+          "lang": "yaml",
+          "text": "# mta.yaml: market-api is created by hand in each space; the MTA only binds it, and only to jd-ai\n\n# In module jd-ai, under requires:\n      - name: market-api\n\n# New resource:\n  - name: market-api\n    type: org.cloudfoundry.existing-service\n    parameters:\n      service-name: market-api\n"
+        },
+        {
+          "file": "jd-ai: reading the key",
+          "lang": "python",
+          "text": "# How jd-ai reads the key (AI developer, step 19): from VCAP_SERVICES, never from a file\nimport json, os\n\ndef market_api_credentials() -> dict:\n    services = json.loads(os.environ[\"VCAP_SERVICES\"])\n    for svc in services.get(\"user-provided\", []):\n        if svc[\"name\"] == \"market-api\":\n            return svc[\"credentials\"]          # {\"app_id\": \"...\", \"app_key\": \"...\"}\n    raise RuntimeError(\"market-api is not bound to this app\")\n"
+        },
+        {
+          "file": "terminal",
+          "lang": "bash",
+          "text": "cf services | grep market-api              # bound apps: jd-ai only\ncf env jd-srv | grep -c market-api || true  # expect 0: jd-srv must not see the key\n"
+        }
+      ],
+      "check": "<code>cf services</code> shows <code>market-api</code> bound to <code>jd-ai</code> only, and jd-srv's environment does not mention it."
+    },
+    {
+      "title": "Write the key rotation into the runbook",
+      "where": "Runbook; terminal",
+      "do": [
+        "Rotate when the provider requires it, when someone who knew the key leaves, or at once if it leaks.",
+        "<code>cf update-user-provided-service</code> replaces all credentials: values you leave out are deleted, so always give both <code>app_id</code> and <code>app_key</code>.",
+        "Apps read the new values only after a restart. A rolling restart keeps jd-ai available, and the old key must stay valid until it has finished.",
+        "Update the vault entry, with the date."
+      ],
+      "code": [
+        {
+          "file": "runbook: rotate the market data key",
+          "lang": "bash",
+          "text": "# 1. Get the new key from the provider; keep the old one active until step 3 is done\n# 2. Replace both values (values you leave out are deleted, so always give both)\ncf update-user-provided-service market-api -p \"app_id, app_key\"\n# 3. Restart jd-ai so it reads the new values; rolling keeps it available\ncf restart jd-ai --strategy rolling\n# 4. Run one market search (AI developer), then revoke the old key at the provider\n"
+        }
+      ],
+      "check": "One rehearsal in dev: after the rolling restart, a market search from the AI developer works with the new key."
+    },
+    {
+      "title": "Send the logs to SAP Cloud Logging",
+      "where": "Global account → <b>Entitlements</b>; repository: <code>mta.yaml</code>",
+      "do": [
+        "Use SAP Cloud Logging. The older SAP Application Logging service is deprecated: SAP removed it from the list of eligible cloud services as of 30 July 2025, so do not start with it.",
+        "Entitle <code>cloud-logging</code> with plan <code>dev</code> in dev. It is for evaluation only (7.5 GiB, no scaling or replication). Production gets <code>standard</code> in step 22.",
+        "Add the resource below and bind it to jd-approuter, jd-srv and jd-ai. Binding is enough: Cloud Foundry then ships the apps' output and the router's request logs.",
+        "Open the dashboards from the instance in the cockpit. For named access, connect the dashboards to IAS later (the instance's SAML or OpenID Connect settings).",
+        "Repeat the agreement with the developers: no tokens, personal data or posting text in the logs. They are now kept for days."
+      ],
+      "code": [
+        {
+          "file": "mta.yaml (additions)",
+          "lang": "yaml",
+          "text": "# mta.yaml: SAP Cloud Logging. Plan dev in dev (evaluation only); standard in production (step 22)\n  - name: jd-logs\n    type: org.cloudfoundry.managed-service\n    parameters:\n      service: cloud-logging\n      service-plan: dev\n      config:\n        retention_period: 14        # days\n\n# Under requires of jd-approuter, jd-srv and jd-ai:\n      - name: jd-logs\n"
+        }
+      ],
+      "check": "A few minutes after you open the Workbench, its requests appear in the dashboards, together with jd-srv's and jd-ai's log lines."
+    },
+    {
+      "title": "Check the health checks on /health",
+      "where": "Terminal; <code>mta.yaml</code>",
+      "do": [
+        "jd-srv uses CAP's built-in <code>/health</code>, which is public and answers <code>{ status: 'UP' }</code>. jd-ai needs its own route without a token (snippet for the AI developer).",
+        "<code>mta.yaml</code> already sets <code>health-check-type: http</code> and <code>health-check-http-endpoint: /health</code> for both apps. If jd-ai starts slowly, add <code>health-check-timeout</code> (seconds) to its module.",
+        "Optional: add an outside check of the router's public address from the client's monitoring or SAP Cloud ALM, so that someone notices if the whole site is down."
+      ],
+      "code": [
+        {
+          "file": "jd-ai and terminal",
+          "lang": "python",
+          "text": "# jd-ai (AI developer): a /health route that needs no token\n@app.get(\"/health\")\ndef health() -> dict:\n    return {\"status\": \"UP\"}\n\n# Terminal: what Cloud Foundry checks\ncf get-health-check jd-srv\ncf get-health-check jd-ai\n"
+        }
+      ],
+      "check": "<code>cf get-health-check</code> shows type <code>http</code> with endpoint <code>/health</code> for jd-srv and jd-ai."
+    },
+    {
+      "title": "Set up alerts with SAP Alert Notification service",
+      "where": "Terminal; cockpit → <b>Instances and Subscriptions</b> → <code>jd-alerts</code> → the service dashboard",
+      "do": [
+        "Entitle <code>alert-notification</code> and create the instance below, with Cloud Foundry audit events switched on so that app crashes arrive as events.",
+        "In the dashboard, create an email action for the team mailbox and confirm it with the token from the confirmation email. Unconfirmed actions send nothing.",
+        "Create two conditions: one for <code>app.crash</code> (an app instance crashed or failed its health check) and one for <code>JobSchedulerJobExecution</code> (sent by jobs that have <b>Send ANS Error Events</b> on).",
+        "Create the subscription <code>jd-platform-alerts</code>, assign both conditions and the email action.",
+        "Test it: <b>Send Test Event</b> in the subscription, then make one job fail on purpose (commands below)."
+      ],
+      "code": [
+        {
+          "file": "terminal and dashboard",
+          "lang": "bash",
+          "text": "# The instance, with Cloud Foundry audit events (needed for the app crash event)\ncf create-service alert-notification standard jd-alerts -c '{\"enableCloudControllerAuditEvents\": true}'\ncf service jd-alerts\n\n# In the service dashboard (cockpit -> Instances and Subscriptions -> jd-alerts -> open the instance)\n#   Actions:       Create -> Email -> Name: jd-team-mail -> Email Address: <team mailbox>\n#                  confirm the action with the token from the confirmation email\n#   Conditions:    jd-app-crashed   Event Type  Is Equal To  app.crash\n#                  jd-job-failed    Event Type  Is Equal To  JobSchedulerJobExecution\n#   Subscription:  jd-platform-alerts -> assign both conditions -> assign jd-team-mail\n"
+        },
+        {
+          "file": "terminal: failing-job test",
+          "lang": "bash",
+          "text": "# Make one job fail on purpose, then put everything back\ncf stop jd-srv\n#   dashboard: run jd-nightly-import once with a one-time schedule \"now\"\n#   expect: the run log shows an error, and the team mailbox gets the alert email\ncf start jd-srv\n"
+        }
+      ],
+      "check": "The team mailbox gets the test event and the alert for the failed job; jd-srv is running again afterwards."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "The scheduler's calls get 401 or 403.",
+      "fix": "The grant is missing: <code>jd-uaa</code> was updated before <code>jd-scheduler</code> existed (add <code>processed-after</code>), or the CAP annotation does not match <code>JD.Jobs</code>. After a fix, the old token can stay cached for up to 12 hours."
+    },
+    {
+      "problem": "A run stays at UNKNOWN or ends in a time-out.",
+      "fix": "The endpoint answered 202 but never called Update Job Run Log, or the asynchronous time-out is shorter than the job. Fix the CAP code or raise the time-out."
+    },
+    {
+      "problem": "The nightly job runs at the wrong local time.",
+      "fix": "The scheduler works in UTC. Convert the local time to UTC, and check again after daylight-saving changes."
+    },
+    {
+      "problem": "A deployment fails because service <code>market-api</code> cannot be found.",
+      "fix": "Create the user-provided service in that space first (task 5); the MTA only binds it."
+    },
+    {
+      "problem": "After <code>cf update-user-provided-service</code>, jd-ai fails on a missing <code>app_key</code>.",
+      "fix": "Values you leave out are deleted. Run the update again with both <code>app_id</code> and <code>app_key</code>, then restart jd-ai."
+    },
+    {
+      "problem": "The key ended up in shell history, a ticket or a commit.",
+      "fix": "Treat it as leaked: get a new key from the provider, update <code>market-api</code>, restart jd-ai, and revoke the old key."
+    },
+    {
+      "problem": "The poll or the nightly import gets close to SuccessFactors rate limits.",
+      "fix": "Every request counts, whatever the number of records, so read in pages of up to 1,000 rows. Stay under 50 calls per minute on <code>/odata/v2/JobRequisition</code>, 25 on <code>upsert</code>, <code>$batch</code> and <code>JobRequisitionLocale</code>, and 600 for the whole tenant, which other integrations share. The limits are in soft mode for now: search SAP Cloud Logging for the <code>RateLimit</code> headers that the CAP developer logs."
+    },
+    {
+      "problem": "No email arrives for crashes.",
+      "fix": "The instance lacks Cloud Foundry audit events, the action was never confirmed, or the condition's event type has a typo. Check them in that order and use <b>Send Test Event</b>."
+    },
+    {
+      "problem": "jd-ai fails its health check right after an AI developer change.",
+      "fix": "<code>/health</code> must stay outside the token check; a 401 on <code>/health</code> makes Cloud Foundry restart the app again and again."
+    }
+  ],
+  "done_when": [
+    "Three jobs exist with their schedules; one test run of each succeeded; calls without a token get 401.",
+    "<code>JD.Jobs</code> is granted only to <code>jd-scheduler</code> and is in no role template.",
+    "<code>market-api</code> holds <code>app_id</code> and <code>app_key</code>, is bound to jd-ai only, and the key is nowhere in Git; the rotation steps are in the runbook and were rehearsed once.",
+    "Logs of jd-approuter, jd-srv and jd-ai are visible in SAP Cloud Logging.",
+    "Both apps use the HTTP health check on <code>/health</code>.",
+    "The team mailbox received the test alert and the failed-job alert."
+  ],
+  "handover": "To the AI developer (step 19): <code>market-api</code> with the credential names <code>app_id</code> and <code>app_key</code>, the snippet for reading them, and the rule that jd-ai is the only app bound to it. To the CAP developer (steps 17 and 20): the scope <code>JD.Jobs</code>, the three job URLs and schedules, the 202 pattern with Update Job Run Log, and the alert behaviour. Step 22 repeats this in test and production: <code>market-api</code> in every space, SAP Cloud Logging plan <code>standard</code> in production.",
+  "docs": [
+    {
+      "label": "Job Scheduling: Define and Grant Scopes to SAP Job Scheduling Service",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/50---Security/define-and-grant-scopes-to-sap-job-scheduling-service-08933d3.md"
+    },
+    {
+      "label": "Job Scheduling: Secure Access",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/50---Security/secure-access-745ca50.md"
+    },
+    {
+      "label": "Job Scheduling: Initial Setup (order of instance creation)",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/initial-setup-0adb655.md"
+    },
+    {
+      "label": "Job Scheduling: Schedule Formats (cron fields)",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/20---Concepts/schedule-formats-54615f0.md"
+    },
+    {
+      "label": "Job Scheduling: Schedule Types (repeatInterval, one-time)",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/20---Concepts/schedule-types-9cf8c14.md"
+    },
+    {
+      "label": "Job Scheduling: Asynchronous Mode",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/20---Concepts/asynchronous-mode-d9fd81c.md"
+    },
+    {
+      "label": "Job Scheduling: Create an HTTP Job",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/40---Using-JOB-SCHDULR-TITLE/create-an-http-job-315a407.md"
+    },
+    {
+      "label": "Job Scheduling: Manage Jobs, Tasks, and Schedules with Service Dashboard",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/40---Using-JOB-SCHDULR-TITLE/manage-jobs-tasks-and-schedules-with-service-dashboard-132fd06.md"
+    },
+    {
+      "label": "Job Scheduling: Integration with SAP Alert Notification Service",
+      "url": "https://github.com/SAP-docs/btp-job-scheduling-service/blob/main/docs/integration-with-sap-alert-notification-service-for-sap-btp-972ef35.md"
+    },
+    {
+      "label": "MTA: Resources (existing-service, processed-after)",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/resources-9e34487.md"
+    },
+    {
+      "label": "MTA: Sequential Resource Processing",
+      "url": "https://github.com/SAP-docs/btp-cloud-platform/blob/main/docs/30-development/sequential-resource-processing-b93db81.md"
+    },
+    {
+      "label": "Cloud Foundry: User-Provided Service Instances",
+      "url": "https://docs.cloudfoundry.org/devguide/services/user-provided.html"
+    },
+    {
+      "label": "Adzuna API: Overview (app_id and app_key)",
+      "url": "https://developer.adzuna.com/overview"
+    },
+    {
+      "label": "SAP Cloud Logging: Service Plans",
+      "url": "https://github.com/SAP-docs/btp-cloud-logging/blob/main/docs/service-plans-a9d2d1b.md"
+    },
+    {
+      "label": "SAP Cloud Logging: Ingest from Cloud Foundry Runtime",
+      "url": "https://github.com/SAP-docs/btp-cloud-logging/blob/main/docs/ingest-from-cloud-foundry-runtime-f5a7c99.md"
+    },
+    {
+      "label": "SAP KBA 3557260: Deprecation of SAP Application Logging Service",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3557260"
+    },
+    {
+      "label": "Tutorial: Set Up SAP Alert Notification Service (actions, conditions, subscriptions)",
+      "url": "https://developers.sap.com/tutorials/alert-notification-service.html"
+    },
+    {
+      "label": "CAP: Health Checks",
+      "url": "https://cap.cloud.sap/docs/guides/deploy/health-checks"
+    },
+    {
+      "label": "SAP SuccessFactors API Reference Guide, 2H 2026: Rate Limits",
+      "url": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "verify": [
+    "SAP Alert Notification: the instance parameter <code>enableCloudControllerAuditEvents</code> and the event type <code>app.crash</code> come from SAP Help's <i>Application Crash</i> event page, which did not render for me; confirm both, and the exact condition labels (<b>Event Type</b>, <b>Is Equal To</b>), in the service's current docs.",
+    "SAP Alert Notification plan names in the region (<code>standard</code>, or <code>free</code> for trying it out).",
+    "The Job Scheduling dashboard's form for a one-time schedule (the <code>now</code> value is documented for the API's <code>time</code> field), and the default asynchronous time-out.",
+    "That a client-credentials token from the scheduler is mapped by CAP to the role <code>JD.Jobs</code> (CAP developer, step 17).",
+    "How named users sign in to SAP Cloud Logging dashboards through IAS (instance SAML or OpenID Connect parameters).",
+    "If the client chooses Lightcast instead of Adzuna, its credentials differ from <code>app_id</code> and <code>app_key</code>; step 19's code would need a change agreed with the AI developer first."
+  ]
+}

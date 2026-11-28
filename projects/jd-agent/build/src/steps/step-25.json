@@ -1,0 +1,291 @@
+{
+  "step": 25,
+  "owner": "sf",
+  "title": "Acceptance tests with the client's users; go-live",
+  "goal": "The client's own hiring managers, HR business partners, HR Head, recruiters and talent acquisition admin have run the acceptance tests and signed them off; users and support are trained; go-live is done by checklist with a smoke test; the first weeks are covered by hypercare; and a rehearsed rollback plan exists.",
+  "why": "Acceptance by the people who will use the workbench is the gate to production: they find what the team cannot, such as wording, missing permissions or a posting that reads wrong. Go-live touches live requisitions and job profiles, so the switches, the support and the way back must be ready before the first real user clicks the quick link.",
+  "time": "2 to 3 weeks: about a week of acceptance tests and fixes, 2 to 3 days of training, go-live day, then 2 to 4 weeks of part-time hypercare",
+  "inputs": [
+    "Step 23: the production cut-over done and the fixes from the check log deployed. Step 24: the evaluation on real JDs passed (schema pass 100%, checks pass 95% or more).",
+    "Step 21: the production set-up, the quick link created but disabled, the event path prepared, and the backups.",
+    "Testers named by the client for each persona, with their managers' agreement to give about two half-days.",
+    "The requirements and acceptance criteria (<a href=\"../design/index.html#b0\">B0</a>) and the <a href=\"../mockups/index.html\">mock walkthrough</a>, which serves as the test script.",
+    "The decision on who may read the audit log (<code>JD.Admin</code> or a new <code>JD.Audit</code>). It is still open in the design and must be closed before go-live."
+  ],
+  "concepts": [
+    {
+      "term": "User acceptance test",
+      "meaning": "Tests run by the client's own users against the agreed requirements, with written cases and recorded results. Their sign-off is the go-live gate."
+    },
+    {
+      "term": "Test case",
+      "meaning": "One scripted check: the persona, the starting data, the steps, the expected result, the requirement it proves (FR-n), and the actual result with evidence."
+    },
+    {
+      "term": "Defect severity",
+      "meaning": "How bad a found problem is. Here: blocker (stops go-live), major (go-live only with a workaround and a fix date) and minor (fixed later)."
+    },
+    {
+      "term": "Pilot group",
+      "meaning": "A small set of real users who get the workbench first, before everyone else."
+    },
+    {
+      "term": "Go-live checklist",
+      "meaning": "An ordered list of switch-on steps, each with an owner, a time and a check, followed on the day."
+    },
+    {
+      "term": "Smoke test",
+      "meaning": "A short test right after go-live that the main path works in production."
+    },
+    {
+      "term": "Hypercare",
+      "meaning": "A fixed period after go-live with extra support: daily checks, quick fixes and a named contact, until the client's normal support takes over."
+    },
+    {
+      "term": "Rollback plan",
+      "meaning": "Agreed steps to undo go-live safely: switch off the entry points and events, stop the jobs, and restore texts from backups and the audit log."
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Plan the acceptance test",
+      "where": "A test plan agreed with the client's project lead",
+      "do": [
+        "Run the acceptance tests on the test landscape: the test subaccount (step 22) connected to the SuccessFactors test instance, with the same build that runs in production. Production is used only for the smoke test on go-live day.",
+        "Name the testers: two hiring managers in different cities, one HR business partner, the HR Head, one or two recruiters, the talent acquisition admin, and someone from legal or data protection for the audit log.",
+        "Set the exit criteria: every test case passes or has an accepted deviation, no blocker or major defect is open, and each persona's lead tester signs off.",
+        "Agree where defects go (the client's tool or a shared list), who triages them every day, and how fast blockers are fixed.",
+        "Write the test cases from the mock walkthrough and B0 into a sheet like the one below, and book two half-day sessions per persona plus a sign-off meeting."
+      ],
+      "code": [
+        {
+          "file": "uat-cases.csv (start of the sheet)",
+          "lang": "csv",
+          "text": "id,persona,requirement,start_data,steps,expected,result,evidence,defect\nHM-01,hiring manager,FR-14,\"own user, quick link on\",\"Open the workbench from the quick link; open My roles\",\"Signed in without a password; only own roles and requisitions\",,,\nHM-02,hiring manager,FR-1,\"role master v3, requisition 2041\",\"Type the instruction and choose Draft\",\"Draft in under 20 seconds; locked sections unchanged\",,,\nHM-03,hiring manager,FR-15,\"draft open\",\"Ask for a joining bonus\",\"Assistant leaves it out and says why; Approve and apply blocked if a promise remains\",,,\nHM-04,hiring manager,FR-4,\"approved small change\",\"Approve and apply to 2041 and 2047; check both in SuccessFactors\",\"Written as the manager and read back; posted 2042 goes to the recruiter\",,,\nHR-01,HR business partner,FR-5,\"a large change waiting\",\"Compare, approve one, reject one with a reason\",\"Manager gets an email and a to-do item; rejection reason shown\",,,\nHH-01,HR Head,FR-6,\"master v4 sent\",\"Approve the master\",\"Profile in Manage Job Profiles shows v4 in both languages; versions rebased\",,,\nRC-01,recruiter,FR-12,\"2050 edited by hand\",\"Open the queue; keep the hand edit\",\"Hand edit never overwritten; decision logged\",,,\nAD-01,TA admin,FR-9,\"actions done above\",\"Open the audit log\",\"Who, when, channel, prompt, model and tokens for each change\",,,"
+        }
+      ],
+      "check": "The client's project lead has approved the plan, the testers and the dates."
+    },
+    {
+      "title": "Prepare accounts and test data",
+      "where": "SuccessFactors test instance and test workbench, with the BTP and CAP developers",
+      "do": [
+        "Give each tester a test-instance user with their persona's permission roles (step 2), an IAS user that maps to that SuccessFactors user ID, and the workbench role collection (BTP developer).",
+        "Reset the test data from the test-data list: each manager gets fresh requisitions in the listed states (not posted, posted, pre-approved), one JD edited by hand and one with a typed promise.",
+        "Ask the CAP developer to reset the workbench data: known master versions, one pending market research result and no open approvals.",
+        "Turn on the test quick link for the testers' permission groups, and have each tester sign in once before the first session."
+      ],
+      "check": "Every tester has signed in through the test quick link and sees their own requisitions."
+    },
+    {
+      "title": "Hiring manager tests",
+      "where": "Test workbench and test instance, as each hiring manager",
+      "do": [
+        "Open the workbench from the quick link: signed in without a password. My roles shows only the manager's own roles and requisitions (FR-14).",
+        "Draft a version with an instruction such as <i>Add that the team works on the S/4HANA migration; add RAP as a skill</i>: the draft returns in under 20 seconds and locked sections are unchanged (FR-1).",
+        "Refine with the quick ask <b>Shorter</b>: a new version is kept, and the first one can be reopened.",
+        "Ask for a joining bonus: the assistant leaves it out and says why (FR-15).",
+        "Approve and apply to two requisitions. A small change is written at once, as the manager; check both in SuccessFactors with <b>Internal Posting Preview</b> and <b>External Posting Preview</b>. A posted job goes to the recruiter instead.",
+        "Ask a recruiter to create a new requisition for the same role: within 15 minutes it carries the manager's approved version (FR-4).",
+        "Make a change large enough to need HR: it waits for HR, and the manager is told (FR-5)."
+      ],
+      "check": "Each case has a result and evidence in the sheet."
+    },
+    {
+      "title": "HR business partner and HR Head tests",
+      "where": "Test workbench; <b>Manage Job Profiles</b> on the test instance",
+      "do": [
+        "HR business partner: open a waiting version, compare it with the master, approve one and reject one with a reason. The manager gets an email and a to-do item where check S8 found they appear.",
+        "HR business partner: run market research on demand; the new results wait for the HR Head (FR-16).",
+        "HR business partner: draft a new master version with one instruction and send it to the HR Head.",
+        "HR Head: approve the master and the market results. In <b>Manage Job Profiles</b>, the role's profile shows the new master in both languages, without placeholder sentences (FR-6, FR-8).",
+        "HR Head: check that managers' versions moved onto the new master, and that a manager whose section clashed got a review to-do.",
+        "Both: try to approve your own request; it must be refused."
+      ],
+      "check": "A master reaches Job Profile Builder only after the HR Head's approval, and nobody can approve their own request."
+    },
+    {
+      "title": "Recruiter, admin and audit tests",
+      "where": "Test workbench and test instance",
+      "do": [
+        "Recruiter: in the queue, decide on a posted job with a newer version (update or keep), then check the posting in SuccessFactors.",
+        "Recruiter: a JD edited by hand in SuccessFactors shows as a hand edit and was not overwritten (FR-12); keep it, or apply the approved version.",
+        "Recruiter: a promise typed straight into SuccessFactors is flagged to the recruiter and HR within about 10 minutes (FR-15).",
+        "Talent acquisition admin: change a section rule and an approval threshold in Settings, and see the effect on a new draft.",
+        "Legal or data protection: read the audit log; each change shows who, when, the channel, and for AI steps the prompt, the model and the tokens (FR-9)."
+      ],
+      "check": "No posted job changed without a recruiter's decision, and the audit log answers who changed what."
+    },
+    {
+      "title": "Cross-checks and sign-off",
+      "where": "Test landscape, with the CAP developer for the failure test",
+      "do": [
+        "Second language: run one manager case in German on a German requisition (FR-8).",
+        "Speed: ten drafts by different testers, all under 20 seconds.",
+        "Permissions: a manager cannot open another manager's draft or requisition; a recruiter cannot approve a large deviation.",
+        "Failure: with the CAP developer, make one write fail; it retries, the admin is alerted after 3 failures, and no requisition is left half-updated.",
+        "Collect each lead tester's sign-off with the date and the list of open minor defects."
+      ],
+      "check": "All exit criteria of task 1 are met, and the sign-offs are filed."
+    },
+    {
+      "title": "Train the users and the support team",
+      "where": "Online sessions; one-page guides; the support runbook",
+      "do": [
+        "Hold one 45-minute session per persona with the mock walkthrough and the test workbench, and record it.",
+        "Write a one-page guide per persona: how to open the workbench, the main tasks, what the assistant never does (promise pay, change locked sections, change a posted job alone), and where to get help.",
+        "Cover the questions users will ask: why a section is grey (locked), why a posted job waits for the recruiter, why a change went to HR, and where to-do items appear (S8).",
+        "Train the client's support team on the runbook: where to look (the workbench audit log, the <b>OData API Audit Log</b>, Integration Center or Event Hub monitoring, jd-srv alerts), whom to call, and the rollback steps."
+      ],
+      "check": "Every pilot user attended or watched the recording, and the support team has taken part in the rollback rehearsal (task 11)."
+    },
+    {
+      "title": "Go live by checklist",
+      "where": "Production, in the agreed change window",
+      "do": [
+        "Follow the checklist below in order, and write the time and initials on each line.",
+        "Turn on the quick link for the pilot group only: <b>Admin Center</b> → <b>Manage Home Page</b> → <b>Quick Links</b> → <b>Enabled</b>. It can take 5 minutes to appear.",
+        "Stop and decide (fix or roll back) as soon as a check fails.",
+        "After one or two good days, widen the quick link's <b>Target Group</b> to all users."
+      ],
+      "code": [
+        {
+          "file": "go-live-checklist.txt",
+          "lang": "text",
+          "text": "Go-live checklist (production)        owner            time   initials\n-------------------------------------------------------------------------------\nBefore the window\n[ ] Acceptance signed off; no open blocker or major defect      project lead\n[ ] Backups from today: job profile export (Scheduled Job\n    Manager CSV), requisition template XML, role screenshots    SF consultant\n[ ] Production build deployed; role collections for pilot\n    users assigned                                              BTP developer\n[ ] Nightly import run once; ROLE_CACHE and masters filled;\n    dry-run counts of the first sync reviewed (writes, posted\n    jobs for recruiters, hand edits)                            CAP developer\n[ ] Rollback plan rehearsed on the test instance                all\n\nIn the window\n[ ] Event path on (Event Hub subscription or ISC integration)   SF consultant + CAP\n[ ] 10-minute poll and scheduled jobs on                        BTP developer\n[ ] Email and category 41 to-do notifications send              CAP developer\n[ ] Quick link: Enabled on, target group = pilot users          SF consultant\n[ ] Smoke test passed (task 9)                                  pilot users + SF\n[ ] Audit log and OData API Audit Log show the pilot users      SF consultant\n\nAfter one or two good days\n[ ] Quick link target group widened to all users                SF consultant\n[ ] Go-live message sent with the one-page guides               project lead"
+        }
+      ],
+      "check": "Every line has a time and initials."
+    },
+    {
+      "title": "Smoke test on go-live day",
+      "where": "Production, with two pilot users",
+      "do": [
+        "A pilot hiring manager opens the workbench from the production quick link and drafts a version for a requisition that is not posted.",
+        "They approve and apply it; check the requisition in production SuccessFactors with the posting previews.",
+        "Check that the workbench audit log and the <b>OData API Audit Log</b> show the pilot user, not the technical user.",
+        "Test a master change in production only if the client agreed to it beforehand; otherwise it stays tested on the test instance."
+      ],
+      "check": "The smoke test passed and is recorded on the checklist."
+    },
+    {
+      "title": "Run hypercare for the first two to four weeks",
+      "where": "Daily stand-up with the four developers and the client's support team",
+      "do": [
+        "Name a daily contact for each layer (SuccessFactors, BTP, CAP, AI) and one entry point for users.",
+        "Every morning in week one, check: event monitoring (ISC or Event Hub), failed integrations, the <b>OData API Audit Log</b> for edit errors, jd-srv alerts, the recruiter queue, and the to-do items created.",
+        "Every week, report adoption against the B0 goals (requisitions using an approved JD, AI generations per requisition), open defects, and the AI cost per draft.",
+        "Triage new defects every day with the severities of the acceptance test.",
+        "End hypercare when no blocker or major defect has been open for two weeks, and hand over to the client's support with the runbook."
+      ],
+      "check": "A hypercare log has an entry for each day and an exit note."
+    },
+    {
+      "title": "Write and rehearse the rollback plan",
+      "where": "Test instance first; the plan is kept with the runbook",
+      "do": [
+        "Agree the triggers with the client, for example wrong texts on many requisitions, a permission leak, or writes that keep failing.",
+        "Switch off, in this order: the quick link (<b>Enabled</b> off) and any card; the event path; the scheduled jobs and the 10-minute poll (BTP developer); then remove the workbench role collections or set the service to read-only (BTP or CAP developer).",
+        "Restore texts: profile texts from the step 21 backup (<b>Manage Job Profile Content Import/Export</b>) or from the previous master version written as the HR Head; requisition texts from the before-text in the audit log (CAP developer); posted jobs only together with their recruiters.",
+        "Tell users what happened and how to work meanwhile (the normal SuccessFactors process).",
+        "Rehearse the plan on the test instance before go-live, time each step, and record who did what."
+      ],
+      "check": "The rehearsal worked on the test instance, and its timing is written into the plan."
+    }
+  ],
+  "pitfalls": [
+    {
+      "problem": "Testers use admin accounts, so permission problems are missed.",
+      "fix": "Every tester uses their persona's own user, as in production."
+    },
+    {
+      "problem": "Testers change each other's data and results vary.",
+      "fix": "Give each tester their own requisitions, and reset the data each day."
+    },
+    {
+      "problem": "The first production sync writes many requisitions at once.",
+      "fix": "Run the nightly import first, review the dry-run counts with the CAP developer, stay under the rate limits, and let posted jobs go to recruiters."
+    },
+    {
+      "problem": "Everyone sees the quick link before training.",
+      "fix": "Target the pilot group only, and keep <b>Enabled</b> off until the checklist says so."
+    },
+    {
+      "problem": "Users miss their to-do items.",
+      "fix": "Tell them where category 41 items appear (S8), and that an email comes as well."
+    },
+    {
+      "problem": "A hand edit is overwritten after go-live.",
+      "fix": "Test FR-12 explicitly in acceptance; the write decision checks for hand edits first (D4)."
+    },
+    {
+      "problem": "The support person cannot see the logs during hypercare.",
+      "fix": "Grant <b>Access to OData API Audit Log</b> for hypercare only; the log can hold personal data, so remove it afterwards."
+    },
+    {
+      "problem": "The rollback restores the profiles but not the managers' versions or the requisitions.",
+      "fix": "Plan the rollback with the CAP developer for all three: masters, versions and requisition texts."
+    }
+  ],
+  "done_when": [
+    "Every acceptance test case passed or has an accepted deviation, no blocker or major defect is open, and each persona's lead tester signed off.",
+    "All pilot users and the support team are trained, and the one-page guides are published.",
+    "The go-live checklist is complete with times and initials, and the production smoke test passed.",
+    "The rollback plan was rehearsed on the test instance and approved by the client.",
+    "Hypercare ran until its exit criteria were met, and the runbook is with the client's support team."
+  ],
+  "handover": "To the client's SuccessFactors administrator and support team: the runbook (monitoring, whom to call, rollback), the check log, the list of permission roles, the backups and the completed go-live checklist. To the client's project lead: the acceptance sign-offs and the hypercare report. To the CAP, AI and BTP developers: the defects found in hypercare, with their evidence.",
+  "docs": [
+    {
+      "label": "Creating or Editing Custom Quick Links on the Home Page",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/7e56af8b533f439395da01074e7aca7a/bd65e2e552874fc48983a410e70a21d8.html"
+    },
+    {
+      "label": "OData API reference: TodoEntryV2",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/cb29d40f60594c559dd1251e084cdcf7.html"
+    },
+    {
+      "label": "Where To-Do Tasks Appear",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/eef819cca9d941c19a2dc9e1fe3b195c.html"
+    },
+    {
+      "label": "Enabling API Audit Logs",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/6f4784d2f5694cf8842cef8c84bcb55c.html"
+    },
+    {
+      "label": "Exporting Your Job Profile Data Using Manage Job Profile Content Import/Export",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/51aba40147164d7f8041b13885cb9507.html"
+    },
+    {
+      "label": "Verifying and Retrieving Your Job Profile Data Using Scheduled Job Manager Tool",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6653514fe7d84eca8e9bc2d38e46666d/2d33fc59871a449788fece5bfe74114b.html"
+    },
+    {
+      "label": "Posting a Requisition",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/1ba7761c40924c3ab8d919b6656b96ed.html"
+    },
+    {
+      "label": "Use Job Profile Builder with Job Requisitions",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/91b937567e3d4924bda332fdd50f469a.html"
+    },
+    {
+      "label": "Integrating Intelligent Services with Integration Center (event monitoring)",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/e85fac4e6a3b4884b6451d4208cdb778/c187392494804ee0baf6b4b58bb428b4.html"
+    },
+    {
+      "label": "Rate Limits",
+      "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/d599f15995d348a1b45ba5603e2aba9b/335e2bb91fd34f5ba3ff5bfcf00ba4aa.html"
+    },
+    {
+      "label": "SAP KBA 2949010: Mass Import Job Profile Builder Data",
+      "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2949010"
+    }
+  ],
+  "verify": [
+    "S8: where category 41 to-do items appear for users; the training guides depend on it.",
+    "How to pause the ISC integration quickly in a rollback: the pages I read describe creating it, not switching it off. Test it in the rehearsal.",
+    "Whether restoring profile texts with <b>Manage Job Profile Content Import/Export</b> restores every language; test it in the rehearsal (SAP KBA 3546014 names this tool for long and short descriptions).",
+    "Who may read the audit log (<code>JD.Admin</code> or <code>JD.Audit</code>) must be decided before go-live.",
+    "Whether a master change may be smoke-tested in production at all; agree it with the client before go-live day."
+  ]
+}
