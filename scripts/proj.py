@@ -15,7 +15,8 @@ Commands
       links to project pages), projects/<slug>/index.html (unless page_mode is "custom") and the
       project table in README.md.
   python3 scripts/proj.py check
-      Validate every project and fail (exit 1) if a generated file is out of date. Used by CI.
+      Validate every project and fail (exit 1) if a generated file is out of date, or if a page under
+      projects/ does not load the reading tools (assets/reader.js). Used by CI.
   python3 scripts/proj.py list
       Print the projects.
 """
@@ -23,6 +24,7 @@ import argparse
 import datetime
 import html
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,6 +35,7 @@ CATALOGUE = ROOT / "catalogue" / "catalogue.json"
 PROJECTS = ROOT / "projects"
 TEMPLATES = ROOT / "templates"
 README = ROOT / "README.md"
+READER = ROOT / "assets" / "reader.js"
 
 STATUSES = ["idea", "deep-dive", "building", "done", "paused"]
 KINDS = ["deep-dive", "build", "research"]
@@ -41,6 +44,7 @@ SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAB_LABEL = {"HCM": "HCM", "AICORE": "SAP AI Core", "JOULE": "Joule", "OTHER": "Other domains"}
 START, END = "<!-- PROJECTS:START -->", "<!-- PROJECTS:END -->"
+READER_OFF = re.compile(r'<meta\s+name="reader"\s+content="off"', re.I)
 
 
 # ---------------------------------------------------------------- loading
@@ -121,6 +125,26 @@ def validate(projects, catalogue):
             errors.append(f"{where}: generated pages are built from README.md, which is missing")
         elif mode == "custom" and not (d / p.get("page", "index.html")).exists():
             errors.append(f"{where}: custom page '{p.get('page', 'index.html')}' is missing")
+    return errors
+
+
+def reader_errors():
+    """Every page under projects/ loads the reading tools (line numbers, highlights, read aloud) from
+    assets/reader.js, or opts out with <meta name="reader" content="off"> (a redirect, a mock app)."""
+    if not READER.exists():
+        return ["assets/reader.js is missing"]
+    errors = []
+    for f in sorted(PROJECTS.rglob("*.html")):
+        rel = f.relative_to(ROOT)
+        if "node_modules" in rel.parts:
+            continue
+        text = read(f)
+        if READER_OFF.search(text):
+            continue
+        src = os.path.relpath(READER, f.parent).replace(os.sep, "/")
+        if f'src="{src}"' not in text:
+            errors.append(f'{rel}: add <script src="{src}" defer></script> before </body> (line numbers, highlights, '
+                          f'read aloud), or opt out with <meta name="reader" content="off">')
     return errors
 
 
@@ -445,6 +469,8 @@ def cmd_build(_args):
             path.write_text(content, encoding="utf-8", newline="\n")
             changed += 1
             print(f"wrote {path.relative_to(ROOT)}")
+    for e in reader_errors():
+        print("WARNING", e)
     n = len(load_projects())
     print(f"build ok: {n} project(s); {changed} file(s) updated")
     return 0
@@ -453,6 +479,7 @@ def cmd_build(_args):
 def cmd_check(_args):
     errors, files = outputs()
     stale = [str(p.relative_to(ROOT)) for p, c in files.items() if not p.exists() or read(p) != c]
+    errors = errors + reader_errors()
     if errors or stale:
         for e in errors:
             print("ERROR", e)

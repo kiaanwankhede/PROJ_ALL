@@ -39,6 +39,8 @@ Each project folder holds:
 
 Generated files (don't edit by hand): `index.html`, `catalogue/index.html`, `projects/*/index.html` and the table between the markers above.
 
+Every project page loads [`assets/reader.js`](assets/reader.js): line numbers, highlights (synced through the private MyNotes-highlights repo), "Marked only", "My highlights" and read aloud, as in MyNotes.
+
 ## Publishing the central page
 
 GitHub Pages serves the site from the `gh-pages` branch. The `publish site` workflow

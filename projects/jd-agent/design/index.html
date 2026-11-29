@@ -260,7 +260,11 @@ footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--li
 .wrap { max-width: 1220px; }
 [id] { scroll-margin-top: 84px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; border-bottom: 1px solid var(--line); margin-bottom: -28px; }
+.tabbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; align-items: center; gap: 10px; padding-block: 6px; border-bottom: 1px solid var(--line); margin-bottom: -28px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 auto; min-width: 0; padding-block: 4px; }
+.rd-slot:empty { display: none; }
+.tabbar .rd-slot { flex: none; }
+.side .rd-slot { position: sticky; top: 0; z-index: 1; background: var(--bg); padding-bottom: 6px; }
 .tabs button { flex: 0 0 auto; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; white-space: nowrap; }
 .tabs button:hover { border-color: var(--accent); }
 .tabs button .n { color: var(--accent); margin-right: 7px; font-family: var(--font-mono); font-size: 0.82rem; }
@@ -270,7 +274,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 44px; align-items: start; }
 .content { display: grid; gap: 24px; min-width: 0; }
 .panel-tab { display: grid; gap: 60px; min-width: 0; }
-.panel-tab[hidden] { display: none !important; }
+[hidden] { display: none !important; }
 .tab-intro { color: var(--muted); font-size: 1.02rem; margin-bottom: -24px; }
 .side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 74px); max-height: calc(100vh - 100px); overflow-y: auto; font-size: 0.86rem; border-left: 1px solid var(--line); padding-left: 16px; display: grid; gap: 8px; }
 .side nav, .otp-mobile nav { display: grid; gap: 2px; }
@@ -356,6 +360,7 @@ ol.uflow-steps li + li::before { content: "\2192"; position: absolute; left: -20
   <div class="legend"><span><span class="v">✓</span> confirmed in SAP docs</span><span><span class="c">◐</span> to check on a real tenant (<a href="#rt">S1 to S9</a>)</span></div>
 </header>
 
+<div class="tabbar" data-reader-bar>
 <div class="tabs" role="tablist" aria-label="Document parts">
   <button type="button" role="tab" id="tab-requirements" aria-controls="requirements" data-tab="requirements" aria-selected="true"><span class="n">1</span>Client requirements</button>
   <button type="button" role="tab" id="tab-details" aria-controls="details" data-tab="details" aria-selected="false"><span class="n">2</span>Details and validations</button>
@@ -363,9 +368,11 @@ ol.uflow-steps li + li::before { content: "\2192"; position: absolute; left: -20
   <button type="button" role="tab" id="tab-solution2" aria-controls="solution2" data-tab="solution2" aria-selected="false"><span class="n">4</span>Solution 2 · SAP BTP, no Joule<span class="rec">Recommended</span></button>
   <button type="button" role="tab" id="tab-solution3" aria-controls="solution3" data-tab="solution3" aria-selected="false"><span class="n">5</span>Solution 3 · Outside SAP</button>
 </div>
+<div class="rd-slot" data-reader-tools data-media="(max-width: 1000px)" data-compact></div>
+</div>
 
 <div class="layout">
-<main class="content">
+<main class="content" data-reader-root>
 <details class="otp-mobile"><summary>On this page</summary><nav id="mob-links" aria-label="On this page"></nav></details>
 <div class="panel-tab" id="requirements" role="tabpanel" aria-labelledby="tab-requirements">
 <section id="b0">
@@ -4901,7 +4908,7 @@ CREATE TABLE user_map (                    -- new: Entra sign-in → SuccessFact
 </div>
 
 </main>
-<aside class="side" aria-label="On this page"><span class="eyebrow">On this page</span><nav id="side-links"></nav><a class="top" href="#top">&#8593; Back to top</a></aside>
+<aside class="side" aria-label="On this page"><div class="rd-slot" data-reader-tools data-media="(min-width: 1001px)"></div><span class="eyebrow">On this page</span><nav id="side-links"></nav><a class="top" href="#top">&#8593; Back to top</a></aside>
 </div>
 
 <footer>
@@ -5090,5 +5097,6 @@ CREATE TABLE user_map (                    -- new: Entra sign-in → SuccessFact
 })();
 
 </script>
+<script src="../../../assets/reader.js" defer></script>
 </body>
 </html>

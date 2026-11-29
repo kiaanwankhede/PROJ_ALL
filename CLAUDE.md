@@ -12,6 +12,13 @@ This repo is the user's home for **all** their AI projects. It has a central pag
   `project.json` (metadata), `README.md` (the write-up), `index.html` (generated page), plus code.
 - `scripts/proj.py` and `templates/`: the generator (Python standard library only).
 - `hub.json`: site title, repo, branch and Pages URL.
+- `assets/reader.js`: the reading tools on every page under `projects/`, as in MyNotes: line numbers
+  and a line pill, highlights with Revisit flags, Marked only, My highlights (every page's) and read
+  aloud. Highlights sync to `proj-all/highlights.json` in the private MyNotes-highlights repo with the
+  token MyNotes saved in the browser. Generated pages load it from `templates/project.html`. Any other
+  page under `projects/` must load it (`<script src="<relative path>/assets/reader.js" defer></script>`)
+  or, if it is a redirect or an app/mock, opt out with `<meta name="reader" content="off">`; `check`
+  fails otherwise. Optional page hooks are listed at the top of the script.
 - Publishing: GitHub Pages serves the `gh-pages` branch, which the `publish site` workflow
   (`.github/workflows/pages-sync.yml`) copies from `main` after every push. Push only to `main`;
   never commit to `gh-pages` by hand.
@@ -44,5 +51,7 @@ never skip step 4.
   (unless that project sets `"page_mode": "custom"`), and the README table between
   `<!-- PROJECTS:START -->` and `<!-- PROJECTS:END -->`. Change templates or source files and rebuild.
 - Don't commit secrets, API keys, tokens or large datasets; link to public datasets instead.
+- Keep `[hidden] { display: none !important; }` in a custom page's CSS: page styles such as
+  `section { display: grid }` otherwise override the `hidden` attribute that tabs and filters use.
 - Résumé bullets describe the user's own rebuild with [x]/[n] placeholders; never word them as if the
   user built the original project.
