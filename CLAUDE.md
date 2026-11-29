@@ -8,9 +8,11 @@ This repo is the user's home for **all** their AI projects. It has a central pag
 - `catalogue/`: the finalized project list (91 real-world AI projects built by individuals).
   `catalogue.json` is the source of truth; `catalogue/index.html` is generated. Do not change the
   list's rows unless the user asks.
-- `catalogue/reports/`: research reports shown as extra tabs on the project list, after the four list
-  tabs and before the shortlist. `reports.json` lists each tab (key, label, Markdown file, date) in
-  order; to add a report, add its Markdown file and an entry, then build.
+- `catalogue/scenarios/`: scenario tabs on the project list, after the four list tabs and before the
+  shortlist: projects the user could build (not projects someone built). Each `*.json` file is one
+  tab (key, label, intro, how-to-choose notes, left-out list, rows); `successfactors-ai.json` is Tab 5,
+  built from `successfactors-ai-research.md`. Rows take IDs like `SF-03` and work like list rows:
+  stars, the shortlist, `#SF-03` links and `proj.py new <slug> --from SF-03`.
 - `projects/<slug>/`: one folder per project the user works on or asks to deep dive:
   `project.json` (metadata), `README.md` (the write-up), `index.html` (generated page), plus code.
 - `scripts/proj.py` and `templates/`: the generator (Python standard library only).
