@@ -36,6 +36,10 @@ never skip step 4.
 
 ## Rules
 
+- Project pages are the user's personal notes, read by the user only. Write for someone who already
+  knows the project: no "at a glance" or summary boxes, pitch lines, explanations aimed at an outside
+  reader, version history or notes about the document itself. The one exception is a walkthrough the
+  user asks to be written for beginners (such as the JD Agent build guide).
 - Never hand-edit generated files: `index.html`, `catalogue/index.html`, `projects/*/index.html`
   (unless that project sets `"page_mode": "custom"`), and the README table between
   `<!-- PROJECTS:START -->` and `<!-- PROJECTS:END -->`. Change templates or source files and rebuild.

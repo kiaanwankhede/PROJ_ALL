@@ -297,6 +297,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* Version 4: five tabs */
 .hub-link { justify-self: start; font-size: 0.86rem; font-weight: 600; color: var(--accent); text-decoration: none; }
 .hub-link:hover { text-decoration: underline; }
+.hub-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .tabs button .rec { margin-left: 8px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--req-soft); color: var(--req); vertical-align: 1px; }
 .tabs button[aria-selected="true"] .rec { background: var(--surface); color: var(--accent); }
 .group-head { display: grid; gap: 4px; padding-top: 20px; border-top: 2px solid var(--line); }
@@ -349,26 +350,10 @@ ol.uflow-steps li + li::before { content: "\2192"; position: absolute; left: -20
 <div class="wrap">
 
 <header id="top">
-  <a class="hub-link" href="../../../index.html">&#8592; All AI projects</a>
-  <div class="hero">
-    <div class="hero-text">
-      <div class="eyebrow">JD Agent · SAP SuccessFactors</div>
-      <h1>Role-Based JD Assistant</h1>
-      <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again.</p>
-      <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
-    </div>
-    <dl class="glance" aria-label="At a glance">
-      <div><dt>Client need</dt><dd>Something better than SuccessFactors' one-click Enhance Job Description (<a href="#b0">B0</a>)</dd></div>
-      <div><dt>Recommended</dt><dd><a href="#solution2">Solution 2</a>: SAP BTP, no Joule</dd></div>
-      <div><dt>Platform</dt><dd>SuccessFactors, SAP AI Core, HANA Cloud</dd></div>
-      <div><dt>Delivery</dt><dd>About 10 to 12 weeks, on a SuccessFactors test instance from day one</dd></div>
-      <div><dt>Built with</dt><dd>SAPUI5 app and CAP service, with an internal Python AI service that uses LangGraph (<a href="#setup">C3.1</a>, <a href="#ai-flows">C3.6</a>)</dd></div>
-      <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
-      <div><dt>Mock screens</dt><dd><a href="../mockups/index.html">Clickable, with a walkthrough</a></dd></div>
-      <div><dt>Build guide</dt><dd><a href="../build/index.html">25 steps, with walkthroughs</a> (<a href="#build">C3.7</a>)</dd></div>
-      <div><dt>Status</dt><dd>Design and build guide done; no code yet</dd></div>
-    </dl>
-  </div>
+  <div class="hub-links"><a class="hub-link" href="../../../index.html">&#8592; All AI projects</a><a class="hub-link" href="../mockups/index.html">Mock screens</a><a class="hub-link" href="../build/index.html">Build guide</a></div>
+  <div class="eyebrow">JD Agent · SAP SuccessFactors</div>
+  <h1>Role-Based JD Assistant</h1>
+  <div class="legend"><span><span class="v">✓</span> confirmed in SAP docs</span><span><span class="c">◐</span> to check on a real tenant (<a href="#rt">S1 to S9</a>)</span></div>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Document parts">

@@ -11,7 +11,7 @@ All my AI projects in one place, with a central page that links to every project
 <!-- PROJECTS:START -->
 | Project | Status | Kind | From the list | Updated | Folder |
 |---|---|---|---|---|---|
-| [JD Agent: role-based JD assistant for SAP SuccessFactors](https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/index.html) | deep-dive | build | — | 2026-11-28 | [projects/jd-agent](projects/jd-agent/) |
+| [JD Agent: role-based JD assistant for SAP SuccessFactors](https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/index.html) | deep-dive | build | — | 2026-11-29 | [projects/jd-agent](projects/jd-agent/) |
 <!-- PROJECTS:END -->
 
 ## How a new project is added
