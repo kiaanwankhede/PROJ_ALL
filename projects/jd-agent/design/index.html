@@ -335,15 +335,11 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
     <div class="hero-text">
       <div class="eyebrow">JD Agent · SAP SuccessFactors</div>
       <h1>Role-Based JD Assistant</h1>
-      <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again. The client's requirements and the details every solution builds in come first, then three ways to build it.</p>
+      <p class="lede">One HR-owned master job description per job role, controlled versions for hiring managers, and requisitions filled without running AI again.</p>
       <div class="legend"><span><span class="v">✓</span> confirmed in SAP's API reference or help docs</span><span><span class="c">◐</span> to confirm on a real tenant (checks <a href="#rt">S1 to S9</a> in tab 2)</span></div>
-      <details class="doc-notes"><summary>Versions and how to read the screen maps</summary>
-      <p class="caption"><b>Version 4.7, 28 November 2026:</b> the 25 build steps, each one developer's work (<a href="#build">C3.7</a>), and a separate build guide with a beginner's walkthrough for every BTP, SuccessFactors and AI step. Development assumes a SuccessFactors test instance from day one. The research for the guide corrected the design: the technical user's connection to SuccessFactors, no <code>sso-configuration</code> plan, a scope for scheduled jobs, SuccessFactors API limits and the market data licence. It also found the biggest open risk: writing the JD to a requisition's Job Profile tab through the API (check S2). <b>Version 4.6, 28 November 2026:</b> three AI steps run as LangGraph flows in the AI service: drafting with a self-check (G1), re-merge in parallel (G2) and market research that widens its search within a budget (G3). The AI service now calls the market data API itself, read-only, through the new <code>/ai/research</code> (<a href="#ai-flows">C3.6</a>). <b>Version 4.5, 28 November 2026:</b> HR runs market research on demand, and the HR Head approves new results and every master change, with a new scope <code>JD.HRHead</code> (FR-16). <b>Version 4.4, 28 November 2026:</b> the four implementation roles for Solution 2 (SuccessFactors, BTP, CAP, AI) with their responsibilities, handovers and work per phase (<a href="#team">C3.5</a>). <b>Version 4.3, 28 November 2026:</b> Solution 2 refined: the browser talks only to a CAP service, and the Python AI service is internal (<a href="#setup">C3.1</a>); APIs, database and team updated. <b>Version 4.2, 28 November 2026:</b> for Solution 2, how the app is set up and why it does not use CAP, the screens, the APIs and the database (<a href="#setup">C3.1</a> to <a href="#database">C3.4</a> in tab 4). <b>Version 4.1, 28 November 2026:</b> who is needed to build Solution 2 (<a href="#team">C3.5</a> in tab 4). <b>Version 4, 28 November 2026:</b> reorganised into five tabs: client requirements, details and validations, then one tab per solution. The content is that of version 3.1, plus a nine-step summary of Solution 2. <b>Version 3.1, 26 November 2026:</b> new check FR-15: a hiring manager's version cannot promise pay, bonuses, raises or rewards. <b>Version 3, 22 November 2026:</b> three solutions, now in tabs 3 to 5. Version 2, the same day, reviewed and re-proposed the design; <a href="#rv1">R1</a> in tab 2 lists what changed and why.</p>
-      <p class="caption">Screen maps are my own sketches of each SAP screen's layout, not SAP's screenshots. The numbered key explains each part, and the “See the real screen” links open SAP's real screenshots in a new tab. Links marked with a year show an older version of the screen.</p>
-      </details>
     </div>
     <dl class="glance" aria-label="At a glance">
-      <div><dt>Client need</dt><dd>One JD per role, reused on every requisition, with HR in control</dd></div>
+      <div><dt>Client need</dt><dd>Something better than SuccessFactors' one-click Enhance Job Description (<a href="#b0">B0</a>)</dd></div>
       <div><dt>Recommended</dt><dd><a href="#solution2">Solution 2</a>: SAP BTP, no Joule</dd></div>
       <div><dt>Platform</dt><dd>SuccessFactors, SAP AI Core, HANA Cloud</dd></div>
       <div><dt>Delivery</dt><dd>About 10 to 12 weeks, on a SuccessFactors test instance from day one</dd></div>
@@ -351,7 +347,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
       <div><dt>Team</dt><dd>4 implementation roles: SuccessFactors, BTP, CAP, AI (<a href="#team">C3.5</a>)</dd></div>
       <div><dt>Mock screens</dt><dd><a href="../mockups/index.html">Clickable, with a walkthrough</a></dd></div>
       <div><dt>Build guide</dt><dd><a href="../build/index.html">25 steps, with walkthroughs</a> (<a href="#build">C3.7</a>)</dd></div>
-      <div><dt>Status</dt><dd>Design, version 4.7</dd></div>
+      <div><dt>Status</dt><dd>Design and build guide done; no code yet</dd></div>
     </dl>
   </div>
 </header>
@@ -368,12 +364,42 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 <main class="content">
 <details class="otp-mobile"><summary>On this page</summary><nav id="mob-links" aria-label="On this page"></nav></details>
 <div class="panel-tab" id="requirements" role="tabpanel" aria-labelledby="tab-requirements">
-<p class="tab-intro">What the client needs, for whom, and how each part is tested. Every solution in tabs 3 to 5 meets all of these requirements. FR-11 to FR-14 came with version 2; FR-15 (no promises of pay or rewards) with version 3.1; FR-16 (the HR Head approves market research results and master changes) with version 4.5.</p>
-
 <section id="b0">
-  <div class="chapter-head"><span class="num b">B0</span><div><h2>Requirements</h2><p class="muted">The original brief rewritten as requirements a team can build and test against.</p></div></div>
+  <div class="chapter-head"><span class="num b">B0</span><div><h2>Requirements</h2></div></div>
 
-  <div class="answer"><p><b>Is the brief realistic?</b> The problems are real: SAP's enhancement works one requisition at a time, hiring managers want their own versions, and HR needs control at role level. As written, though, it reads like a case study. It has no goal or measures, no scope, no acceptance criteria and no edge cases. Its riskiest line, learning from past hires, needs privacy and bias safeguards.</p></div>
+  <div class="answer"><p><b>The ask:</b> check how job descriptions are enhanced in SuccessFactors today. It has one button that generates the text, and nothing else. Build something better.</p></div>
+
+  <div class="part">
+    <h3>SuccessFactors today: one button</h3>
+    <ul class="plain">
+      <li><b>Enhance Job Description</b> is SAP's only AI that writes JD text, and only on a job requisition (<a href="#a3">A3</a>).</li>
+      <li>Save the requisition, click the button, compare the current and the generated text, then accept or discard. To try again, edit fields by hand and click again.</li>
+      <li>There is no box for instructions: no "shorter" or "more senior", no tone, length or style.</li>
+      <li>It reads only the job title, the internal description and the fields the admin chose. German text can come back in English.</li>
+      <li>One requisition at a time: the next one starts from scratch. Nothing writes a role's job profile, and Joule cannot write a JD.</li>
+      <li>Sold only inside Joule Premium for HCM, priced per SuccessFactors user.</li>
+    </ul>
+  </div>
+
+  <div class="part">
+    <h3>What better means</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>SuccessFactors today</th><th>Better</th><th>Requirement</th></tr></thead>
+        <tbody>
+          <tr><td>One button, no instructions</td><td>Type what to change, or click a quick ask such as "Shorter"; refine as often as needed</td><td>FR&#8209;1</td></tr>
+          <tr><td>One requisition at a time; the next starts from scratch</td><td>Write once per role and per manager; every requisition gets it without running AI again</td><td>FR&#8209;4, FR&#8209;5</td></tr>
+          <tr><td>Nothing for the role's job profile</td><td>One HR-owned master per role in Job Profile Builder, with each manager's version on top</td><td>FR&#8209;5, FR&#8209;6, FR&#8209;13</td></tr>
+          <tr><td>No control over what the AI changes</td><td>HR locks sections; big changes and master changes need approval</td><td>FR&#8209;5, FR&#8209;6, FR&#8209;16</td></tr>
+          <tr><td>Nothing on what the market asks for</td><td>Market research on similar postings: common skills, gaps, pay</td><td>FR&#8209;2, FR&#8209;16</td></tr>
+          <tr><td>No checks on what the AI writes</td><td>Checks on every draft: locked sections, required skills, no promises of pay, inclusive language, pay range</td><td>FR&#8209;7, FR&#8209;15</td></tr>
+          <tr><td>German can come back in English</td><td>Every language follows the same master version</td><td>FR&#8209;8</td></tr>
+          <tr><td>No record of what the AI did</td><td>An audit log: prompt, model, evidence and who approved</td><td>FR&#8209;9</td></tr>
+          <tr><td>Paid per user, inside a package</td><td>AI runs only when text is written; filling requisitions needs no AI</td><td>Cost (<a href="#c5">C5</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
   <div class="part">
     <h3>Goal and measures</h3>
@@ -389,7 +415,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
         </tbody>
       </table>
     </div>
-    <p class="caption">Targets are examples to agree with the business before the project starts.</p>
+    <p class="caption">Example targets.</p>
   </div>
 
   <div class="two">
@@ -399,8 +425,8 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
         <li>SuccessFactors Recruiting with Job Profile Builder enabled; Talent Intelligence Hub for skills. SmartRecruiters later, through the adapter.</li>
         <li>Countries and languages listed up front (for example India and Germany; English and German).</li>
         <li>Volumes stated: number of job roles, hiring managers and requisitions per month.</li>
-        <li>Runs on SAP BTP: Joule Studio, AI Core (extended plan), HANA Cloud and Cloud Foundry. Build Process Automation is optional.</li>
-        <li>Built and shown first against a mock SuccessFactors.</li>
+        <li>Runs on SAP BTP: AI Core (extended plan), HANA Cloud and Cloud Foundry; Joule Studio only in Solution 1.</li>
+        <li>Built against a SuccessFactors test instance.</li>
       </ul>
     </div>
     <div class="panel">
@@ -423,7 +449,7 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
           <tr><td>Hiring manager</td><td>Create, refine and apply their own version for roles they hire for, about the job itself (skills, education, experience, responsibilities, team); see their own requisitions</td><td>Change locked sections; promise pay, bonuses, raises, rewards or promotion; see other managers' requisitions</td></tr>
           <tr><td>Recruiter</td><td>View versions; confirm updates to posted jobs; decide on manual edits; apply a version on a manager's behalf</td><td>Approve large deviations</td></tr>
           <tr><td>HR business partner</td><td>Edit role masters and send changes for approval; approve large deviations; run market research on demand; switch hire insights on or off per role</td><td>Bypass the approval step for master changes or market research; approve their own requests</td></tr>
-          <tr><td>HR Head <span class="pill part">new</span></td><td>Approve master changes and new market research results, whether run on demand or quarterly</td><td>Approve their own requests</td></tr>
+          <tr><td>HR Head</td><td>Approve master changes and new market research results, whether run on demand or quarterly</td><td>Approve their own requests</td></tr>
           <tr><td>Talent acquisition admin</td><td>Set locked sections, approval thresholds and market data sources</td><td>Edit JD content</td></tr>
           <tr><td>Legal / data protection</td><td>Approve use of hire data; read the audit log</td><td>Edit JDs</td></tr>
         </tbody>
@@ -447,12 +473,12 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
           <tr><td><code>FR-8</code></td><td>JDs exist in every language the role is hired in.</td><td>Each language version follows the same master version; a missing translation is flagged, never silently skipped.</td><td><a href="#d4">D4</a></td></tr>
           <tr><td><code>FR-9</code></td><td>Every change can be explained and traced.</td><td>The audit log shows who changed what, the prompt, the model, the evidence used and who approved it.</td><td><a href="#d5">D5</a></td></tr>
           <tr><td><code>FR-10</code></td><td>HR sees adoption and quality reports.</td><td>Reports show requisitions per role using an approved JD, number of versions per role and deviation levels.</td><td><a href="#p1">Phase 2</a></td></tr>
-          <tr><td><code>FR-11</code> <span class="pill part">new</span></td><td>One JD gives an internal and an external posting.</td><td>The locked core is identical on both; internal-only and external-only sections appear only on their posting; checks run on both.</td><td><a href="#d4">D4</a></td></tr>
-          <tr><td><code>FR-12</code> <span class="pill part">new</span></td><td>A person's manual edit on a requisition JD is never overwritten.</td><td>After a recruiter edits a requisition's JD, later syncs leave it unchanged and show it as a manual edit; the review page offers re-apply.</td><td><a href="#f2">F2</a></td></tr>
-          <tr><td><code>FR-13</code> <span class="pill part">new</span></td><td>Changes made directly in Job Profile Builder are picked up.</td><td>A profile edited in Job Profile Builder appears as a new master version by the next morning, and managers' variants are rebased.</td><td><a href="#f0">F0</a></td></tr>
-          <tr><td><code>FR-14</code> <span class="pill part">new</span></td><td>Only a signed-in person can approve or apply a change, with their own SuccessFactors permissions.</td><td>Joule tools cannot change SuccessFactors; every approval in the audit log has a signed-in user; a manager cannot apply to a requisition they may not edit.</td><td><a href="#d3">D3</a></td></tr>
-          <tr><td><code>FR-15</code> <span class="pill part">new</span></td><td>A hiring manager's version describes the job only (skills, education, experience, responsibilities, team) and never promises pay, bonuses, raises, rewards, stock, benefits or promotion.</td><td>A draft with such a promise cannot be approved: the sentence is highlighted, and the manager removes it or asks HR to overrule a false alarm. Pay appears only as the salary range from the requisition. Every promise case in the evaluation set is caught. A promise typed straight into a requisition in SuccessFactors is flagged to HR and the recruiter at the next requisition sync (within about 10 minutes).</td><td><a href="#d6-promises">D6</a></td></tr>
-          <tr><td><code>FR-16</code> <span class="pill part">new</span></td><td>HR runs market research on demand, and the quarterly run is automatic. New results are used only after the HR Head approves them.</td><td>Until the HR Head approves, drafts and managers see the last approved results. The HR Head sees what changed (postings, skills, pay, gaps) and approves, or rejects with a reason; the quarterly run arrives as one batch. Nobody approves their own request. The HR Head also approves every master change.</td><td><a href="#screens">C3.2</a>, <a href="#apis">C3.3</a></td></tr>
+          <tr><td><code>FR-11</code></td><td>One JD gives an internal and an external posting.</td><td>The locked core is identical on both; internal-only and external-only sections appear only on their posting; checks run on both.</td><td><a href="#d4">D4</a></td></tr>
+          <tr><td><code>FR-12</code></td><td>A person's manual edit on a requisition JD is never overwritten.</td><td>After a recruiter edits a requisition's JD, later syncs leave it unchanged and show it as a manual edit; the review page offers re-apply.</td><td><a href="#f2">F2</a></td></tr>
+          <tr><td><code>FR-13</code></td><td>Changes made directly in Job Profile Builder are picked up.</td><td>A profile edited in Job Profile Builder appears as a new master version by the next morning, and managers' variants are rebased.</td><td><a href="#f0">F0</a></td></tr>
+          <tr><td><code>FR-14</code></td><td>Only a signed-in person can approve or apply a change, with their own SuccessFactors permissions.</td><td>Joule tools cannot change SuccessFactors; every approval in the audit log has a signed-in user; a manager cannot apply to a requisition they may not edit.</td><td><a href="#d3">D3</a></td></tr>
+          <tr><td><code>FR-15</code></td><td>A hiring manager's version describes the job only (skills, education, experience, responsibilities, team) and never promises pay, bonuses, raises, rewards, stock, benefits or promotion.</td><td>A draft with such a promise cannot be approved: the sentence is highlighted, and the manager removes it or asks HR to overrule a false alarm. Pay appears only as the salary range from the requisition. Every promise case in the evaluation set is caught. A promise typed straight into a requisition in SuccessFactors is flagged to HR and the recruiter at the next requisition sync (within about 10 minutes).</td><td><a href="#d6-promises">D6</a></td></tr>
+          <tr><td><code>FR-16</code></td><td>HR runs market research on demand, and the quarterly run is automatic. New results are used only after the HR Head approves them.</td><td>Until the HR Head approves, drafts and managers see the last approved results. The HR Head sees what changed (postings, skills, pay, gaps) and approves, or rejects with a reason; the quarterly run arrives as one batch. Nobody approves their own request. The HR Head also approves every master change.</td><td><a href="#screens">C3.2</a>, <a href="#apis">C3.3</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -520,9 +546,9 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 </div>
 
 <div class="panel-tab" id="details" role="tabpanel" aria-labelledby="tab-details" hidden>
-<p class="tab-intro">What the team builds in during implementation, whichever solution is chosen. The JD model and write rules (D4), the prompts, checks and evaluation (D6), SuccessFactors objects and IDs (D2), the tables (D5), the evidence rules (D7) and the ATS adapter (D8) are shared by all three solutions. The AI call in D6 and the BTP connections in D9 are written for SAP BTP (Solutions 1 and 2); tab 5 shows what Solution 3 uses instead.</p>
+<p class="tab-intro">Shared by all three solutions: the JD model and write rules (D4), the prompts, checks and evaluation (D6), SuccessFactors objects and IDs (D2), the tables (D5), the evidence rules (D7) and the ATS adapter (D8). The AI call in D6 and the BTP connections in D9 are for SAP BTP (Solutions 1 and 2); tab 5 has Solution 3's.</p>
 
-<div class="group-head"><span class="eyebrow">Rules and checks</span><p class="muted">What a manager may change, how a JD is written to SuccessFactors, and every check a draft must pass before it is saved or posted.</p></div>
+<div class="group-head"><span class="eyebrow">Rules and checks</span></div>
 
 <section id="d4">
   <div class="chapter-head"><span class="num b">D4</span><div><h2>The JD model and the write rules</h2><p class="muted">One JSON shape for masters, drafts and rendered JDs. Section keys match Job Profile Builder content, so the JSON maps straight back to <code>JobProfile</code>.</p></div></div>
@@ -717,7 +743,7 @@ config = OrchestrationConfig(template=template, data_masking=masking, filtering=
 result = OrchestrationService(config=config).run(template_values=[
     TemplateValue("mode", mode), TemplateValue("master", master_json), ...])
 draft = JDSchema.model_validate_json(result.orchestration_result.choices[0].message.content)</code></pre>
-    <p class="caption">Class and parameter names checked against SAP's API reference for the Python SDK (<code>gen_ai_hub.orchestration</code>). The SDK also has an <code>orchestration_v2</code> package with the same concepts. Version 4.7: SAP's SDK documentation says version 1 of the orchestration API was decommissioned in October 2026 (SAP Note 3634540), so jd-ai uses <code>orchestration_v2</code>; build step 6 has the code (<a href="#build">C3.7</a>).</p>
+    <p class="caption">Class and parameter names checked against SAP's API reference for the Python SDK (<code>gen_ai_hub.orchestration</code>). The SDK also has an <code>orchestration_v2</code> package with the same concepts. SAP's SDK documentation says version 1 of the orchestration API was decommissioned in October 2026 (SAP Note 3634540), so jd-ai uses <code>orchestration_v2</code>; build step 6 has the code (<a href="#build">C3.7</a>).</p>
   </div>
   <div class="part">
     <h3>System prompt</h3>
@@ -809,7 +835,7 @@ def no_promises(master, draft) -&gt; list[Finding]:
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">Data, IDs and integration</span><p class="muted">The SuccessFactors objects, the tables, the evidence rules, the ATS adapter and the permissions.</p></div>
+<div class="group-head"><span class="eyebrow">Data, IDs and integration</span></div>
 
 <section id="d2">
   <div class="chapter-head"><span class="num b">D2</span><div><h2>SuccessFactors objects and IDs</h2><p class="muted">From SAP's OData V2 API reference and Intelligent Services documentation.</p></div></div>
@@ -990,7 +1016,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       <ul class="plain">
         <li><code>JD_MCP</code>: Joule → service, client credentials (SAP's recommendation for MCP), in both the Joule Studio and Joule subaccounts.</li>
         <li><code>SFSF_USER</code>: review page → SuccessFactors as the signed-in user (OAuth2 SAML bearer, principal propagation).</li>
-        <li><code>SFSF_TECH</code>: events, nightly sync, re-render after approval, evidence jobs. From version 4.7 an OAuth 2.0 client-credentials destination through IAS, because SAP is removing the <code>SystemUser</code> property the older set-up used.</li>
+        <li><code>SFSF_TECH</code>: events, nightly sync, re-render after approval, evidence jobs. An OAuth 2.0 client-credentials destination through IAS, because SAP is removing the <code>SystemUser</code> property the older set-up used.</li>
         <li>XSUAA scopes for people: <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code>, <code>JD.Admin</code>; for apps: <code>AI.Invoke</code> (jd-srv to jd-ai) and <code>JD.Jobs</code> (Job Scheduling to jd-srv); <code>uaa.user</code> in every role collection. HR approval needs <code>JD.HR</code>; master changes and market results need <code>JD.HRHead</code>.</li>
         <li>AI Core and HANA credentials from service bindings, never in code; every action in <code>AUDIT_LOG</code> with its channel.</li>
       </ul>
@@ -998,10 +1024,10 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">To confirm on a real tenant</span><p class="muted">There is no SuccessFactors tenant yet, so the build starts on a mock. These checks run once access exists.</p></div>
+<div class="group-head"><span class="eyebrow">To confirm on a real tenant</span></div>
 
 <section id="rt">
-  <div class="chapter-head"><span class="num a">S</span><div><h2>Checks on a real tenant</h2><p class="muted">What to confirm once a SuccessFactors tenant is available. Facts marked ◐ in this document depend on these checks.</p></div></div>
+  <div class="chapter-head"><span class="num a">S</span><div><h2>Checks on a real tenant</h2><p class="muted">Facts marked ◐ depend on these checks.</p></div></div>
   <div class="panel">
       <ul class="plain">
         <li><b>S1</b> Read and upsert a role's <code>JobProfile</code>: draft and activation, text-length limits, whether editing a library item changes existing profiles. A section holds at most 4,000 bytes, HTML tags included.</li>
@@ -1017,7 +1043,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">SuccessFactors today</span><p class="muted">How SuccessFactors defines a job description and attaches it to a requisition, and what SAP's own AI and Joule offer. Research from SAP Help Portal (SuccessFactors 2H 2026).</p></div>
+<div class="group-head"><span class="eyebrow">SuccessFactors today</span><p class="muted">From SAP Help Portal (SuccessFactors 2H 2026).</p></div>
 
 <section id="a1">
   <div class="chapter-head"><span class="num a">A1</span><div><h2>How it is defined</h2><p class="muted">Job descriptions are defined in <b>Job Profile Builder</b>, part of SuccessFactors.</p></div></div>
@@ -1044,7 +1070,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       <li>Skills, competencies and certificates are also mapped to the role (from Talent Intelligence Hub), each marked <b>mandatory</b> or <b>optional</b>. They sync to employees' Growth Portfolio.</li>
     </ul>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: how families, roles, job codes and positions relate</b> <i>(my own sketch of SAP's diagram, not a copy)</i></p>
+      <p class="smap-head"><b>Screen map: how families, roles, job codes and positions relate</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 380" role="img" aria-label="Diagram sketch: a role belongs to a family; skills and competencies are mapped to families and roles; competencies have behaviors; a role maps to job codes; an employee belongs to a position, which has a job code; another employee has a job code directly">
 <defs><marker id="ah-rel" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--accent)"/></marker></defs>
@@ -1097,7 +1123,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Manage Job Profile Content</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Manage Job Profile Content</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 300" role="img" aria-label="Screen map of Manage Job Profile Content: a content type dropdown opened, listing Set Up Families and Roles and the content libraries">
 <rect x="1" y="1" width="758" height="298" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1131,7 +1157,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Set Up Families and Roles</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+      <p class="smap-head"><b>Screen map: Set Up Families and Roles</b> <i>(2018 screen)</i></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 320" role="img" aria-label="Screen map of Set Up Families and Roles: Families and Roles tabs, search, add from SuccessStore or create family, and a table of families with roles count, status, GUID and actions">
 <rect x="1" y="1" width="758" height="318" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1171,7 +1197,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Edit Role, mapped job codes</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+      <p class="smap-head"><b>Screen map: Edit Role, mapped job codes</b> <i>(2018 screen)</i></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 300" role="img" aria-label="Screen map of Edit Role: role name and family, tabs for mapped job codes, skills, competencies and talent pools, and a job code table with positions, usage and type">
 <rect x="1" y="1" width="758" height="298" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1212,7 +1238,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Create Attribute in Talent Intelligence Hub</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Create Attribute in Talent Intelligence Hub</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 290" role="img" aria-label="Screen map of Create Attribute: attribute type, name and description on the left; status and tags on the right">
 <rect x="1" y="1" width="758" height="288" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1271,7 +1297,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       </div>
     </div>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Design your job profile template</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Design your job profile template</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 340" role="img" aria-label="Screen map of the job profile template designer: template sections on the left with Add Section, section display options on the right, Cancel, Back and I'm done buttons at the bottom">
 <rect x="1" y="1" width="758" height="338" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1325,7 +1351,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     <div class="seeit"><span class="lbl">See the real screen</span><a href="https://learning.sap.com/service/media/topic/fafef635-4b67-4f90-8497-a8342185064a/THR103_2511_en-US_media/THR103_2511_en-US_images/U1L1_09JobDscTmplDsign_Scr.png" target="_blank" rel="noopener">Job profile template design<small>SAP Learning</small></a></div>
 
     <div class="smap" id="map-template-2018">
-      <p class="smap-head"><b>Screen map: Edit Job Description Template, Add Section and posting options</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+      <p class="smap-head"><b>Screen map: Edit Job Description Template, Add Section and posting options</b> <i>(2018 screen)</i></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 380" role="img" aria-label="Screen map of the 2018 template editor: sections on the left, the Add Section list of content types open, and on the right the selected section's options including Show in Job Requisition for external and internal posting">
 <rect x="1" y="1" width="758" height="378" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1398,7 +1424,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       </div>
     </div>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: the Job Profile list</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: the Job Profile list</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 330" role="img" aria-label="Screen map of the Job Profile list: tabs for job profiles and in-workflow profiles, filters, search, Create Job Profile, and a table where the Actions menu offers View, Copy, Activate and Delete">
 <rect x="1" y="1" width="758" height="328" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1448,7 +1474,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Create Job Profile</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Create Job Profile</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 340" role="img" aria-label="Screen map of Create Job Profile: profile name, role with Change link, sections from the template such as short description, responsibilities and competencies with Edit, and Cancel, Back and I'm done buttons">
 <rect x="1" y="1" width="758" height="338" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1488,7 +1514,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Job Analyzer next to a job description</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2017 screen)</i></p>
+      <p class="smap-head"><b>Screen map: Job Analyzer next to a job description</b> <i>(2017 screen)</i></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 420" role="img" aria-label="Screen map of Job Analyzer: requisition form with the job description editor on the left; on the right a panel with hireability, gender bias scan, biased words, text analysis, skills found and skills competitors use">
 <rect x="1" y="1" width="758" height="418" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1601,7 +1627,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       <li><b>By import:</b> a requisition imported with a role and a blank description gets the role's profile filled in.</li>
     </ol>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Create New Job Requisition with Browse Families &amp; Roles</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Create New Job Requisition with Browse Families &amp; Roles</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 400" role="img" aria-label="Screen map of Create New Job Requisition: Browse Families and Roles option, job family dropdown, list of roles with job codes and Select buttons on the left, preview of the role's job profile on the right">
 <rect x="1" y="1" width="758" height="398" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1660,7 +1686,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     <div class="seeit"><span class="lbl">See the real screen</span><a href="https://learning.sap.com/service/media/topic/f3ac9543-0b3c-4437-a975-faeb6fc57df8/THR103_2511_en-US_media/THR103_2511_en-US_images/U1L1_13JbRqCretFmRle_Scr.png" target="_blank" rel="noopener">New requisition via Browse Families and Roles<small>SAP Learning</small></a></div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Job Requisition settings, Use Job Profiles in Requisitions</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: Job Requisition settings, Use Job Profiles in Requisitions</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 290" role="img" aria-label="Screen map of the Job Requisition settings in Admin Center: a list of checkboxes, the last one Use Job Profiles in Requisitions ticked">
 <rect x="1" y="1" width="758" height="288" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1689,7 +1715,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
 
     <div class="smap">
-      <p class="smap-head"><b>Screen map: Update the job role on a requisition</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+      <p class="smap-head"><b>Screen map: Update the job role on a requisition</b> <i>(2018 screen)</i></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 360" role="img" aria-label="Screen map of the Update the job role dialog: job family dropdown, list of roles with job codes and Select buttons, preview of the job description, and Cancel">
 <rect x="1" y="1" width="758" height="358" rx="10" style="fill:var(--code-bg);stroke:var(--line);stroke-width:1.5"/>
@@ -1751,7 +1777,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
     </div>
   </div>
   <div class="smap" id="map-jp-tab">
-    <p class="smap-head"><b>Screen map: the Job Profile tab on a requisition</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+    <p class="smap-head"><b>Screen map: the Job Profile tab on a requisition</b></p>
     <div class="screenmap">
 <svg viewBox="0 0 760 380" role="img" aria-label="Screen map of a job requisition's Job Profile tab: tabs at the top, posting preview buttons, Manage Skills, Enhance Job Description and Add Section, then editable sections marked as shown on internal and external postings">
 <rect x="1" y="1" width="758" height="378" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1804,7 +1830,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   <div class="seeit"><span class="lbl">See the real screen</span><a href="https://learning.sap.com/service/media/topic/f3ac9543-0b3c-4437-a975-faeb6fc57df8/THR103_2511_en-US_media/THR103_2511_en-US_images/U1L1_14JbPrfTbJbRq_Scr.png" target="_blank" rel="noopener">Job Profile tab on a requisition<small>SAP Learning</small></a></div>
 
   <div class="smap" id="map-titles">
-    <p class="smap-head"><b>Screen map: requisition tabs and job titles</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+    <p class="smap-head"><b>Screen map: requisition tabs and job titles</b> <i>(2018 screen)</i></p>
     <div class="screenmap">
 <svg viewBox="0 0 760 240" role="img" aria-label="Screen map of an older requisition screen: tabs for details, job profile, candidates and job postings; requisition ID, internal and external job titles with Same as Internal, and status">
 <rect x="1" y="1" width="758" height="238" rx="10" style="fill:var(--surface);stroke:var(--line);stroke-width:1.5"/>
@@ -1838,7 +1864,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   </div>
 
   <div class="smap" id="map-edit-section">
-    <p class="smap-head"><b>Screen map: editing a section on a requisition</b> <i>(my own sketch of the layout, not SAP's screenshot · older 2018 screen)</i></p>
+    <p class="smap-head"><b>Screen map: editing a section on a requisition</b> <i>(2018 screen)</i></p>
     <div class="screenmap">
 <svg viewBox="0 0 760 360" role="img" aria-label="Screen map of editing a job profile section on a requisition: sections with Edit and reorder arrows behind a dialog with title, show in external and internal posting, title style, and Cancel, Delete Section and Save">
 <rect x="1" y="1" width="758" height="358" rx="10" style="fill:var(--code-bg);stroke:var(--line);stroke-width:1.5"/>
@@ -1954,7 +1980,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
 <section id="a3">
   <div class="chapter-head"><span class="num a">A3</span><div><h2>SAP's AI solution</h2><p class="muted">Everything SAP documents for job descriptions, in SuccessFactors and in Joule.</p></div></div>
 
-  <div class="answer"><p><b>One AI feature writes job description text:</b> <i>Enhance Job Description</i>, and only on a job requisition. Nothing in SAP's documentation generates a job profile for a role, and Joule cannot write a job description. Rechecked on 22 November 2026 against SAP's 2H 2026 documentation.</p></div>
+  <div class="answer"><p><b>One AI feature writes job description text:</b> <i>Enhance Job Description</i>, and only on a job requisition. Nothing in SAP's documentation generates a job profile for a role, and Joule cannot write a job description.</p></div>
 
   <div class="table-wrap">
     <table>
@@ -1984,7 +2010,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
       <li><b>Accept or discard.</b> To try again, edit fields by hand and click again.</li>
     </ol>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: the Enhance Job Description dialog</b> <i>(my own sketch of the layout, not SAP's screenshot)</i></p>
+      <p class="smap-head"><b>Screen map: the Enhance Job Description dialog</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 400" role="img" aria-label="Screen map of the Enhance Job Description dialog over the requisition: Original text on the left, Suggested by AI on the right with changes highlighted and a regenerate icon, Accept and Discard buttons at the bottom right">
 <rect x="1" y="1" width="758" height="398" rx="10" style="fill:var(--code-bg);stroke:var(--line);stroke-width:1.5"/>
@@ -2112,57 +2138,12 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">Design history</span><p class="muted">The first design, checked again against SAP's documentation: what changed and why.</p></div>
-
-<section id="rv1">
-  <div class="chapter-head"><span class="num b">R1</span><div><h2>What the review found</h2><p class="muted">Everything from the first version was checked again against SAP's documentation. Seventeen findings changed the solution.</p></div></div>
-
-  <div class="answer"><p><b>In short:</b> the core idea holds (one HR-owned master per role, manager variants, requisitions filled without re-running AI). What changed: Joule cannot carry the user's identity, so writes move to a signed-in review page; SuccessFactors already copies the profile into new requisitions, so the assistant writes less; people's manual edits are protected; edits made directly in SuccessFactors are picked up; SAP's recruiting direction (SmartRecruiters) is handled; and the plan now starts from a mock SuccessFactors because you have no tenant.</p></div>
-
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>#</th><th>Finding in the first version</th><th>Why it matters</th><th>Change in this version</th></tr></thead>
-      <tbody>
-        <tr><td>1</td><td><b>No end-to-end flow</b></td><td>A developer could see the parts but not how they call each other.</td><td>New tab <a href="#h2">How it works</a> (now part of tab 3): one big-picture diagram and five sequence flows with numbered steps.</td></tr>
-        <tr><td>2</td><td><b>Joule was assumed to call as the user</b></td><td>SAP's Joule Studio docs: MCP servers support client credentials; principal propagation is not supported. Every MCP call arrives as a technical user.</td><td>Joule tools only read and draft. Every write and approval happens in a <b>review page</b> where the user signs in, so their identity and SuccessFactors permissions are checked.</td></tr>
-        <tr><td>3</td><td><b>Two sources of truth</b></td><td>HR can still edit a job profile directly in Job Profile Builder; the first version would not notice.</td><td>A nightly sync imports any outside change as a new master version and rebases variants (<a href="#f0">flow F0</a>).</td></tr>
-        <tr><td>4</td><td><b>People's edits could be overwritten</b></td><td>A recruiter's manual change on a requisition would be replaced at the next sync.</td><td>The assistant stores a hash of the JD text it wrote or accepted. If the text changes after that, a person edited it: the requisition is marked <code>MANUAL_EDIT</code> and never overwritten.</td></tr>
-        <tr><td>5</td><td><b>Duplicate work</b></td><td>SuccessFactors already copies the role's profile into a new requisition.</td><td>The assistant writes only when a variant, another language or a placeholder makes the requisition different (<a href="#f2">flow F2</a>).</td></tr>
-        <tr><td>6</td><td><b>SAP's recruiting direction not covered</b></td><td>SAP now offers SmartRecruiters for SAP SuccessFactors as a separate product. SuccessFactors Recruiting has no announced end date, but customers are migrating (about 3 to 9 months per migration).</td><td>The requisition side sits behind an <b>ATS adapter</b>: SuccessFactors Recruiting now, SmartRecruiters later. Role masters stay in Job Profile Builder either way.</td></tr>
-        <tr><td>7</td><td><b>Services you may not have</b></td><td>SAP Build Apps and Build Process Automation are not confirmed in your institute account.</td><td>The core build needs only Joule Studio, AI Core, HANA Cloud and Cloud Foundry. The review page is served by the Python service. Build Process Automation is optional.</td></tr>
-        <tr><td>8</td><td><b>Plan needed a real SuccessFactors tenant</b></td><td>You have no SuccessFactors access.</td><td>Mock-first plan: a mock SuccessFactors API with the same objects and events. Real-tenant checks run later, when access exists.</td></tr>
-        <tr><td>9</td><td><b>Cost claim was one-sided</b></td><td>The first version presented the custom build as cheaper than Joule Premium.</td><td>Corrected: the build has its own costs (AI Core, HANA Cloud, runtime, Joule agent actions after the free period). Its case is capability, not price.</td></tr>
-        <tr><td>10</td><td><b>Location keys</b></td><td>With SAP's unified job requisition data model, location is a standard object field, not only <code>JobReqFOLocation</code>.</td><td>The ID rule reads the location code from whichever model the customer uses.</td></tr>
-        <tr><td>11</td><td><b>AI quality was never measured</b></td><td>No way to know if drafts are good, or if a prompt or model change made them worse.</td><td>An evaluation set and scoring, rerun before every prompt or model change.</td></tr>
-        <tr><td>12</td><td><b>Untrusted text went into prompts</b></td><td>Job descriptions, resumes and postings can contain instructions (prompt injection).</td><td>All such text is passed as data only, output must match a JSON schema, and content filtering is on.</td></tr>
-        <tr><td>13</td><td><b>Market research would be expensive</b></td><td>Extracting every posting for every role every month means thousands of AI calls.</td><td>Batch extraction, cache by posting ID, active roles only, quarterly by default.</td></tr>
-        <tr><td>14</td><td><b>Past-hire data is high risk</b></td><td>Personal data and bias risk, and a legal sign-off is needed.</td><td>Optional and off by default; enabled per country after legal approval; synthetic data only in the portfolio build.</td></tr>
-        <tr><td>15</td><td><b>Requirements missed decisions made later</b></td><td>Internal/external postings, manual-edit protection, outside edits and identity were designed but not required.</td><td>Added as FR-11 to FR-14 in <a href="#requirements">Requirements</a>.</td></tr>
-        <tr><td>16</td><td><b>API gaps</b></td><td>With Talent Intelligence Hub the description fields move to Job Requisition Details; competencies added by hand on a Job Profile Builder requisition are not readable through the requisition API.</td><td>Handled in the requisition adapter and listed as real-tenant checks.</td></tr>
-        <tr><td>17</td><td><b>Placeholders could reach a posting</b></td><td>Masters with placeholders such as <code>{location}</code> were written to Job Profile Builder, and SuccessFactors copies that text into new requisitions as it is.</td><td>Placeholders stay in the assistant's copy. Job Profile Builder gets the text without those sentences; the assistant adds location and pay when it renders a requisition (<a href="#d4">D4</a>).</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section id="rv2">
-  <div class="chapter-head"><span class="num b">R2</span><div><h2>What stays from the first version</h2></div></div>
-  <ul class="plain">
-    <li>One HR-owned master per job role, stored in Job Profile Builder and versioned by the assistant.</li>
-    <li>Manager variants stored as patches on a master version, with HR-locked sections.</li>
-    <li>Requisitions are filled from master + variant + requisition facts, without running AI again.</li>
-    <li>Event-driven sync from SuccessFactors, with a fingerprint to skip unchanged requisitions.</li>
-    <li>Everything keyed by SuccessFactors IDs; names only for display, search and the JD text.</li>
-    <li>Structured text from the AI, written to SuccessFactors as simple, escaped HTML.</li>
-    <li>One JD with internal and external audiences.</li>
-  </ul>
-</section>
 </div>
 
 <div class="panel-tab" id="solution1" role="tabpanel" aria-labelledby="tab-solution1" hidden>
-<p class="tab-intro">Solution 1 end to end: managers and HR talk to a Joule agent inside SuccessFactors, and approve in a signed-in review page. The tab starts with the three solutions side by side, then Solution 1's decisions, big picture and five flows, each with a sequence diagram and numbered steps. Flows F0, F2 and F4 are the same in all three solutions.</p>
+<p class="tab-intro">Solution 1: managers and HR talk to a Joule agent inside SuccessFactors, and approve in a signed-in review page. Flows F0, F2 and F4 are the same in all three solutions.</p>
 
-<div class="group-head"><span class="eyebrow">All three solutions at a glance</span><p class="muted">The same requirements, the same JD model and write rules, three different front ends and platforms.</p></div>
+<div class="group-head"><span class="eyebrow">All three solutions at a glance</span></div>
 
 <section id="c1">
   <div class="chapter-head"><span class="num b">C1</span><div><h2>Three solutions at a glance</h2><p class="muted">The same requirements (tab 1), the same JD model and write rules, three different front ends and platforms.</p></div></div>
@@ -2192,7 +2173,7 @@ class SmartRecruitersAdapter:   # later: maps sections to its job ad
 
   <div class="part">
     <h3>What all three share</h3>
-    <p>The core is the same Python package in all three solutions. Only five edges change, each behind an interface, so moving between solutions means swapping adapters, not rewriting logic. From version 4.3, Solution 2 runs the business part in a CAP service and keeps only the AI part in Python, so Solution 3 shares the AI service but not the business code (<a href="#setup">C3.1</a>).</p>
+    <p>The core is the same Python package in all three solutions. Only five edges change, each behind an interface, so moving between solutions means swapping adapters, not rewriting logic. Solution 2 runs the business part in a CAP service and keeps only the AI part in Python, so Solution 3 shares the AI service but not the business code (<a href="#setup">C3.1</a>).</p>
     <ul class="plain">
       <li>Requirements FR-1 to FR-16 (<a href="#requirements">tab 1</a>): every solution meets all of them.</li>
       <li>The JD model, patch policy, resolution rule, fingerprint and write decision (<a href="#d4">D4</a>).</li>
@@ -2237,7 +2218,7 @@ class Notifier(Protocol):
   </div>
 
   <div class="notfound">
-    <h3>Found while checking these solutions: affects all three</h3>
+    <h3>Affects all three solutions</h3>
     <ul class="plain">
       <li><b>Intelligent Services reached end of development on 13 November 2026</b> (end of maintenance 19 November 2027, deletion 15 November 2030). It keeps working, but no new events will be added, and SAP recommends SAP Cloud Application Event Hub for new event-driven integrations. Flow F2 keeps its 10-minute poll as the safety net; whether Event Hub publishes requisition events is new check S7 <span class="c">◐</span></li>
       <li><b>“Update of Job Requisition” fires when an approved or closed requisition is updated</b>, per SAP's event list. A brand-new requisition may therefore arrive through the 10-minute poll until it is approved (check S3).</li>
@@ -2246,10 +2227,10 @@ class Notifier(Protocol):
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">Solution 1 end to end</span><p class="muted">The summary, the eight design decisions and the big picture.</p></div>
+<div class="group-head"><span class="eyebrow">Solution 1 end to end</span></div>
 
 <section id="c2">
-  <div class="chapter-head"><span class="num b">C2</span><div><h2>Solution 1: with Joule</h2><p class="muted">Detailed in the rest of this tab, summarised here so the three can be compared.</p></div></div>
+  <div class="chapter-head"><span class="num b">C2</span><div><h2>Solution 1: with Joule</h2></div></div>
 
   <div class="answer"><p>Managers and HR talk to a Joule Studio agent inside SuccessFactors. Joule tools only read and draft, because Joule calls MCP servers as a technical user. Approving and applying happen in the review page, where the user signs in through IAS.</p></div>
 
@@ -2275,7 +2256,7 @@ class Notifier(Protocol):
 </section>
 
 <section id="h1">
-  <div class="chapter-head"><span class="num b">H1</span><div><h2>Eight design decisions</h2><p class="muted">Everything in the flows below follows from these.</p></div></div>
+  <div class="chapter-head"><span class="num b">H1</span><div><h2>Eight design decisions</h2></div></div>
   <div class="summary">
     <ol>
       <li><b>The role master lives in Job Profile Builder.</b> SuccessFactors stays the system of record; the assistant keeps versions and drafts. Edits made directly in SuccessFactors are imported every night.</li>
@@ -2409,7 +2390,7 @@ class Notifier(Protocol):
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">The five flows</span><p class="muted">Setup and nightly sync, drafting, new requisitions, master changes and the evidence refresh.</p></div>
+<div class="group-head"><span class="eyebrow">The five flows</span></div>
 
 <section id="f0">
   <div class="chapter-head"><span class="num b">F0</span><div><h2>Setup and nightly sync</h2><p class="muted"><b>Trigger:</b> first install, then every night. <b>Result:</b> every role has an ID-keyed master that matches Job Profile Builder. <b>Requirements:</b> FR-13.</p></div></div>
@@ -2756,7 +2737,7 @@ class Notifier(Protocol):
     </table>
   </div>
   <p class="caption">Without Job Profile Builder on requisitions, check 3 never applies: SuccessFactors copies nothing, so the assistant always writes.</p>
-  <p class="rule"><b>Rechecked 22 November 2026:</b> SAP documents that “Update of Job Requisition” fires when an approved or closed requisition is updated, and Intelligent Services reached end of development on 13 November 2026; SAP recommends SAP Cloud Application Event Hub for new event integrations. The 10-minute poll stays as the safety net. See <a href="#c1">C1</a> and check S7.</p>
+  <p class="rule">SAP documents that “Update of Job Requisition” fires when an approved or closed requisition is updated, and Intelligent Services reached end of development on 13 November 2026; SAP recommends SAP Cloud Application Event Hub for new event integrations. The 10-minute poll stays as the safety net. See <a href="#c1">C1</a> and check S7.</p>
 </section>
 
 <section id="f3">
@@ -2982,7 +2963,7 @@ class Notifier(Protocol):
   </ol>
 </section>
 
-<div class="group-head"><span class="eyebrow">Building Solution 1</span><p class="muted">The parts only Solution 1 has: its modules, and Joule with the review page and identity.</p></div>
+<div class="group-head"><span class="eyebrow">Building Solution 1</span></div>
 
 <section id="d1">
   <div class="chapter-head"><span class="num b">D1</span><div><h2>Components and modules</h2><p class="muted">Python on SAP BTP Cloud Foundry, no CAP. The core needs only Joule Studio, AI Core, HANA Cloud and Cloud Foundry.</p></div></div>
@@ -3093,7 +3074,7 @@ Show the market evidence when a draft uses it.</code></pre>
   <p class="caption">Mapping the IAS user to the SuccessFactors user ID (usually the same login when SuccessFactors uses IAS) is real-tenant check S5 <span class="c">◐</span>.</p>
 </section>
 
-<div class="group-head"><span class="eyebrow">Delivery, costs and risks</span><p class="muted">Mock-first delivery, running costs and risks for Solution 1. C5 in tab 5 shows what changes for Solutions 2 and 3.</p></div>
+<div class="group-head"><span class="eyebrow">Delivery, costs and risks</span><p class="muted">For Solution 1. C5 in tab 5 has what changes for Solutions 2 and 3.</p></div>
 
 <section id="p1">
   <div class="chapter-head"><span class="num b">P1</span><div><h2>Delivery plan</h2><p class="muted">Mock-first, because there is no SuccessFactors tenant yet. Each phase ends with a demo and a pass/fail test.</p></div></div>
@@ -3184,7 +3165,6 @@ Show the market evidence when a draft uses it.</code></pre>
     <li><b>Background jobs.</b> Every night, HR's direct edits in SuccessFactors become new master versions (<a href="#f0">F0</a>). Every quarter, and whenever HR runs it, a market check of similar postings keeps only counts; if fewer than 50 match, it widens the search within a budget, and the HR Head approves the results (<a href="#f4">F4</a>, <a href="#ai-flows">C3.6</a>).</li>
     <li><b>How it gets built.</b> Sprint 0 (1 week), Phase 1 (4 to 5 weeks: steps 4 to 6), Phase 2 (3 weeks: step 7, the nightly job, a second language, internal and external postings), Phase 3 (2 to 3 weeks: the market check), then tests on a real tenant (<a href="#c5">C5</a>, <a href="#rt">S1 to S9</a>). The 25 build steps, one developer each, are in <a href="#build">C3.7</a>, with walkthroughs in the build guide.</li>
   </ol>
-  <p class="caption">From the step-by-step walk-through of Solution 2, 26 to 28 November 2026.</p>
 </div>
 
 <section id="c3">
@@ -3194,7 +3174,7 @@ Show the market evidence when a draft uses it.</code></pre>
 
   <div class="part">
     <h3>Big picture</h3>
-    <p class="caption"><b>Version 4.3:</b> the jd-assistant service in this diagram is now two services: a CAP service that the workbench calls, and an internal Python AI service that only the CAP service can reach (<a href="#setup">C3.1</a>). The steps and rules below are unchanged.</p>
+    <p class="caption">In this diagram the jd-assistant service stands for two services: a CAP service that the workbench calls, and an internal Python AI service that only the CAP service can reach (<a href="#setup">C3.1</a>).</p>
     <div class="screenmap">
 <svg viewBox="0 0 760 456" role="img" aria-label="Big picture of Solution 2: hiring managers and HR use the JD Workbench, signed in through IAS. The workbench calls the jd-assistant service as the signed-in user. The service uses SAP AI Core, HANA Cloud, Job Scheduling and a market data API, and connects to SuccessFactors Job Profile Builder, Recruiting and Intelligent Services events. There is no Joule and no MCP.">
 <defs><marker id="ah-big2" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--accent)"/></marker><marker id="ahm-big2" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--muted)"/></marker></defs>
@@ -3294,11 +3274,11 @@ Show the market evidence when a draft uses it.</code></pre>
         <thead><tr><th>Part</th><th>Role in this solution</th><th>Compared with Solution 1</th></tr></thead>
         <tbody>
           <tr><td><b>JD Workbench</b></td><td>Pages for my roles, draft and refine, compare and apply; HR approvals and master drafts; a recruiter queue for posted jobs and manual edits. A SAPUI5 app served by the SAP Application Router with IAS sign-in; it calls only the CAP service (<a href="#setup">C3.1</a>).</td><td>Replaces Joule and the review page</td></tr>
-          <tr><td><code>web</code></td><td>The OData API for the workbench, in the CAP service from version 4.3 (<a href="#apis">C3.3</a>); checks XSUAA scopes; calls SuccessFactors as the signed-in user.</td><td>Grows</td></tr>
+          <tr><td><code>web</code></td><td>The OData API for the workbench, in the CAP service (<a href="#apis">C3.3</a>); checks XSUAA scopes; calls SuccessFactors as the signed-in user.</td><td>Grows</td></tr>
           <tr><td><code>notify</code></td><td>When something waits (an HR approval, a rebase, a recruiter decision): an email with a deep link, and a SuccessFactors to-do item through <code>TodoEntryV2</code>, category 41 “Complete Task for External Integration”, status 2 so it is visible. The technical user needs the permission “OData API To-Do External Categories Import”. <span class="v">✓</span></td><td>New; replaces Joule's <code>pending_reviews</code></td></tr>
           <tr><td><code>mcp_tools</code></td><td>Not needed.</td><td>Removed</td></tr>
           <tr><td><b>Entry point</b></td><td>A custom quick link on the SuccessFactors home page (Admin Center → Manage Home Page → Quick Links) that opens the workbench URL, or a UI Integration Card, which SAP recommends for apps on BTP. The old home-page tiles are discontinued, and SAP Build Work Zone is not needed for a link. <span class="v">✓</span></td><td>New</td></tr>
-          <tr><td><b>Connection to SuccessFactors</b></td><td>The SAP SuccessFactors Extensibility service on BTP (<code>api-access</code> plan) creates the OAuth 2.0 SAML bearer destination for calls as the signed-in user. <span class="v">✓</span> Single sign-on comes from IAS, which SuccessFactors and the subaccount both trust. Version 4.7: the <code>sso-configuration</code> plan is not needed, and the technical user's destination uses OAuth 2.0 client credentials through IAS (<a href="#build">C3.7</a>).</td><td>The same as Solution 1</td></tr>
+          <tr><td><b>Connection to SuccessFactors</b></td><td>The SAP SuccessFactors Extensibility service on BTP (<code>api-access</code> plan) creates the OAuth 2.0 SAML bearer destination for calls as the signed-in user. <span class="v">✓</span> Single sign-on comes from IAS, which SuccessFactors and the subaccount both trust. The <code>sso-configuration</code> plan is not needed, and the technical user's destination uses OAuth 2.0 client credentials through IAS (<a href="#build">C3.7</a>).</td><td>The same as Solution 1</td></tr>
         </tbody>
       </table>
     </div>
@@ -3307,7 +3287,7 @@ Show the market evidence when a draft uses it.</code></pre>
   <div class="part">
     <h3>The JD Workbench</h3>
     <div class="smap">
-      <p class="smap-head"><b>Screen map: the proposed JD Workbench</b> <i>(my design for this solution, not an SAP screen)</i></p>
+      <p class="smap-head"><b>Screen map: the JD Workbench</b></p>
       <div class="screenmap">
 <svg viewBox="0 0 760 426" role="img" aria-label="Screen map of the proposed JD Workbench: the role and the manager&#x27;s own requisitions on the left, an instruction box with quick asks and draft versions in the middle, a comparison of the master and the manager&#x27;s version with evidence on the right, and checks with Approve and apply at the bottom.">
 <defs><marker id="ah-wb" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--accent)"/></marker><marker id="ahm-wb" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--muted)"/></marker></defs>
@@ -3408,7 +3388,7 @@ Show the market evidence when a draft uses it.</code></pre>
         <li><b>7</b>Approve and apply: small changes are written at once as the manager; large ones wait for HR in the same workbench.</li>
       </ol>
     </div>
-    <p>The pages are a SAPUI5 app with SAP's Fiori controls, so the workbench looks like SuccessFactors. The Application Router serves it, and it calls only the CAP service (<a href="#setup">C3.1</a>). Version 3 used UI5 Web Components served by the Python service; version 4.3 changed this so that the browser never reaches the AI service.</p>
+    <p>The pages are a SAPUI5 app with SAP's Fiori controls, so the workbench looks like SuccessFactors. The Application Router serves it, and it calls only the CAP service (<a href="#setup">C3.1</a>).</p>
   </div>
 
   <div class="part">
@@ -3538,7 +3518,7 @@ Show the market evidence when a draft uses it.</code></pre>
       <li><code>drafting</code> loads the active master, the manager's current variant and the market benchmark.</li>
       <li>It calls AI Core orchestration exactly as in Solution 1: template, masking, content filter, JSON schema.</li>
       <li>AI Core returns the draft as JSON sections with audiences.</li>
-      <li><code>checks</code> runs: locked sections, required skills, no promises of pay or rewards, inclusive language, pay range, length. From version 4.6, steps 7 to 9 run inside the AI service as the drafting flow G1, which fixes the AI's own rule breaks up to twice; CAP then runs its rule checks again (<a href="#ai-flows">C3.6</a>).</li>
+      <li><code>checks</code> runs: locked sections, required skills, no promises of pay or rewards, inclusive language, pay range, length. Steps 7 to 9 run inside the AI service as the drafting flow G1, which fixes the AI's own rule breaks up to twice; CAP then runs its rule checks again (<a href="#ai-flows">C3.6</a>).</li>
       <li><code>store</code> saves the <code>JD_VARIANT</code> as DRAFT, with <code>REQUESTED_BY</code> taken from the sign-in: a fact, not Joule's claim.</li>
       <li>The workbench shows the comparison and a change list. Each refinement repeats steps 5 to 11.</li>
       <li>The manager picks requisitions and chooses <b>Approve and apply</b>.</li>
@@ -3555,7 +3535,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
         draft_id=body.draft_id,                   # refinements continue the same draft
         requested_by=user.sf_user_id)             # from the sign-in, not from a chat message
     return DraftOut.from_variant(variant)</code></pre>
-    <p class="caption"><b>Version 4.3:</b> this endpoint becomes the CAP action <code>draft</code>. It gathers the master, the current version and the evidence, calls the AI service's <code>POST /ai/draft</code>, then runs the checks and stores the draft (<a href="#apis">C3.3</a>).</p>
+    <p class="caption">In Solution 2 this endpoint is the CAP action <code>draft</code>. It gathers the master, the current version and the evidence, calls the AI service's <code>POST /ai/draft</code>, then runs the checks and stores the draft (<a href="#apis">C3.3</a>).</p>
   </div>
 
   <div class="part">
@@ -3603,7 +3583,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 <section id="setup">
   <div class="chapter-head"><span class="num b sub">C3.1</span><div><h2>How the app is set up</h2><p class="muted">Three layers: a SAPUI5 app in the browser, a CAP service that the app calls, and a Python AI service that only the CAP service can reach.</p></div></div>
 
-  <div class="answer"><p><b>In short:</b> the browser talks only to the CAP service, through the Application Router. The Python AI service has no public route: only the CAP service can call it, and it is the only part that calls SAP AI Core. It is stateless: the CAP service sends it what one step needs and stores the result, so the AI service never touches SuccessFactors or the database; its one outside call is a read-only search of the market data API, for market research (<a href="#ai-flows">C3.6</a>). Chosen on 28 November 2026 so that the AI service is never exposed to the UI.</p></div>
+  <div class="answer"><p><b>In short:</b> the browser talks only to the CAP service, through the Application Router. The Python AI service has no public route: only the CAP service can call it, and it is the only part that calls SAP AI Core. It is stateless: the CAP service sends it what one step needs and stores the result, so the AI service never touches SuccessFactors or the database; its one outside call is a read-only search of the market data API, for market research (<a href="#ai-flows">C3.6</a>).</p></div>
 
   <div class="part">
     <h3>The three layers</h3>
@@ -3667,7 +3647,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
     <h3>BTP services it uses</h3>
     <ul class="plain">
       <li><b>XSUAA</b> with sign-in through IAS: the scopes <code>JD.Manager</code>, <code>JD.HR</code>, <code>JD.HRHead</code>, <code>JD.Recruiter</code> and <code>JD.Admin</code> for people, <code>AI.Invoke</code> for jd-srv calling jd-ai and <code>JD.Jobs</code> for the Job Scheduling service calling jd-srv, in <code>xs-security.json</code> (<a href="#d9">D9</a>). Every role collection also carries <code>uaa.user</code>, which calls as the signed-in user need.</li>
-      <li><b>Destination</b>: <code>SFSF_USER</code>, the OAuth 2.0 SAML bearer destination that the SuccessFactors Extensibility service creates, for calls as the signed-in user; <code>SFSF_TECH</code> for the technical user, an OAuth 2.0 client-credentials destination through IAS (version 4.7, <a href="#build">C3.7</a>). CAP and the SAP Cloud SDK pass the user's identity on to SuccessFactors.</li>
+      <li><b>Destination</b>: <code>SFSF_USER</code>, the OAuth 2.0 SAML bearer destination that the SuccessFactors Extensibility service creates, for calls as the signed-in user; <code>SFSF_TECH</code> for the technical user, an OAuth 2.0 client-credentials destination through IAS (<a href="#build">C3.7</a>). CAP and the SAP Cloud SDK pass the user's identity on to SuccessFactors.</li>
       <li><b>SAP HANA Cloud</b>: the D5 tables as a CDS model in an HDI container, bound only to jd-srv (<a href="#database">C3.4</a>).</li>
       <li><b>SAP AI Core</b> (extended plan): the orchestration service, bound only to jd-ai.</li>
       <li><b>A user-provided service</b> <code>market-api</code>: the market data API's key, bound only to jd-ai, so the key is never in Git and jd-ai needs no Destination binding (<a href="#ai-flows">C3.6</a>).</li>
@@ -3692,7 +3672,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
       <table>
         <thead><tr><th>Option</th><th>Why not chosen</th></tr></thead>
         <tbody>
-          <tr><td>One Python service that serves the pages and calls AI Core (version 3)</td><td>The browser calls the same service that holds the AI</td></tr>
+          <tr><td>One Python service that serves the pages and calls AI Core</td><td>The browser calls the same service that holds the AI</td></tr>
           <tr><td>A Python business service in front of the Python AI service</td><td>One language, but sign-in checks and calls as the user are hand-written, and it is not SAP's standard stack</td></tr>
           <tr><td>CAP only, calling AI Core with the SAP Cloud SDK for AI for JavaScript</td><td>The fewest apps, but all AI logic moves to JavaScript and Solution 3 can no longer reuse it</td></tr>
         </tbody>
@@ -3752,7 +3732,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 <section id="apis">
   <div class="chapter-head"><span class="num b sub">C3.3</span><div><h2>APIs</h2><p class="muted">The CAP service's OData API that the workbench calls, the internal AI API that only the CAP service calls, the endpoints for events and jobs, and the APIs called outside.</p></div></div>
 
-  <div class="answer"><p><b>In short:</b> the SAPUI5 app calls one API: the CAP service's OData V4 service, through the Application Router, with the user's token; CAP checks the scope on every call. For each AI step, CAP calls the internal AI service, which alone calls SAP AI Core. Names below are a proposal that follows the flows. The design's original <code>POST /api/drafts</code> becomes the CAP action <code>draft</code>, and <code>POST /events/requisition</code> moves to CAP.</p></div>
+  <div class="answer"><p><b>In short:</b> the SAPUI5 app calls one API: the CAP service's OData V4 service, through the Application Router, with the user's token; CAP checks the scope on every call. For each AI step, CAP calls the internal AI service, which alone calls SAP AI Core.</p></div>
 
   <div class="part">
     <h3>OData API for the workbench (CAP)</h3>
@@ -3769,7 +3749,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><code>approveMaster()</code>, <code>rejectMaster(reason)</code></td><td>HR Head approvals</td><td>Approving writes the master to Job Profile Builder and moves managers' versions onto it with <code>/ai/merge</code></td><td><code>JD.HRHead</code></td></tr>
           <tr><td><code>MarketResearch</code>, <code>runResearch(roleId, location)</code></td><td>Market research</td><td>The results in use and any pending ones; a run on demand reads only new postings (<code>/ai/research</code>) and stores the results as pending</td><td><code>JD.HR</code></td></tr>
           <tr><td><code>approveResearch()</code>, <code>rejectResearch(reason)</code></td><td>HR Head approvals</td><td>Approved results become the ones drafts use; the quarterly run arrives as one batch (FR-16)</td><td><code>JD.HRHead</code></td></tr>
-          <tr><td><code>Queue</code>, <code>decide(choice)</code></td><td>Recruiter queue</td><td>Posted jobs and hand edits waiting; keep the edit or apply the version</td><td><code>JD.Recruiter</code> (new: the design had no recruiter scope)</td></tr>
+          <tr><td><code>Queue</code>, <code>decide(choice)</code></td><td>Recruiter queue</td><td>Posted jobs and hand edits waiting; keep the edit or apply the version</td><td><code>JD.Recruiter</code></td></tr>
           <tr><td><code>Settings</code></td><td>HR (settings)</td><td>Locked sections, approval thresholds, market data sources</td><td><code>JD.Admin</code></td></tr>
           <tr><td><code>AuditLog</code></td><td>HR (audit)</td><td>The audit log, for legal and data protection</td><td><b>To decide</b>: <code>JD.Admin</code> or a new <code>JD.Audit</code></td></tr>
         </tbody>
@@ -3788,7 +3768,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><code>POST /ai/merge</code></td><td>Runs the re-merge flow G2 (<a href="#ai-flows">C3.6</a>): moves a batch of managers' versions onto a new master version in parallel, with the merge prompt (<a href="#d6">D6</a>) only for sections both sides changed</td><td>After the HR Head approves a master (<a href="#f3">F3</a>), from a background job</td></tr>
           <tr><td><code>POST /ai/translate</code></td><td>A version in another language, following the same master version</td><td>Phase 2 (FR-8)</td></tr>
           <tr><td><code>POST /ai/check</code></td><td>The AI parts of the checks: reworded promises of pay or rewards (FR-15) and the deviation check</td><td>Approve and apply (the deviation), and text a person typed: on the Draft page or found by the sync. AI drafts are already checked inside G1</td></tr>
-          <tr><td><code>POST /ai/research</code> <span class="pill part">new</span></td><td>Runs the market research flow G3 (<a href="#ai-flows">C3.6</a>): searches the market data API (read-only), reads new postings into facts and widens the search if fewer than 50 match, within a budget; returns the facts (never the posting text) and the searches with their reasons. Replaces <code>/ai/extract</code></td><td>Market research on demand, and the quarterly run (<a href="#f4">F4</a>)</td></tr>
+          <tr><td><code>POST /ai/research</code></td><td>Runs the market research flow G3 (<a href="#ai-flows">C3.6</a>): searches the market data API (read-only), reads new postings into facts and widens the search if fewer than 50 match, within a budget; returns the facts (never the posting text) and the searches with their reasons. Replaces <code>/ai/extract</code></td><td>Market research on demand, and the quarterly run (<a href="#f4">F4</a>)</td></tr>
           <tr><td><code>POST /ai/embed</code></td><td>Embeddings for masters</td><td>When a master version is stored</td></tr>
           <tr><td><code>POST /ai/eval</code></td><td>Runs the evaluation set, the drafting cases through G1; CAP stores the result in <code>EVAL_RUN</code></td><td>Before any prompt or model change</td></tr>
         </tbody>
@@ -3872,7 +3852,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 </section>
 
 <section id="team">
-  <div class="chapter-head"><span class="num b sub">C3.5</span><div><h2>Who builds it</h2><p class="muted">The four people who implement Solution 2, one per layer of <a href="#setup">C3.1</a>: SuccessFactors, BTP, CAP and AI. A proposal to agree with the client.</p></div></div>
+  <div class="chapter-head"><span class="num b sub">C3.5</span><div><h2>Who builds it</h2><p class="muted">The four people who implement Solution 2, one per layer of <a href="#setup">C3.1</a>: SuccessFactors, BTP, CAP and AI.</p></div></div>
 
   <div class="answer"><p><b>In short:</b> a SuccessFactors consultant, an SAP BTP developer, a CAP developer (who also builds the SAPUI5 workbench) and an AI developer (Python). Each owns one part and tests it; they meet at four handovers, of which the contract between the CAP service and the AI service matters most.</p></div>
 
@@ -3974,7 +3954,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 </section>
 
 <section id="ai-flows">
-  <div class="chapter-head"><span class="num b sub">C3.6</span><div><h2>AI flows in LangGraph</h2><p class="muted">Where the AI service runs a step as a LangGraph graph, and where one AI call is enough. It all sits inside jd-ai: the pages, the CAP service and the approvals stay as they are. Added with version 4.6.</p></div></div>
+  <div class="chapter-head"><span class="num b sub">C3.6</span><div><h2>AI flows in LangGraph</h2><p class="muted">Where the AI service runs a step as a LangGraph graph, and where one AI call is enough. It all sits inside jd-ai: the pages, the CAP service and the approvals stay as they are.</p></div></div>
 
   <div class="answer"><p><b>In short:</b> three AI steps in jd-ai are LangGraph graphs, because what happens next depends on what the AI returned. <b>G1</b>, drafting, checks its own draft and fixes what the AI got wrong, at most twice and within FR-1's 20 seconds. <b>G2</b>, re-merge, moves managers' versions onto a new master in parallel and calls the AI only where HR and the manager changed the same section. <b>G3</b>, market research, searches for postings and, when fewer than 50 match, lets the AI choose how to widen the search, within a fixed budget. The other AI steps stay single calls. The graphs keep no state between requests: drafts, results and approvals stay in CAP and HANA, and people still approve every change.</p></div>
 
@@ -3986,7 +3966,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
         <tbody>
           <tr><td><code>/ai/draft</code><br>drafting, refining, master drafts</td><td><b>G1, a self-check loop</b> (draft, check, fix). One AI call can break a rule: change a locked section, promise a bonus, use exclusive wording. The flow fixes the AI's own mistakes before the manager sees the draft, instead of showing an error.</td></tr>
           <tr><td><code>/ai/merge</code><br>managers' versions onto a new master</td><td><b>G2, a parallel fan-out.</b> One master change can touch dozens of versions. Each version is a branch, and the AI runs only for sections both HR and the manager changed. A plain loop would also work; the graph gives it G1's checks, a limit and the same step log.</td></tr>
-          <tr><td><code>/ai/research</code> (new)<br>market research</td><td><b>G3, a small agent with one read-only tool.</b> Whether 50 postings of the same job exist is known only after reading them. When too few match, the AI picks how to widen the search from a short list of allowed options, until 50 match or the budget is used.</td></tr>
+          <tr><td><code>/ai/research</code><br>market research</td><td><b>G3, a small agent with one read-only tool.</b> Whether 50 postings of the same job exist is known only after reading them. When too few match, the AI picks how to widen the search from a short list of allowed options, until 50 match or the budget is used.</td></tr>
           <tr><td><code>/ai/translate</code>, <code>/ai/check</code>, <code>/ai/embed</code>, <code>/ai/eval</code></td><td><b>Plain functions, one call each.</b> One input, one answer: a graph would add nothing. <code>/ai/eval</code> runs the evaluation cases through G1, so it tests the flow managers use.</td></tr>
         </tbody>
       </table>
@@ -4279,7 +4259,7 @@ async def widen_node(state: ResearchState) -&gt; dict:
 </section>
 
 <section id="build">
-  <div class="chapter-head"><span class="num b sub">C3.7</span><div><h2>Build steps</h2><p class="muted">The 25 steps that build Solution 2, each one developer's work, in the order they can run. Added with version 4.7.</p></div></div>
+  <div class="chapter-head"><span class="num b sub">C3.7</span><div><h2>Build steps</h2><p class="muted">The 25 steps that build Solution 2, each one developer's work, in the order they can run.</p></div></div>
 
   <div class="answer"><p><b>In short:</b> Sprint 0 sets up the platform and the SuccessFactors connection, the test data, both services and the first real AI call. Phases 1 to 3 add the features in the order of <a href="#team">C3.5</a>, and go-live connects production. Each step has one owner, and <b>Needs first</b> shows what must be finished before it starts, so steps owned by different people run side by side. The <a href="../build/index.html">build guide</a> has a step-by-step walkthrough for every BTP, SuccessFactors and AI step, written for someone new to the area.</p></div>
 
@@ -4322,12 +4302,12 @@ async def widen_node(state: ResearchState) -&gt; dict:
         </tbody>
       </table>
     </div>
-    <p class="caption">Assumes a SuccessFactors test instance from day one (28 November 2026). So the connection is part of step 1, and the mock SuccessFactors shrinks to test data for automated tests (step 5). The real-tenant checks (<a href="#rt">S1 to S9</a>) can start on the test instance as soon as step 2 is done.</p>
+    <p class="caption">Assumes a SuccessFactors test instance from day one, so the connection is part of step 1, and the mock SuccessFactors shrinks to test data for automated tests (step 5). The real-tenant checks (<a href="#rt">S1 to S9</a>) can start on the test instance as soon as step 2 is done.</p>
   </div>
 
   <div class="part">
     <h3>What the research for the build guide found</h3>
-    <p>Writing the walkthroughs meant checking each step against SAP's current documentation. These findings change or sharpen the design; the sections they touch are corrected in version 4.7.</p>
+    <p>Checking each build step against SAP's current documentation found these. The sections they touch are corrected.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Finding</th><th>What it changes</th><th>Where it is handled</th></tr></thead>
@@ -4365,7 +4345,7 @@ async def widen_node(state: ResearchState) -&gt; dict:
 </div>
 
 <div class="panel-tab" id="solution3" role="tabpanel" aria-labelledby="tab-solution3" hidden>
-<p class="tab-intro">Solution 3: outside SAP. A Microsoft Teams bot and the same workbench, a Python service on Azure, Claude for drafting and PostgreSQL with pgvector, with SuccessFactors reached through OAuth. The tab ends with the running costs of all three solutions and how to choose.</p>
+<p class="tab-intro">Solution 3: outside SAP. A Microsoft Teams bot and the same workbench, a Python service on Azure, Claude for drafting and PostgreSQL with pgvector, with SuccessFactors reached through OAuth.</p>
 
 <section id="c4">
   <div class="chapter-head"><span class="num b">C4</span><div><h2>Solution 3: outside SAP</h2><p class="muted">The same core built outside SAP. Reference stack: Microsoft Azure, Claude and a Microsoft Teams bot, with AWS and Google Cloud equivalents below. SuccessFactors stays the system of record.</p></div></div>
@@ -4798,7 +4778,7 @@ CREATE TABLE user_map (                    -- new: Entra sign-in → SuccessFact
   </div>
 </section>
 
-<div class="group-head"><span class="eyebrow">Choosing between the three</span><p class="muted">What each solution costs to run, which one fits which customer, and what it changes in the delivery plan.</p></div>
+<div class="group-head"><span class="eyebrow">Choosing between the three</span></div>
 
 <section id="c5">
   <div class="chapter-head"><span class="num b">C5</span><div><h2>Costs and how to choose</h2><p class="muted">How each solution is charged, which one fits which customer, and what it changes in the delivery plan.</p></div></div>
@@ -4931,7 +4911,7 @@ CREATE TABLE user_map (                    -- new: Entra sign-in → SuccessFact
       </ul>
     </div>
   </div>
-  <p>Prepared 21 November 2026, reviewed and extended to three solutions on 22 November 2026, reorganised into five tabs on 28 November 2026, from SAP Help Portal (SuccessFactors 2H 2026), SAP Learning, SAP Community, the SuccessFactors OData V2 API reference, and Microsoft's and Anthropic's documentation for Solution 3. Example names, IDs and thresholds are illustrative.</p>
+  <p>Sources: SAP Help Portal (SuccessFactors 2H 2026), SAP Learning, SAP Community, the SuccessFactors OData V2 API reference, and Microsoft's and Anthropic's documentation for Solution 3.</p>
 </footer>
 
 </div>
@@ -4998,7 +4978,7 @@ CREATE TABLE user_map (                    -- new: Entra sign-in → SuccessFact
     }
   }
 
-  var alias = { sf: 'a1', ai: 'a3', review: 'rv1', options: 'c1', how: 'h1', plan: 'p1' };
+  var alias = { sf: 'a1', ai: 'a3', options: 'c1', how: 'h1', plan: 'p1' };
   function go(id) {
     if (!id) return false;
     if (alias[id]) id = alias[id];
