@@ -191,6 +191,31 @@ body.compact tr.strip{display:none}
 .toast.show{opacity:1}
 footer{border-top:1px solid var(--rule);padding:16px 0 28px;color:var(--ink-3);font-size:13px}
 
+/* Report tabs (catalogue/reports/reports.json): a contents rail beside the report */
+.report{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px 40px;align-items:start;scroll-margin-top:64px}
+.rtoc{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px 14px 12px}
+.rtoc summary{cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:2px 0}
+.rtoc ol{margin:8px 0 0;padding-left:18px;display:grid;gap:8px;font-size:13.5px;line-height:1.35}
+.rtoc ol ol{margin-top:6px;gap:5px;font-size:12.5px;list-style:lower-alpha}
+.rtoc a{color:var(--ink-2);text-decoration:none}
+.rtoc a:hover{color:var(--accent);text-decoration:underline}
+.rmain{min-width:0;max-width:1000px}
+.rhead{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:16px 20px 14px;margin:0 0 20px}
+.rhead h2{font-family:var(--display);font-weight:800;font-size:clamp(1.4rem,2.8vw,2rem);line-height:1.12;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+.rmeta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.rbody{font-size:16px;line-height:1.65}
+.rbody p{margin:0 0 14px;max-width:78ch}
+.rbody h3{font-family:var(--display);font-size:1.3rem;line-height:1.25;margin:34px 0 12px;padding-top:18px;border-top:1px solid var(--rule);text-wrap:balance;scroll-margin-top:64px}
+.rbody h4{font-family:var(--display);font-size:1.06rem;line-height:1.3;margin:26px 0 8px;scroll-margin-top:64px}
+.rbody .tablewrap{margin:16px 0 22px}
+.rbody table{min-width:760px}
+.rbody thead th{padding:9px 10px;white-space:normal;line-height:1.35}
+.rbody tbody td{border-top:1px solid var(--rule);padding:9px 10px;line-height:1.45}
+.rbody tbody tr:first-child td{border-top:0}
+@media (max-width:1100px){.report{grid-template-columns:minmax(0,1fr)}.rtoc{position:static;max-height:none}}
+@media (max-width:640px){.rhead{padding:14px 14px 12px}.rbody{font-size:15.5px}}
+@media print{.rtoc{display:none!important}.report{display:block}}
+
 @media (max-width:1020px){.head{grid-template-columns:1fr;align-items:start}.notes{grid-template-columns:1fr}.stripbox{grid-template-columns:1fr}}
 @media (max-width:640px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -237,9 +262,11 @@ var TABS = [
   {key:'HCM', num:1, label:'HCM', long:'Tab 1 · HCM', extras:[['hcm_process_area','HCM process area'],['hr_system','HR system']]},
   {key:'AICORE', num:2, label:'SAP AI Core on BTP', long:'Tab 2 · SAP AI Core on BTP', extras:[['btp_services','BTP services'],['models','Models'],['framework_sdk','Framework / SDK'],['runtime','Runtime'],['sap_systems','SAP systems touched']]},
   {key:'JOULE', num:3, label:'Joule', long:'Tab 3 · Joule', extras:[['item_type','Item type'],['sap_product_area','SAP product area'],['build_tool','Build tool'],['status','Status'],['can_build_myself','Build it myself?']]},
-  {key:'OTHER', num:4, label:'Other domains', long:'Tab 4 · Other domains', extras:[['industry','Industry']]},
-  {key:'SHORT', num:5, label:'My shortlist', long:'My shortlist', extras:[['tab_label','Home tab']]}
+  {key:'OTHER', num:4, label:'Other domains', long:'Tab 4 · Other domains', extras:[['industry','Industry']]}
 ];
+/* Reports (catalogue/reports/reports.json) come after the four list tabs, then the shortlist. */
+(DATA.reports || []).forEach(function(r){ TABS.push({key:r.key, num:TABS.length + 1, label:r.label, long:'Tab ' + (TABS.length + 1) + ' · ' + r.label, report:r}); });
+TABS.push({key:'SHORT', num:TABS.length + 1, label:'My shortlist', long:'My shortlist', extras:[['tab_label','Home tab']]});
 var EV = ['Named customer + numbers','Unnamed client + numbers',"Builder's own write-up",'SAP-delivered (product docs)','Open source with adoption','Announced only'];
 var BT = ['Individual developer','Consultancy / SAP partner','Startup','Mid-size company','SAP-delivered','Open source'].filter(function(b){ return DATA.rows.some(function(r){ return r.builder_type === b; }); });
 var TABNAME = {HCM:'Tab 1 · HCM', AICORE:'Tab 2 · SAP AI Core', JOULE:'Tab 3 · Joule', OTHER:'Tab 4 · Other'};
@@ -302,7 +329,7 @@ rules.appendChild(document.createTextNode(META.rules_line));
 var tablist = document.getElementById('tablist'), panels = document.getElementById('panels');
 var state = {};
 TABS.forEach(function(t, i){
-  var n = t.key === 'SHORT' ? shortlist.length : META.counts[t.key];
+  var n = t.key === 'SHORT' ? shortlist.length : t.report ? t.report.minutes + ' min' : META.counts[t.key];
   var tab = el('button', {role:'tab', id:'tab-' + t.key, 'aria-controls':'panel-' + t.key, 'aria-selected': i === 0 ? 'true' : 'false', tabindex: i === 0 ? '0' : '-1', type:'button'},
     [t.key === 'SHORT' ? '★ ' + t.label : t.num + ' · ' + t.label, el('span', {cls:'n', id:'n-' + t.key, text:String(n)})]);
   tab.addEventListener('click', function(){ selectTab(t.key, false); });
@@ -327,11 +354,15 @@ function selectTab(key, focus){
     tab.setAttribute('aria-selected', on ? 'true' : 'false'); tab.tabIndex = on ? 0 : -1; p.hidden = !on;
   });
   if (focus) document.getElementById('tab-' + key).focus();
+  /* on narrow screens the tab bar scrolls sideways: keep the selected tab in view */
+  var lr = tablist.getBoundingClientRect(), tr = document.getElementById('tab-' + key).getBoundingClientRect();
+  if (tr.left < lr.left || tr.right > lr.right) tablist.scrollLeft += tr.left - lr.left - 16;
   render(key);
   try { window.sessionStorage.setItem('genai-catalogue-tab', key); } catch (e) {}
 }
 
 function buildPanel(t, visible){
+  if (t.report) return buildReport(t, visible);
   var p = el('section', {role:'tabpanel', id:'panel-' + t.key, 'aria-labelledby':'tab-' + t.key, tabindex:'0'});
   if (!visible) p.hidden = true;
   var intro = (NOTES[t.key] && NOTES[t.key].intro) || '';
@@ -603,6 +634,33 @@ function exportCSV(){
   toast('Exported ' + rs.length + ' projects as CSV');
 }
 
+/* ---------- report tabs ---------- */
+function buildReport(t, visible){
+  var r = t.report;
+  var p = el('section', {role:'tabpanel', id:'panel-' + t.key, 'aria-labelledby':'tab-' + t.key, tabindex:'0'});
+  if (!visible) p.hidden = true;
+  var title = el('h2'); title.innerHTML = r.title;
+  var meta = el('p', {cls:'rmeta'}, [
+    el('span', {text:'Tab ' + t.num + ' · research report · ' + r.date_long}),
+    el('span', {text:'about ' + r.minutes + ' min'}),
+    el('span', {text:r.links + ' linked sources'}),
+    el('a', {href:r.source, target:'_blank', rel:'noopener noreferrer', text:'Markdown'})
+  ]);
+  var body = el('div', {cls:'rbody'}); body.innerHTML = r.html;
+  var toc = el('details', {cls:'rtoc'}, [el('summary', {text:'Contents'})]);
+  if (window.matchMedia && window.matchMedia('(min-width: 1101px)').matches) toc.open = true;
+  var ol = el('ol'), sub = null;
+  Array.prototype.forEach.call(body.querySelectorAll('h3, h4'), function(h){
+    var a = el('a', {href:'#' + h.id, text:h.textContent});
+    if (h.tagName === 'H3') { var li = el('li', null, [a]); sub = el('ol'); li.appendChild(sub); ol.appendChild(li); }
+    else if (sub) sub.appendChild(el('li', null, [a]));
+  });
+  Array.prototype.forEach.call(ol.querySelectorAll('ol'), function(o){ if (!o.children.length) o.parentNode.removeChild(o); });
+  toc.appendChild(ol);
+  p.appendChild(el('div', {cls:'report', id:t.key.toLowerCase()}, [toc, el('article', {cls:'rmain', 'aria-label':r.label}, [el('div', {cls:'rhead'}, [title, meta]), body])]));
+  return p;
+}
+
 /* ---------- notes ---------- */
 function buildNotes(t){
   var n = NOTES[t.key]; var wrap = el('div', {cls:'notes'});
@@ -629,9 +687,18 @@ function buildNotes(t){
 }
 
 document.getElementById('foot').appendChild(el('p', {text: META.footer}));
+function openReportFromHash(h){
+  /* #sfai opens a report tab; #sfai-<heading> opens it at that section */
+  var target = h && document.getElementById(h), panel = target && target.closest('[role=tabpanel]');
+  var t = panel && TABS.filter(function(x){ return x.report && 'panel-' + x.key === panel.id; })[0];
+  if (!t) return false;
+  selectTab(t.key, false);
+  target.scrollIntoView({block:'start'});
+  return true;
+}
 function openFromHash(){
   var h = decodeURIComponent((window.location.hash || '').slice(1)); var r = BYID[h];
-  if (!r) return false;
+  if (!r) return openReportFromHash(h);
   selectTab(r.home_tab, false);
   var row = document.getElementById(r.home_tab + '-' + r.id);
   if (row) { row.scrollIntoView({block:'center'}); row.classList.add('flash'); }

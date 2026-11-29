@@ -12,8 +12,8 @@ Commands
       title, summary, tags and the README are pre-filled from that row of the project list.
   python3 scripts/proj.py build
       Regenerate everything: index.html (central page), catalogue/index.html (project list with
-      links to project pages), projects/<slug>/index.html (unless page_mode is "custom") and the
-      project table in README.md.
+      links to project pages, plus a tab for each report in catalogue/reports/reports.json),
+      projects/<slug>/index.html (unless page_mode is "custom") and the project table in README.md.
   python3 scripts/proj.py check
       Validate every project and fail (exit 1) if a generated file is out of date, or if a page under
       projects/ does not load the reading tools (assets/reader.js). Used by CI.
@@ -32,6 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "hub.json"
 CATALOGUE = ROOT / "catalogue" / "catalogue.json"
+REPORTS = ROOT / "catalogue" / "reports"
+REPORTS_INDEX = REPORTS / "reports.json"
 PROJECTS = ROOT / "projects"
 TEMPLATES = ROOT / "templates"
 README = ROOT / "README.md"
@@ -43,6 +45,8 @@ REQUIRED = ["slug", "title", "summary", "status", "kind", "created", "updated"]
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAB_LABEL = {"HCM": "HCM", "AICORE": "SAP AI Core", "JOULE": "Joule", "OTHER": "Other domains"}
+REPORT_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]{1,15}$")
+REPORT_FILE_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*\.md$")
 START, END = "<!-- PROJECTS:START -->", "<!-- PROJECTS:END -->"
 READER_OFF = re.compile(r'<meta\s+name="reader"\s+content="off"', re.I)
 
@@ -78,6 +82,47 @@ def load_projects():
         meta["_dir"] = d
         out.append(meta)
     return out
+
+
+def load_reports():
+    """Reports shown as tabs on the project list, after the four list tabs and before the shortlist.
+    catalogue/reports/reports.json lists them in tab order, each with a key, a tab label, a Markdown
+    file in catalogue/reports/ and a date. The file's first '# ' line is the report's title.
+    Returns (reports, errors)."""
+    if not REPORTS_INDEX.exists():
+        return [], []
+    where = "catalogue/reports/reports.json"
+    try:
+        items = json.loads(read(REPORTS_INDEX))
+    except json.JSONDecodeError as e:
+        return [], [f"{where} is not valid JSON: {e}"]
+    if not isinstance(items, list):
+        return [], [f"{where} must be a list of reports"]
+    reports, errors, keys = [], [], set()
+    for i, r in enumerate(items, 1):
+        at = f"{where} item {i}"
+        if not isinstance(r, dict):
+            errors.append(f"{at} must be an object")
+            continue
+        missing = [f for f in ("key", "label", "file", "date") if not isinstance(r.get(f), str) or not r[f].strip()]
+        if missing:
+            errors.append(f"{at} needs a non-empty {', '.join(missing)}")
+            continue
+        if not REPORT_KEY_RE.match(r["key"]) or r["key"] in TAB_LABEL or r["key"] == "SHORT" or r["key"] in keys:
+            errors.append(f"{at}: key '{r['key']}' must be 2-16 capital letters or digits, unique, and not a list tab or SHORT")
+        keys.add(r["key"])
+        if not DATE_RE.match(r["date"]):
+            errors.append(f"{at}: date must be YYYY-MM-DD")
+        if not REPORT_FILE_RE.match(r["file"]) or not (REPORTS / r["file"]).is_file():
+            errors.append(f"{at}: file '{r['file']}' must be a lowercase-hyphenated .md file in catalogue/reports/")
+            continue
+        text = read(REPORTS / r["file"])
+        m = re.match(r"\s*#\s+(.+?)\s*#*\s*(\n|$)", text)
+        if not m:
+            errors.append(f"catalogue/reports/{r['file']} must start with a '# ' title line")
+            continue
+        reports.append(dict(r, title=m.group(1), body=text[m.end():]))
+    return reports, errors
 
 
 def validate(projects, catalogue):
@@ -343,8 +388,39 @@ def ordered(projects):
     return sorted(projects, key=lambda p: (p["updated"], p["title"].lower()), reverse=True)
 
 
-def render_catalogue(catalogue, projects):
+def report_tab(cfg, r):
+    """One report tab's data for the project list page. The page has its own h1, so the report's
+    headings move one level down; their ids get the tab key as a prefix (and a suffix if repeated) so
+    they cannot clash with the page's own ids; outside links open in a new tab."""
+    body = md_to_html(r["body"])
+    body = re.sub(r"<(/?)h([1-5])\b", lambda m: f"<{m.group(1)}h{int(m.group(2)) + 1}", body)
+    prefix, seen = r["key"].lower() + "-", {}
+
+    def unique_id(m):
+        base = prefix + m.group(2)
+        seen[base] = seen.get(base, 0) + 1
+        return f'{m.group(1)}{base if seen[base] == 1 else f"{base}-{seen[base]}"}"'
+
+    body = re.sub(r'(<h[2-6] id=")([^"]*)"', unique_id, body)
+    body = re.sub(r'<a href="(https?://[^"]+)">', r'<a href="\1" target="_blank" rel="noopener noreferrer">', body)
+    words = len(re.sub(r"<[^>]+>", " ", body).split())
+    d = datetime.date.fromisoformat(r["date"])
+    return {
+        "key": r["key"],
+        "label": r["label"],
+        "title": inline(r["title"]),
+        "date": r["date"],
+        "date_long": f"{d.day} {d.strftime('%B %Y')}",
+        "minutes": max(1, round(words / 230)),
+        "links": len(set(re.findall(r'<a href="(https?://[^"]+)"', body))),
+        "source": f"https://github.com/{cfg['repo']}/blob/{cfg['branch']}/catalogue/reports/{r['file']}",
+        "html": body,
+    }
+
+
+def render_catalogue(cfg, catalogue, projects, reports):
     data = json.loads(json.dumps(catalogue))
+    data["reports"] = [report_tab(cfg, r) for r in reports]
     linked = {}
     for p in ordered(projects):
         o = p.get("origin")
@@ -442,12 +518,13 @@ def render_readme(cfg, catalogue, projects):
 def outputs():
     cfg, catalogue = load_config(), load_catalogue()
     projects = load_projects()
-    errors = validate(projects, catalogue)
+    reports, report_errors = load_reports()
+    errors = validate(projects, catalogue) + report_errors
     if errors:
         return errors, {}
     files = {
         ROOT / "index.html": render_hub(cfg, catalogue, projects),
-        ROOT / "catalogue" / "index.html": render_catalogue(catalogue, projects),
+        ROOT / "catalogue" / "index.html": render_catalogue(cfg, catalogue, projects, reports),
         README: render_readme(cfg, catalogue, projects),
     }
     for p in projects:

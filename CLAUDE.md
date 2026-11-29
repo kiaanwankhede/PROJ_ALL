@@ -8,6 +8,9 @@ This repo is the user's home for **all** their AI projects. It has a central pag
 - `catalogue/`: the finalized project list (91 real-world AI projects built by individuals).
   `catalogue.json` is the source of truth; `catalogue/index.html` is generated. Do not change the
   list's rows unless the user asks.
+- `catalogue/reports/`: research reports shown as extra tabs on the project list, after the four list
+  tabs and before the shortlist. `reports.json` lists each tab (key, label, Markdown file, date) in
+  order; to add a report, add its Markdown file and an entry, then build.
 - `projects/<slug>/`: one folder per project the user works on or asks to deep dive:
   `project.json` (metadata), `README.md` (the write-up), `index.html` (generated page), plus code.
 - `scripts/proj.py` and `templates/`: the generator (Python standard library only).
