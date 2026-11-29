@@ -323,6 +323,25 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .legend .sw.ai { background: var(--accent-soft); border-color: var(--accent); }
 .legend .sw.api { background: var(--hr-soft); }
 .legend .sw.dash { border-style: dashed; }
+/* User flow (tab 1): steps left to right on wide screens, top to bottom on phones */
+.uflows { display: grid; gap: 18px; }
+.uflow-title { margin: 0 0 8px; font-size: 0.95rem; }
+ol.uflow-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 26px; }
+ol.uflow-steps li { position: relative; flex: 1 1 150px; max-width: 230px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; display: grid; gap: 4px; align-content: start; font-size: 0.86rem; line-height: 1.4; }
+ol.uflow-steps li + li::before { content: "\2192"; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 700; }
+.uflow .who { justify-self: start; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.who.mgr { background: var(--accent-soft); color: var(--accent); }
+.who.hr { background: var(--hr-soft); color: var(--hr); }
+.who.head { background: var(--warn-soft); color: var(--warn); }
+.who.rec { background: var(--req-soft); color: var(--req); }
+.who.sys { background: var(--sap-soft); color: var(--sap); }
+.who.admin, .who.legal { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.uflow .fr { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+@media (max-width: 760px) {
+  ol.uflow-steps { flex-direction: column; gap: 22px; }
+  ol.uflow-steps li { max-width: none; flex: none; }
+  ol.uflow-steps li + li::before { content: "\2193"; left: 18px; top: -20px; transform: none; }
+}
 </style>
 </head>
 <body>
@@ -455,6 +474,18 @@ ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
         </tbody>
       </table>
     </div>
+  </div>
+
+  <div class="part">
+    <h3>User flow</h3>
+    <div class="uflows">
+      <div class="uflow"><p class="uflow-title"><b>1. A manager's version</b></p><ol class="uflow-steps"><li><span class="who mgr">Hiring manager</span><span class="what">Opens the assistant from SuccessFactors, already signed in</span><span class="fr">FR-14</span></li><li><span class="who mgr">Hiring manager</span><span class="what">Picks a role; types what to change, or clicks a quick ask such as "Shorter"</span><span class="fr">FR-1</span></li><li><span class="who sys">Assistant</span><span class="what">Drafts, runs the checks and fixes its own mistakes</span><span class="fr">FR-1, FR-7, FR-15</span></li><li><span class="who mgr">Hiring manager</span><span class="what">Compares with the master and the market evidence; refines until happy</span><span class="fr">FR-1, FR-2</span></li><li><span class="who mgr">Hiring manager</span><span class="what">Picks requisitions and approves</span><span class="fr">FR-4, FR-5</span></li><li><span class="who hr">HR business partner</span><span class="what">Approves first, only if the change is big</span><span class="fr">FR-5</span></li><li><span class="who sys">Assistant</span><span class="what">Writes it to each requisition: internal and external posting, every language</span><span class="fr">FR-4, FR-8, FR-11</span></li></ol></div>
+      <div class="uflow"><p class="uflow-title"><b>2. A new requisition</b></p><ol class="uflow-steps"><li><span class="who rec">Recruiter</span><span class="what">Creates a requisition in SuccessFactors, as today</span></li><li><span class="who sys">Assistant</span><span class="what">Fills it with the manager's version within 15 minutes, without AI</span><span class="fr">FR-4</span></li><li><span class="who rec">Recruiter</span><span class="what">Decides on posted jobs, hand edits and flagged promises</span><span class="fr">FR-12, FR-15</span></li></ol></div>
+      <div class="uflow"><p class="uflow-title"><b>3. Changing a role's master</b></p><ol class="uflow-steps"><li><span class="who hr">HR business partner</span><span class="what">Types the change in the master editor; the assistant drafts it</span><span class="fr">FR-6</span></li><li><span class="who head">HR Head</span><span class="what">Approves it, or rejects it with a reason</span><span class="fr">FR-16</span></li><li><span class="who sys">Assistant</span><span class="what">Writes it to Job Profile Builder and moves every manager's version onto it</span><span class="fr">FR-6</span></li><li><span class="who mgr">Hiring manager</span><span class="what">Chooses what to keep where both changed the same section</span><span class="fr">FR-6</span></li><li><span class="who sys">Assistant</span><span class="what">Updates unposted requisitions; posted ones wait for the recruiter</span><span class="fr">FR-6</span></li></ol></div>
+      <div class="uflow"><p class="uflow-title"><b>4. Market research</b></p><ol class="uflow-steps"><li><span class="who hr">HR business partner</span><span class="what">Runs it for a role and city; it also runs each quarter</span><span class="fr">FR-2</span></li><li><span class="who sys">Assistant</span><span class="what">Reads similar postings: common skills, gaps against the master, pay</span><span class="fr">FR-2</span></li><li><span class="who head">HR Head</span><span class="what">Approves the new results, or rejects them with a reason</span><span class="fr">FR-16</span></li><li><span class="who sys">Assistant</span><span class="what">Uses the approved results as evidence in drafts</span><span class="fr">FR-2</span></li></ol></div>
+      <div class="uflow"><p class="uflow-title"><b>5. Settings and oversight</b></p><ol class="uflow-steps"><li><span class="who admin">TA admin</span><span class="what">Sets locked sections, approval thresholds and market sources</span></li><li><span class="who hr">HR business partner</span><span class="what">Sees adoption and quality reports</span><span class="fr">FR-10</span></li><li><span class="who legal">Legal</span><span class="what">Reads the audit log; approves hire data before past-hire patterns are switched on</span><span class="fr">FR-9, FR-3</span></li></ol></div>
+    </div>
+    <p class="caption">Edits made straight in Job Profile Builder are picked up overnight, and managers' versions move onto them (FR-13). Screens: <a href="#screens">C3.2</a> and the <a href="../mockups/index.html">mock screens</a>, whose walkthrough clicks through these flows.</p>
   </div>
 
   <div class="part">
