@@ -152,6 +152,38 @@ def done_list(n, items):
     return '<ul class="done">' + "".join(rows) + "</ul>"
 
 
+def render_mini(n, mini):
+    """Mini steps: the step split into small parts (A, B, ...), each mini step with who does it, what, why and
+    when it is done. A part with no mini steps yet shows its title only."""
+    w = f"step {n} mini"
+    out = ['<div class="part"><h3>Mini steps</h3>']
+    for part in mini:
+        steps = part.get("steps", [])
+        out.append(f'<h4 class="mini-part{"" if steps else " todo"}">{html.escape(part.get("part", ""))}. {frag(part.get("title", ""), w)}</h4>')
+        if not steps:
+            continue
+        cards = []
+        for s in steps:
+            sw = f"{w} {s.get('id', '?')}"
+            for o in s.get("who", []):
+                if o not in OWNERS:
+                    problems.append(f"{sw}: unknown owner {o!r}")
+            who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
+            body = [f'<h4><span class="mid">{html.escape(s.get("id", ""))}</span>{frag(s.get("title", ""), sw)}</h4>',
+                    f'<p class="who"><b>Who:</b> {who}' + (f' {frag(s["with"], sw)}' if s.get("with") else "") + "</p>"]
+            if s.get("where"):
+                body.append(f'<p class="where"><b>Where:</b> {frag(s["where"], sw)}</p>')
+            body.append(f'<p><b>What:</b> {frag(s.get("what", ""), sw)}</p>')
+            if s.get("why"):
+                body.append("<p><b>Why:</b></p>" + ul(s["why"], sw))
+            if s.get("done"):
+                body.append(f'<p class="check"><b>Done when:</b> {frag(s["done"], sw)}</p>')
+            cards.append('<li class="task">' + "".join(body) + "</li>")
+        out.append(f'<ol class="tasks minis">{"".join(cards)}</ol>')
+    out.append("</div>")
+    return "".join(out)
+
+
 def render_walkthrough(row, st):
     n, owner, title, needs, phase = row
     w = f"step {n}"
@@ -159,6 +191,8 @@ def render_walkthrough(row, st):
         problems.append(f"{w}: owner/step mismatch in file")
     parts = [head(n, owner, title, needs, phase, st.get("time", ""))]
     parts.append(f'<div class="answer"><p><b>Goal:</b> {frag(st.get("goal", ""), w)}</p><p><b>Why now:</b> {frag(st.get("why", ""), w)}</p></div>')
+    if st.get("mini"):
+        parts.append(render_mini(n, st["mini"]))
     if st.get("inputs"):
         parts.append(f'<div class="part"><h3>Before you start</h3>{ul(st["inputs"], w + " inputs")}</div>')
     if st.get("concepts"):
@@ -377,6 +411,11 @@ footer.guide-foot { font-size: 0.86rem; color: var(--muted); border-top: 1px sol
 @media (max-width: 760px) { .terms div { grid-template-columns: minmax(0, 1fr); gap: 2px; } ol.tasks > li { padding: 14px; } }
 main.content { position: relative; }
 .rolebar .rd-slot { margin-left: auto; }
+ol.minis > li > h4::before { content: none; }
+ol.minis .mid { font-family: var(--font-mono); color: var(--accent); margin-right: 8px; }
+h4.mini-part { margin: 6px 0 0; }
+h4.mini-part.todo { color: var(--muted); font-weight: 600; }
+p.who { margin: 0; }
 """
 
 SCRIPT = r"""

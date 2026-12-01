@@ -4,6 +4,50 @@
   "title": "Platform set-up and the SuccessFactors connection",
   "goal": "A dev subaccount with Cloud Foundry, the entitlements and single sign-on through the IAS tenant that SuccessFactors uses; <code>xs-security.json</code>, the Application Router files and an <code>mta.yaml</code> skeleton in the repository; a HANA Cloud instance, an AI Core instance, and the destinations <code>SFSF_USER</code> and <code>SFSF_TECH</code> to the SuccessFactors test instance, each one checked.",
   "why": "Every other step runs on this platform or calls through it: the CAP developer needs the scopes and HANA Cloud (step 4), the AI developer needs AI Core (step 6), and the trust and user mapping decide whether calls as the signed-in user work at all (check S5). Starting in Sprint 0 also exposes the slow parts early: entitlements from the client's BTP account owner, the SuccessFactors registration that the SuccessFactors administrator completes, and changes in IAS.",
+  "mini": [
+    {
+      "part": "A",
+      "title": "Get access",
+      "steps": [
+        {
+          "id": "A1",
+          "title": "Get into the client's SAP BTP account",
+          "who": [
+            "btp"
+          ],
+          "with": "with the client's BTP account owner, who grants the role",
+          "where": "SAP BTP cockpit",
+          "what": "A user that can sign in to the SAP BTP cockpit and open the client's global account, with the role <b>Global Account Administrator</b>. If the client won't give that role, a named administrator does those few clicks with you.",
+          "why": [
+            "Everything in Solution 2 runs on SAP BTP: the screen, the CAP service, the AI service, the database and AI Core.",
+            "The global account is the client's BTP contract. It holds what they have bought and all their subaccounts. Nothing can be created without access to it.",
+            "Admin rights at this level are needed for only three things: creating your own working area (the subaccount, part B), giving it the services, and registering SuccessFactors."
+          ],
+          "done": "You sign in to the BTP cockpit and see the global account's <b>Account Explorer</b>."
+        }
+      ]
+    },
+    {
+      "part": "B",
+      "title": "Make your own working area in BTP",
+      "steps": []
+    },
+    {
+      "part": "C",
+      "title": "Sign-in and roles",
+      "steps": []
+    },
+    {
+      "part": "D",
+      "title": "The database and the AI service",
+      "steps": []
+    },
+    {
+      "part": "E",
+      "title": "Connect SuccessFactors",
+      "steps": []
+    }
+  ],
   "time": "4 to 5 days, plus waiting time for entitlements and administrators",
   "inputs": [
     "Global account administrator rights in the client's SAP BTP global account, or a global account administrator who works through tasks 1, 3 and 13 with you.",
