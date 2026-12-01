@@ -1,0 +1,1135 @@
+{
+ "key": "SFAI",
+ "label": "SuccessFactors AI builds",
+ "order": 1,
+ "domain": "SAP SuccessFactors",
+ "intro": "SuccessFactors AI projects you can build on SAP BTP with Joule or SAP AI Core: capabilities SAP doesn't ship, and SAP features worth extending. These are scenarios to build, not projects someone has built.",
+ "based_on": {
+  "label": "the SuccessFactors AI research (29 Nov 2026)",
+  "url": "https://github.com/kiaanwankhede/PROJ_ALL/blob/main/catalogue/scenarios/successfactors-ai-research.md"
+ },
+ "source_check": "cited in the research",
+ "patterns": [
+  "Start with the top picks: HR letters (SF-01), onboarding documents (SF-02) and payroll anomalies (SF-03), with the evaluation tracker (SF-04) built alongside so every build is measured.",
+  "Don't copy SAP's writing helpers (goal drafting, job descriptions, feedback summaries): SAP plans to move most generative features that cost AI Units into Base in 2027.",
+  "Pick the tool by what the build must touch. A classic Joule Studio skill suits one confirmed transaction on SuccessFactors data. Documents, statistics or non-SAP data need a pro-code agent that Joule calls over A2A: the new Joule Studio can't read documents or call third-party APIs yet, and an A2A agent must answer Joule within 60 seconds.",
+  "Let code do the scoring and the model do the wording, as SAP's own sample agent does.",
+  "Read data through Intelligent Services events and Business Data Cloud, not bulk OData: SuccessFactors API rate limits apply since 17 Aug 2026, and Learning's OData APIs aren't meant for bulk extraction.",
+  "Anything that screens, ranks or evaluates people becomes a high-risk AI system with you as the provider (EU duties from 2 Dec 2027; Colorado and California rules from 1 Jan 2027). Such uses are left out or marked High.",
+  "Build each scenario so it can be switched off when SAP ships its own version; the 'Chance SAP ships it' column says how likely that is."
+ ],
+ "excluded_title": "Left out on purpose",
+ "excluded_note": "Scenarios the research points away from, with the reason.",
+ "excluded": [
+  {
+   "name": "AI interviewing (async, chat or voice)",
+   "reason": "High-risk under the EU AI Act, emotion analysis of interviews is banned, and SAP's new recruiting AI comes through SmartRecruiters (Winston Interview has been announced)."
+  },
+  {
+   "name": "Candidate screening and ranking",
+   "reason": "Building it makes you the provider of a high-risk system. Winston Match does scoring, and SAP is replacing SuccessFactors Recruiting with SmartRecruiters."
+  },
+  {
+   "name": "Sourcing and candidate rediscovery",
+   "reason": "Comes with SmartRecruiters; building it on classic Recruiting means investing in a product SAP is replacing."
+  },
+  {
+   "name": "Interview scheduling automation",
+   "reason": "SmartRecruiters covers it, and Workday and Oracle ship it; little value as a custom build."
+  },
+  {
+   "name": "Conversational high-volume hiring chatbot",
+   "reason": "Winston Chat (separate licence) covers it, and it becomes high-risk if it filters candidates."
+  },
+  {
+   "name": "Workforce planning and org-modelling agents",
+   "reason": "SAP has announced a workforce planning assistant and AI org modelling, and Workday and Oracle already ship scenario agents. Leave it unless the need is urgent."
+  },
+  {
+   "name": "Individual attrition or flight-risk scores",
+   "reason": "High-risk profiling that needs an impact assessment and a works-council agreement. SF-11 and SF-16 keep forecasts at team level."
+  },
+  {
+   "name": "Emotion or sentiment from voice or video",
+   "reason": "Prohibited at work in the EU since February 2025."
+  },
+  {
+   "name": "Copies of SAP's writing helpers",
+   "reason": "Goal drafting, job descriptions, and feedback and interview summaries already ship, and most move into Base in 2027."
+  },
+  {
+   "name": "Copies of SAP's early-adopter agents (job change, position, compensation guidance)",
+   "reason": "Already running with early adopters; build at most a thin Joule skill for a measured, urgent need."
+  }
+ ],
+ "rows": [
+  {
+   "id": "SF-01",
+   "key": "hr-letter-drafter",
+   "name": "HR letter and certificate drafter",
+   "subdomain": "Employee Central",
+   "client": "HR operations and employees",
+   "interface": "Review card in Work Zone",
+   "kind": "Fill a gap",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Drafts employment letters, contract changes, certificates and the letter that explains a pay change, from SuccessFactors data and your own templates, and sends each draft to HR for sign-off.",
+   "gap": "Nothing in SuccessFactors drafts HR letters, contracts or certificates, and nothing writes the explanation that goes with a pay decision. No SAP roadmap item found.",
+   "btp_services": "Intelligent Services events, Integration Suite, Advanced Event Mesh, CAP, Generative AI Hub orchestration (templates, pseudonymization, content filter), Employee Central OData, Work Zone",
+   "agents": "None: one drafting step per event, then a human reviewer",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "Optional",
+    "detail": "Policy clauses for the letter wording"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Drafts text about decisions people already made; not on the high-risk list",
+   "sap_overlap": "Low",
+   "sap_overlap_note": "No SAP roadmap item found",
+   "verdict": "Top pick",
+   "how_to_build": "Subscribe to Intelligent Services events (hire, job change, termination) and route them through Integration Suite to Advanced Event Mesh. A CAP service reads the employee's job, pay and org data from Employee Central under principal propagation, calls Generative AI Hub orchestration with one prompt template per letter type, pseudonymization and content filters, and fills your existing templates. HR edits and approves each draft in a Work Zone card; log every draft and approval.",
+   "resume_bullet": "Built an event-driven HR letter generator on SAP BTP that drafts employment letters and certificates from SuccessFactors data with Generative AI Hub and routes each draft for HR sign-off; cut drafting time by [x]% across [n] letters a month.",
+   "notes": "Orchestration masking finds person names only in English and addresses only in US formats, so test it on your languages.",
+   "sources": [
+    {
+     "label": "SAP Architecture Center: SuccessFactors events through Integration Suite",
+     "url": "https://architecture.learning.sap.com/docs/ref-arch/6de922"
+    },
+    {
+     "label": "SAP AI Core docs: orchestration workflow",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/orchestration-workflow-v2-41a0247.md"
+    },
+    {
+     "label": "SAP AI Core docs: data masking",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/data-masking-8b87002.md"
+    }
+   ]
+  },
+  {
+   "id": "SF-02",
+   "key": "onboarding-document-extractor",
+   "name": "Onboarding document extractor",
+   "subdomain": "Onboarding",
+   "client": "New hires and onboarding teams",
+   "interface": "New-hire upload and confirm screen",
+   "kind": "Fill a gap",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Reads the work permits, visas, bank-detail forms and tax forms that new hires upload, fills the matching fields, and asks the new hire to confirm each value.",
+   "gap": "SAP extracts only national ID cards (since 2H 2025). Nothing reads work permits, visas, bank or tax forms or certificates.",
+   "btp_services": "SAP Document AI (OCR plus extraction through Generative AI Hub), CAP, Onboarding and Employee Central APIs",
+   "agents": "None: an extraction pipeline with a confirmation step",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Data-entry help; the documents are sensitive personal data, so limit access and retention",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP announced 'custom form conversion' for onboarding in 2H 2026; it isn't in the product docs yet",
+   "verdict": "Top pick",
+   "how_to_build": "Define a schema per document type (work permit: number, type, country, valid from and to; bank form; tax form fields per country). Send uploads to SAP Document AI and keep the confidence scores. Show the values to the new hire to confirm or correct, as SAP's ID flow does, then write them through the Onboarding and Employee Central APIs. Delete source files on your retention schedule and measure field accuracy per document type.",
+   "resume_bullet": "Built an onboarding document extractor on SAP BTP with SAP Document AI that reads work permits, visas and bank and tax forms and writes confirmed values to SuccessFactors; reached [x]% field accuracy on [n] documents and cut manual entry by [y]%.",
+   "notes": "Little competitor activity here; Dayforce has announced a Forms Agent.",
+   "sources": [
+    {
+     "label": "SAP What's New: national ID extraction in Onboarding",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/238d5318df0d4e368f4cc240f48512cf.html"
+    },
+    {
+     "label": "SAP Architecture Center: Document AI",
+     "url": "https://architecture.learning.sap.com/docs/ref-arch/766aa3"
+    },
+    {
+     "label": "SAP News: SuccessFactors 2H 2026 release",
+     "url": "https://news.sap.com/2026/10/sap-successfactors-2h-2026-release/"
+    },
+    {
+     "label": "Dayforce: Agentic HCM Platform (Oct 2026)",
+     "url": "https://www.financialcontent.com/article/gnwcq-2026-10-27-dayforce-unveils-the-agentic-hcm-platform"
+    }
+   ]
+  },
+  {
+   "id": "SF-03",
+   "key": "payroll-anomaly-explainer",
+   "name": "Payroll anomaly explainer",
+   "subdomain": "Payroll",
+   "client": "Payroll administrators",
+   "interface": "Joule chat and exception list",
+   "kind": "Fill a gap",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "Flags unusual pay results before payroll is released (big jumps, missing wage types, outliers against history and peers) and explains each flag in Joule so the payroll admin can decide.",
+   "gap": "Payroll Control Center checks are rules, not statistics. SAP's Payroll Anomaly Detection agent exists only as a roadmap name, and its Payroll Assistant is still with early adopters.",
+   "btp_services": "Pay results in Datasphere, Business Data Cloud or HANA Cloud; statistics plus SAP-RPT-1 on Generative AI Hub; a pro-code agent registered with Joule",
+   "agents": "1 explainer agent; the scoring stays in code",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "Optional",
+    "detail": "Wage-type and payroll policy documents"
+   },
+   "mcp": {
+    "status": "Optional",
+    "detail": "A CAP MCP adapter if you expose pay queries as tools"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Checks pay data; the payroll admin decides",
+   "sap_overlap": "High",
+   "sap_overlap_note": "Payroll Anomaly Detection and Payment Fraud Prevention agents are on SAP's roadmap: build thin and retire it when they ship",
+   "verdict": "Top pick",
+   "how_to_build": "Replicate pay results per employee, period and wage type. Compute deterministic checks in code (period-over-period changes, peer-group outliers, missing recurring wage types), then score rows with SAP-RPT-1 using past confirmed errors as in-context examples, with no training. A pro-code agent registered with Joule over A2A lists the flags and explains each one with the numbers behind it; the LLM only writes the explanation. Admins mark each flag real or false, so you can track precision per run.",
+   "resume_bullet": "Built a payroll anomaly explainer on SAP BTP that scores pay results with statistics and SAP-RPT-1 and explains each flag in Joule; caught [n] errors before release over [x] payroll runs at [y]% precision.",
+   "notes": "Run the scoring as a batch before release: a Joule A2A agent must answer within 60 seconds. Workday's Payroll Agent is GA, and ADP and Oracle ship payroll anomaly agents.",
+   "sources": [
+    {
+     "label": "SAP Learning: HR assistants and agents, available and roadmap",
+     "url": "https://learning.sap.com/courses/exploring-joule-and-ai-agents-in-sap-successfactors/advancing-hcm-with-joule-assistants-and-ai-agents_a191095f-4104-4f31-a93e-c41aee7646fc"
+    },
+    {
+     "label": "SAP AI Core docs: SAP-RPT-1",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/sap-rpt-1-f128f5e.md"
+    },
+    {
+     "label": "SAP-samples: recruiting custom agent (scoring in code, LLM for language)",
+     "url": "https://github.com/SAP-samples/smartrecruiters-ai-recruiting-custom-agent"
+    },
+    {
+     "label": "UC Today: Workday Rising verdict (Talent Mobility, Payroll agents GA)",
+     "url": "https://uctoday.com/workday-rising-verdict-the-latest-promises-tested"
+    }
+   ]
+  },
+  {
+   "id": "SF-04",
+   "key": "hr-ai-evaluation-tracker",
+   "name": "HR AI evaluation and cost tracker",
+   "subdomain": "All modules",
+   "client": "HR IT and the AI governance team",
+   "interface": "Dashboard",
+   "kind": "Governance",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Measures every HR AI build: accuracy on a test set of real questions after each change and each SuccessFactors release, cost per completed task, and a log of each AI-assisted decision.",
+   "gap": "SAP AI Core's audit log records admin events, not prompts or answers, and SAP doesn't say how many billable actions its HR agents take per request.",
+   "btp_services": "Generative AI Hub evaluations (LLM as judge) and inference observability, HANA Cloud for the decision log, SAP Analytics Cloud or Work Zone",
+   "agents": "None: evaluation jobs and a dashboard",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Helps meet the logging and human-oversight duties",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP targets an AI Governance Assistant for Q4 2026 and offline evaluations in Joule Studio",
+   "verdict": "Top pick",
+   "how_to_build": "Write an evaluation set for each build (questions with expected answers, or rows with expected flags) and run it with Generative AI Hub evaluations after every change and every half-year release. Log each AI-assisted decision (who asked, which data, what the model said, what the person decided) in HANA Cloud with a retention rule, treating prompts as personal data. Track cost per completed task from capacity units and AI Units.",
+   "resume_bullet": "Built an evaluation and cost tracker for [n] HR AI agents on SAP BTP that re-tests accuracy after each release and logs AI-assisted decisions; kept answer accuracy above [x]% and cut cost per task by [y]%.",
+   "notes": "Deployers of high-risk HR AI must keep logs for at least six months under the EU AI Act. Build this alongside your first scenario.",
+   "sources": [
+    {
+     "label": "SAP AI Core docs: auditing and logging",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/auditing-and-logging-information-e19844a.md"
+    },
+    {
+     "label": "SAP AI Core docs: what's new (evaluations, SAP-RPT-TS)",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/what-s-new-for-sap-ai-core-b7f76ad.md"
+    },
+    {
+     "label": "TechEd 2026 news guide (secondary): AI Governance Assistant, Q4 2026",
+     "url": "https://www.itsfullofstars.de/2026/10/sap-teched-2026-news-guide/"
+    },
+    {
+     "label": "The Register: Gartner on SAP agent costs",
+     "url": "https://www.theregister.com/saas/2026/05/19/sap-customers-warned-ai-agents-could-put-costs-on-autopilot/5242646"
+    },
+    {
+     "label": "EU AI Act Art. 26: deployer duties",
+     "url": "https://artificialintelligenceact.eu/article/26/"
+    }
+   ]
+  },
+  {
+   "id": "SF-05",
+   "key": "multi-source-hr-policy-agent",
+   "name": "Multi-source HR policy agent",
+   "subdomain": "HR service delivery",
+   "client": "Employees and the HR service centre",
+   "interface": "Joule chat",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "Answers HR policy questions in Joule from all of your policy stores, cites the document, and says 'no policy found, ask HR' instead of guessing.",
+   "gap": "SAP's Ask HR Policies connects one repository at a time, the HR Service agent reads SharePoint only, and when no document matches Joule answers from its own knowledge.",
+   "btp_services": "Generative AI Hub Document Grounding (SharePoint, ServiceNow, S3, SFTP, Work Zone, Document Management, Google Drive) or HANA Cloud vector engine; orchestration with content filters; A2A with Joule",
+   "agents": "1 retrieval agent with a refusal rule",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "Yes",
+    "detail": "Several repositories, filtered by the employee's country and legal entity"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Information only; it must tell people it is an AI",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP may add sources; its Base use case already costs only document indexing",
+   "verdict": "Good next build",
+   "how_to_build": "Create a Document Grounding pipeline per policy store and tag documents by country and legal entity. A pro-code agent (start from SAP's A2A pro-code sample) reads the asker's country and legal entity from Employee Central, retrieves with those filters, and refuses when nothing relevant comes back. Register it with Joule over A2A. Build a test set of real HR questions and measure answer accuracy and correct refusals.",
+   "resume_bullet": "Built a multi-source HR policy agent on SAP BTP that grounds Joule answers in [n] policy repositories and refuses when no policy matches; reached [x]% answer accuracy on a [y]-question test set.",
+   "notes": "Worth it only if your policies live in more than one store or answers must refuse when nothing matches. Custom agents don't show up in Joule inside Microsoft 365 Copilot.",
+   "sources": [
+    {
+     "label": "SAP Help: Ask HR Policies (one repository at a time)",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_PLATFORM/6c9f794920b947648737d914a669f195/1f29a3ec09f9474eae5584474b14c8d6.html"
+    },
+    {
+     "label": "SAP AI Core docs: Document Grounding sources",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/grounding-035c455.md"
+    },
+    {
+     "label": "SAP Architecture Center: bring your own agent to Joule (A2A)",
+     "url": "https://architecture.learning.sap.com/docs/ref-arch/ae6821"
+    },
+    {
+     "label": "SAP-samples: Joule A2A pro-code agent",
+     "url": "https://github.com/SAP-samples/btp-joule-a2a-pro-code-agent"
+    }
+   ]
+  },
+  {
+   "id": "SF-06",
+   "key": "core-hr-data-quality-checker",
+   "name": "Core HR data-quality checker",
+   "subdomain": "Employee Central",
+   "client": "HR operations",
+   "interface": "Joule chat and issue list",
+   "kind": "Fill a gap",
+   "vehicle": "Joule Studio skill",
+   "summary": "Finds data problems in Employee Central (job and pay that don't fit together, outlier salaries, missing country-specific fields) and lets HR review and fix them from Joule.",
+   "gap": "No GA feature detects anomalies in core HR data. SAP has only a restricted replication-error agent; an HR Data Issue Resolution agent is on the roadmap.",
+   "btp_services": "Business Data Cloud or extracted Employee Central data, rules plus SAP-RPT-1, a classic Joule Studio skill over Employee Central OData",
+   "agents": "1 review skill; the checks run as a batch",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "Optional",
+    "detail": "A CAP MCP adapter over Employee Central"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Checks data, not people",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "HR Data Issue Resolution agent is on SAP's roadmap",
+   "verdict": "Good next build",
+   "how_to_build": "Read job, compensation and country fields through Business Data Cloud data products rather than bulk API calls. Write deterministic rules (pay outside the grade range, missing mandatory country fields) and score outliers with SAP-RPT-1. Store the issues in a table; a classic Joule Studio skill lists them and applies a fix only after the user confirms. Track issues found and fixed.",
+   "resume_bullet": "Built a core HR data-quality checker on SAP BTP that combines rules and SAP-RPT-1 to flag Employee Central data issues and lets HR fix them from Joule; found [n] issues and fixed [x]% within [y] days.",
+   "notes": "SuccessFactors APIs have returned rate-limit headers since 17 Aug 2026, with hard limits to follow, so avoid copying data through OData.",
+   "sources": [
+    {
+     "label": "SAP Learning: HR assistants and agents, available and roadmap",
+     "url": "https://learning.sap.com/courses/exploring-joule-and-ai-agents-in-sap-successfactors/advancing-hcm-with-joule-assistants-and-ai-agents_a191095f-4104-4f31-a93e-c41aee7646fc"
+    },
+    {
+     "label": "SAP Help: HR Operations Assistant (early adopters)",
+     "url": "https://help.sap.com/docs/AUTONOMOUS_HCM/94c6cb79a8e14527ad20c5ee4ccd62df/4f712d1c19394093a6ef5ce13d083474.html"
+    },
+    {
+     "label": "SAP KBA 3792944: SuccessFactors API rate limits",
+     "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3792944"
+    }
+   ]
+  },
+  {
+   "id": "SF-07",
+   "key": "goal-quality-checker",
+   "name": "Goal-quality checker",
+   "subdomain": "Performance & Goals",
+   "client": "Employees and managers",
+   "interface": "Joule chat",
+   "kind": "Fill a gap",
+   "vehicle": "Joule Studio skill",
+   "summary": "Scores goals that employees write themselves against SMART criteria and against the manager's goals, and suggests a better version.",
+   "gap": "SAP drafts goals (since 1H 2024) and its Goal Creation Agent writes them, but nothing scores goals people write themselves.",
+   "btp_services": "Goal plan OData, Generative AI Hub (rubric scoring with structured output), a classic Joule Studio skill",
+   "agents": "1 skill",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Writing help; it doesn't rate the person",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP's Goal Creation and Goal Progress agents are in phased GA",
+   "verdict": "Good next build",
+   "how_to_build": "Read the employee's goals and the manager's goals. Score each goal against a fixed SMART rubric with structured output, show the weakest criterion and a rewrite, and update the goal only after the employee accepts. Build it as a classic Joule Studio skill over the goal OData entities, with a confirmation step before any write.",
+   "resume_bullet": "Built a goal-quality checker as a Joule Studio skill that scores SuccessFactors goals against SMART criteria and manager alignment; raised the share of SMART goals from [x]% to [y]% across [n] employees.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Community: 1H 2024 Performance & Goals highlights",
+     "url": "https://blogs.sap.com/t5/human-capital-management-blogs-by-members/1h-2024-release-highlights-of-successfactors-performance-and-goals/ba-p/13677544"
+    },
+    {
+     "label": "SAP Community: 2H 2026 what's new in SuccessFactors",
+     "url": "https://community.sap.com/t5/human-capital-management-blog-posts-by-sap/second-half-2026-release-what-s-new-in-sap-successfactors-hcm/ba-p/14509247"
+    },
+    {
+     "label": "SAP Architecture Center: Joule skills golden path",
+     "url": "https://architecture.learning.sap.com/docs/golden-path/ai-golden-path/build-and-deliver/joule-skills"
+    }
+   ]
+  },
+  {
+   "id": "SF-08",
+   "key": "mentor-gig-matching",
+   "name": "Mentor and gig matching",
+   "subdomain": "Career & Talent Development",
+   "client": "Employees, mentors and gig owners",
+   "interface": "Joule chat",
+   "kind": "Fill a gap",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "Ranks mentors and gigs for an employee from Growth Portfolio skills, stated aspirations and availability, and explains each match.",
+   "gap": "SAP's own training calls its mentoring, assignment and job recommendations 'non-intelligent'; machine-learning matching needs a separate Intelligent Recommendations capability.",
+   "btp_services": "HANA Cloud vector engine, Generative AI Hub embeddings, a pro-code agent that SAP's Career and Talent Development Assistant can call",
+   "agents": "1 matching agent",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "Yes",
+    "detail": "Vector search over skills and aspirations"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Medium",
+   "ai_act_note": "Moderate for mentoring; high if it allocates work or drives mobility decisions",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "Mentor Match and Talent Scouting agents are on SAP's list",
+   "verdict": "Good next build",
+   "how_to_build": "Embed each person's Growth Portfolio skills and stated aspirations in HANA Cloud's vector engine. Rank mentors or gigs by similarity plus rules (availability, location, conflicts of interest), explain each match in plain language, and let the employee choose. Start with mentoring, which carries less risk than allocating gigs.",
+   "resume_bullet": "Built a mentor-matching agent on SAP BTP that ranks mentors from SuccessFactors Growth Portfolio skills with HANA Cloud vector search; [x]% of suggested matches were accepted across [n] employees.",
+   "notes": "SAP designed the Career and Talent Development Assistant to orchestrate custom agents, so this plugs into SAP's own assistant. Workday's Talent Mobility Agent is GA.",
+   "sources": [
+    {
+     "label": "SAP Learning: Growth Portfolio ('non-intelligent' recommendations)",
+     "url": "https://learning.sap.com/courses/sap-successfactors-platform-advanced-and-talent-intelligence-hub-academy/describing-the-growth-portfolio_fddc687e-67a1-4fb5-ab6b-f9033e925687"
+    },
+    {
+     "label": "sap.com: Career and Talent Development Assistant (custom agents)",
+     "url": "https://www.sap.com/use-cases/joule-assistant/career-talent-development-ai"
+    },
+    {
+     "label": "UC Today: Workday Rising verdict (Talent Mobility, Payroll agents GA)",
+     "url": "https://uctoday.com/workday-rising-verdict-the-latest-promises-tested"
+    }
+   ]
+  },
+  {
+   "id": "SF-09",
+   "key": "learning-tutor",
+   "name": "Learning tutor",
+   "subdomain": "Learning",
+   "client": "Learners",
+   "interface": "Joule chat",
+   "kind": "Fill a gap",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "A tutor in Joule that explains course material, summarizes modules and makes practice questions from your Learning and Open Content Network content.",
+   "gap": "No tutor, quiz generator or summarizer ships. Intelligent Q&A only answers questions about content, and SAP's Workforce Upskilling Assistant is still on the roadmap.",
+   "btp_services": "Learning Data Services extract, HANA Cloud vector engine or Document Grounding, Generative AI Hub, A2A with Joule",
+   "agents": "1 tutor agent",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "Yes",
+    "detail": "Your course content, with citations"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Low while it only teaches; grading learners or gating training makes it high-risk (Annex III point 3)",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "Workforce Upskilling Assistant on SAP's roadmap; WalkMe Learning Arc (partner) targeted for Dec 2026",
+   "verdict": "Good next build",
+   "how_to_build": "Extract course content through Learning Data Services, not the OData APIs, which SAP says aren't for bulk extraction. Index it in HANA Cloud's vector engine. A pro-code agent registered with Joule answers questions with citations to the course, summarizes modules and generates practice questions, and never grades. Measure answer accuracy on a question set per course.",
+   "resume_bullet": "Built a learning tutor agent on SAP BTP that answers questions and generates practice quizzes from [n] SuccessFactors courses in Joule; course owners rated [x]% of answers correct.",
+   "notes": "The new Joule Studio can't ground in documents yet, so this has to be a pro-code agent. Oracle has offered a Learning Tutor Agent since 2025.",
+   "sources": [
+    {
+     "label": "SAP News: Sapphire 2026 SuccessFactors (Upskilling Assistant)",
+     "url": "https://news.sap.com/2026/05/sap-successfactors-innovations-new-era-autonomous-hcm/"
+    },
+    {
+     "label": "SAP KBA 2516640: Learning OData not for bulk extraction",
+     "url": "https://userapps.support.sap.com/sap/support/knowledge/en/2516640"
+    },
+    {
+     "label": "SiliconANGLE: Oracle adds 13 HCM agents incl. Learning Tutor",
+     "url": "https://siliconangle.com/2025/09/16/oracle-expands-fusion-hcm-13-new-ai-agents-hr-automation/"
+    }
+   ]
+  },
+  {
+   "id": "SF-10",
+   "key": "employee-comment-analysis",
+   "name": "Employee comment analysis",
+   "subdomain": "Employee listening",
+   "client": "HR business partners and leaders",
+   "interface": "Report",
+   "kind": "Fill a gap",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Turns open-text comments from surveys and feedback into themes per team, without showing small groups or individuals.",
+   "gap": "No employee-listening AI was found in SuccessFactors; Microsoft's Copilot in Viva Glint summarizes up to 8,000 comments with confidentiality thresholds.",
+   "btp_services": "Generative AI Hub (summarization with data masking), HANA Cloud for themes and counts",
+   "agents": "None: batch summarization",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Low if text-only and aggregated; inferring emotions at work is banned in the EU",
+   "sap_overlap": "Low",
+   "sap_overlap_note": "No employee-listening item found on SAP's roadmap",
+   "verdict": "Good next build",
+   "how_to_build": "Load comments from your survey tool and feedback text. Mask names, then have the LLM tag each comment with themes from a fixed list. Report themes only for groups above a minimum size, with sample comments checked for identifying details.",
+   "resume_bullet": "Built an employee-comment analyzer on SAP BTP that groups [n] survey comments into themes per team with Generative AI Hub while enforcing anonymity thresholds; cut analysis time from [x] days to [y] hours.",
+   "notes": "A partner precedent: Semos Cloud runs agents side by side on BTP over a HANA Cloud knowledge graph that joins 'culture signals' with SuccessFactors data.",
+   "sources": [
+    {
+     "label": "Microsoft Learn: Copilot in Viva Glint (comment summaries)",
+     "url": "https://learn.microsoft.com/en-us/viva/glint/setup/copilot-faqs"
+    },
+    {
+     "label": "SAP Discovery Center mission 6063: Semos Cloud agents on BTP",
+     "url": "https://discovery-center.cloud.sap/missiondetail/6063/"
+    },
+    {
+     "label": "EUR-Lex: EU AI Act (emotion recognition at work banned)",
+     "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+    }
+   ]
+  },
+  {
+   "id": "SF-11",
+   "key": "team-absence-forecaster",
+   "name": "Team absence and overtime forecaster",
+   "subdomain": "Time",
+   "client": "Managers and workforce planners",
+   "interface": "Joule chat and dashboard",
+   "kind": "Fill a gap",
+   "vehicle": "Data pipeline",
+   "summary": "Forecasts absence and overtime per team for the coming weeks and flags unusual team-level patterns, so managers can plan cover.",
+   "gap": "SAP documents no anomaly detection on time records, no absence or overtime forecasting and no AI shift optimization, and the Time Assistant announced in May isn't in SAP's catalogue.",
+   "btp_services": "Time data through Business Data Cloud or extraction, SAP-RPT-TS forecasts, rules for anomalies, a classic Joule Studio skill to ask for the forecast",
+   "agents": "1 skill to read the forecast",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Keep it at team level: monitoring individuals' clock-ins is high-risk and needs works-council agreement",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "Time Exception Management and Timesheet Reminder agents are on SAP's roadmap",
+   "verdict": "Good next build",
+   "how_to_build": "Aggregate absence and overtime hours by team and week. Forecast the coming weeks with SAP-RPT-TS and flag weeks that break the usual pattern. Let managers ask for their team's forecast through a classic Joule Studio skill. Never score individuals.",
+   "resume_bullet": "Built a team absence and overtime forecaster on SAP BTP with SAP-RPT-TS on SuccessFactors time data; forecasts were within [x]% of actuals for [n] teams over [y] weeks.",
+   "notes": "Oracle markets a staffing agent that reopens a schedule when someone calls in sick.",
+   "sources": [
+    {
+     "label": "SAP Help: SuccessFactors assistant catalogue (no Time Assistant)",
+     "url": "https://help.sap.com/docs/AUTONOMOUS_HCM/94c6cb79a8e14527ad20c5ee4ccd62df/55e5bf3aab3147e3915c52a52db8d839.html"
+    },
+    {
+     "label": "SAP AI Core docs: what's new (evaluations, SAP-RPT-TS)",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/what-s-new-for-sap-ai-core-b7f76ad.md"
+    },
+    {
+     "label": "Taylor Wessing: works-council co-determination for AI tools",
+     "url": "https://www.taylorwessing.com/de/insights-and-events/insights/2026/06/ki-als-arbeitsmittel-warum-die-mitbestimmung-frueh-mitdenken"
+    },
+    {
+     "label": "SiliconANGLE: Oracle staffing agent",
+     "url": "https://siliconangle.com/?p=848522"
+    }
+   ]
+  },
+  {
+   "id": "SF-12",
+   "key": "recruiting-ai-audit-trail",
+   "name": "Recruiting AI audit trail",
+   "subdomain": "Recruiting",
+   "client": "Talent acquisition, legal and compliance",
+   "interface": "Audit report",
+   "kind": "Governance",
+   "vehicle": "Data pipeline",
+   "summary": "Collects Winston match scores, recruiter overrides and hiring outcomes in one place, so you can run bias audits and keep the logs regulators expect.",
+   "gap": "SmartRecruiters' Winston has its own AI Control Center apart from SuccessFactors, and SmartRecruiters data doesn't reach SuccessFactors Story reports. New York City requires yearly bias audits, and EU deployers must keep logs.",
+   "btp_services": "SAP Integration Suite, Datasphere or Business Data Cloud, SAP Analytics Cloud",
+   "agents": "None: a data pipeline and reports",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "A control that lowers your risk",
+   "sap_overlap": "Low",
+   "sap_overlap_note": "No SAP item found",
+   "verdict": "Good next build",
+   "how_to_build": "Pull candidate scores, stage changes, recruiter overrides and outcomes from SmartRecruiters and SuccessFactors into Datasphere. Compute selection rates and impact ratios by group, as New York's bias audits require, and keep a retained log for EU deployer duties. Publish the reports in SAP Analytics Cloud.",
+   "resume_bullet": "Built a recruiting AI audit pipeline on SAP BTP that joins Winston scores, recruiter overrides and outcomes for [n] requisitions and produces bias-audit impact ratios; cut audit preparation from [x] weeks to [y] days.",
+   "notes": "Only relevant if you use SmartRecruiters Winston.",
+   "sources": [
+    {
+     "label": "SAP What's New: SmartRecruiters Report Builder not for SAP licences",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/70500ec957084023aed387fed637ee1c.html"
+    },
+    {
+     "label": "SmartRecruiters: AI Control Center",
+     "url": "https://smartrecruiters.com/news/smartrecruiters-unveils-ai-powered-platform-that-ends-the-ats-era/"
+    },
+    {
+     "label": "NYC DCWP: automated employment decision tools (bias audits)",
+     "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page"
+    },
+    {
+     "label": "EU AI Act Art. 26: deployer duties",
+     "url": "https://artificialintelligenceact.eu/article/26/"
+    }
+   ]
+  },
+  {
+   "id": "SF-13",
+   "key": "pay-statement-explainer",
+   "name": "Pay-statement explainer for uncovered countries",
+   "subdomain": "Payroll",
+   "client": "Employees",
+   "interface": "Joule chat",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "Answers 'why is my pay different this month?' in Joule from the employee's own pay results and the country pay policy, with citations, for countries SAP doesn't cover.",
+   "gap": "SAP's Explain My Pay Statement covers 8 countries, on S/4HANA-based Employee Central Payroll, for selected customers; its Payroll Explanation Agent is US-only and restricted.",
+   "btp_services": "A pro-code agent with A2A to Joule, Employee Central Payroll pay results read under principal propagation, Document Grounding for country pay policies",
+   "agents": "1 explanation agent",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "Yes",
+    "detail": "Country pay policies, cited"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Explains pay; decides nothing",
+   "sap_overlap": "High",
+   "sap_overlap_note": "SAP adds countries most releases",
+   "verdict": "Build thin, retire later",
+   "how_to_build": "List your payroll countries that SAP doesn't cover. Read the employee's last two pay results under principal propagation and compute wage-type differences in code. Explain them from that country's policy documents with citations, leave out time not yet approved, and send anything unexplained to HR, as SAP's own agent does. Switch each country off when SAP covers it.",
+   "resume_bullet": "Built a pay-statement explainer agent for [n] countries on SAP BTP that compares an employee's pay results and cites country policy in Joule; answered [x]% of pay questions without an HR ticket.",
+   "notes": "Not confirmed whether SAP's feature also works on classic Employee Central Payroll.",
+   "sources": [
+    {
+     "label": "SAP What's New: Explain My Pay Statement (countries)",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/096caea2cc6e4a16a36608c867c47301.html"
+    },
+    {
+     "label": "SAP What's New: pay statement for Brazil and Canada",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/9c94fa42ae0a448c9565bb206e74fea0.html"
+    },
+    {
+     "label": "SAP Help: Payroll Explanation Agent (US only, restricted)",
+     "url": "https://help.sap.com/docs/AUTONOMOUS_HCM/94c6cb79a8e14527ad20c5ee4ccd62df/b5339d4814fc4c509d8fad1ea5ed1001.html"
+    }
+   ]
+  },
+  {
+   "id": "SF-14",
+   "key": "compensation-equity-check",
+   "name": "Compensation outlier and pay-equity check",
+   "subdomain": "Compensation",
+   "client": "Managers and compensation teams",
+   "interface": "Card next to the worksheet",
+   "kind": "Fill a gap",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "During a compensation cycle, flags proposed increases that are outliers or widen pay gaps and writes a short explanation for each; also explains variable-pay outcomes in plain words.",
+   "gap": "There is no AI in compensation worksheets, statements or Variable Pay. Pay-equity analysis exists only in People Intelligence, which needs Business Data Cloud.",
+   "btp_services": "Compensation data via OData or Business Data Cloud, statistics in a CAP service, Generative AI Hub for the explanations, a Work Zone or home-page card",
+   "agents": "None: statistics plus a writing step",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Medium",
+   "ai_act_note": "Keep it advisory; managers decide pay",
+   "sap_overlap": "High",
+   "sap_overlap_note": "Pay-equity agent listed for Q4 2026 and compensation-planning agent for Q2 2027",
+   "verdict": "Build thin, retire later",
+   "how_to_build": "Read worksheet proposals, pay ranges and the attributes you're allowed to use. Compute compa-ratio shifts, outliers against guidelines and pay-gap changes per team in code. Have the LLM write a short explanation for each flag, never changing a proposal. Agree the attributes with legal and the works council first.",
+   "resume_bullet": "Built a compensation outlier and pay-equity checker on SAP BTP that flags [n] proposals per cycle and explains each with Generative AI Hub; reduced post-cycle pay-gap corrections by [x]%.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Learning: Variable Pay changes (rule-based, no AI)",
+     "url": "https://learning.sap.com/courses/sap-successfactors-variable-pay/reviewing-the-new-enhancements-and-features-in-the-2h-2023-release_e209bebc-ae5c-46b5-a471-184e6faeab18-1-1-1"
+    },
+    {
+     "label": "SAP Discovery Center: pay-equity and compensation-planning agents (roadmap)",
+     "url": "https://discovery-center.cloud.sap/ai-feature/d513b99f-7ec5-40ba-9e8d-7d9858ba7dca/"
+    },
+    {
+     "label": "SAP News: SuccessFactors 1H 2026 release (pay transparency in People Intelligence)",
+     "url": "https://news.sap.com/2026/04/sap-successfactors-1h-2026-release/"
+    }
+   ]
+  },
+  {
+   "id": "SF-15",
+   "key": "skills-adjacency-graph",
+   "name": "Skills adjacency graph and taxonomy mapping",
+   "subdomain": "Talent Intelligence Hub",
+   "client": "HR, talent and L&D teams",
+   "interface": "Data service used by other tools",
+   "kind": "Fill a gap",
+   "vehicle": "Data pipeline",
+   "summary": "Builds a graph of related skills and maps SAP's skills library to ESCO, O*NET or Lightcast, so recommendations can suggest nearby skills and you can compare with the labour market.",
+   "gap": "SAP's skills inference surfaces only exact library matches, and the sources behind SAP's taxonomy aren't disclosed.",
+   "btp_services": "HANA Cloud knowledge graph engine (triplestore, SPARQL) and vector engine, Generative AI Hub embeddings, ESCO or O*NET open data",
+   "agents": "None: a graph service",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "Optional",
+    "detail": "Graph and vector lookups"
+   },
+   "mcp": {
+    "status": "Optional",
+    "detail": "Expose graph queries as MCP tools"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Low as taxonomy work; high if it drives promotions",
+   "sap_overlap": "High",
+   "sap_overlap_note": "SAP intends to acquire TechWolf (Oct 2026) and plans a Skills Evidence Agent",
+   "verdict": "Build thin, retire later",
+   "how_to_build": "Load your Attributes Library and an open taxonomy (ESCO or O*NET) into HANA Cloud's knowledge graph. Link equivalent skills with embeddings plus human review, and add 'related to' links from skills that appear together in job profiles. Expose 'nearest skills' and 'external equivalent' lookups to your other tools.",
+   "resume_bullet": "Built a skills knowledge graph on SAP HANA Cloud that maps [n] SuccessFactors skills to ESCO with embeddings and human review; HR reviewers accepted [x]% of mappings.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Learning: AI in Talent Intelligence Hub (exact matches only)",
+     "url": "https://learning.sap.com/courses/sap-successfactors-platform-advanced-and-talent-intelligence-hub-academy/sap-business-ai-capabilities-in-talent-intelligence-hub_e6363966-c428-4f0d-9d06-6e86b73d2cc4"
+    },
+    {
+     "label": "SAP Architecture Center: knowledge graph on HANA Cloud",
+     "url": "https://architecture.learning.sap.com/docs/ref-arch/39eb58"
+    },
+    {
+     "label": "ERP Today: SAP Connect 2026 and the TechWolf deal",
+     "url": "https://erp.today/sap-successfactors-autonomous-hcm-sap-connect/"
+    }
+   ]
+  },
+  {
+   "id": "SF-16",
+   "key": "people-analytics-qa",
+   "name": "People analytics Q&A without Business Data Cloud",
+   "subdomain": "People analytics",
+   "client": "HR business partners and leaders",
+   "interface": "Joule chat",
+   "kind": "Fill a gap",
+   "vehicle": "Pro-code agent (Joule, A2A)",
+   "summary": "Answers headcount, turnover and absence questions in plain language and gives team-level forecasts, for customers without SAP Business Data Cloud.",
+   "gap": "Story reports have no generative AI; natural-language analytics needs People Intelligence on Business Data Cloud plus a Joule licence, and the promised People Intelligence Agent is missing from SAP's list.",
+   "btp_services": "Extracted HR data in HANA Cloud, Generative AI Hub for text-to-SQL, SAP-RPT-1 and SAP-RPT-TS for predictions and forecasts",
+   "agents": "1 analytics agent",
+   "langchain": {
+    "status": "Optional",
+    "detail": "LangGraph if you write the agent in Python"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "Optional",
+    "detail": "Expose the query layer as MCP tools"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Low for aggregated numbers; individual attrition scores are high-risk profiling",
+   "sap_overlap": "High",
+   "sap_overlap_note": "People Intelligence Assistant is on SAP's roadmap",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Extract a monthly snapshot of headcount, hires, exits and absence into HANA Cloud. Let the agent translate questions into SQL over a fixed, documented schema and check the results before answering. Use SAP-RPT-TS for team-level forecasts, and return only aggregates above a minimum group size.",
+   "resume_bullet": "Built a people-analytics Q&A agent on SAP BTP that answers [n] kinds of HR questions in Joule from SuccessFactors data with text-to-SQL and SAP-RPT-TS forecasts; [x]% of answers matched the official reports.",
+   "notes": "Worth it only if you don't have Business Data Cloud.",
+   "sources": [
+    {
+     "label": "SAP What's New: People Analytics renamed, Story reports",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RELEASE_INFORMATION/8e0d540f96474717bbf18df51e54e522/b9839adca542415a9c33879dd7647098.html"
+    },
+    {
+     "label": "SAP Help: People Intelligence and Just Ask (needs Joule licence)",
+     "url": "https://help.sap.com/docs/PEOPLE_INTELLIGENCE/2e4208869d8c40359aac93cf2f071e48/78f8aa1135e44e219031ef478ba5b1ed.html"
+    },
+    {
+     "label": "SAP AI Core docs: what's new (evaluations, SAP-RPT-TS)",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/what-s-new-for-sap-ai-core-b7f76ad.md"
+    }
+   ]
+  },
+  {
+   "id": "SF-17",
+   "key": "calibration-prep-analytics",
+   "name": "Calibration prep analytics",
+   "subdomain": "Performance & Goals",
+   "client": "HR business partners who run calibration",
+   "interface": "Session prep page",
+   "kind": "Fill a gap",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Before a calibration session, shows rating distributions by team, rater leniency and outliers, then drafts the session summary.",
+   "gap": "Calibration's only AI is the Calibration Equity Agent, whose status SAP's own pages disagree on; nothing analyzes distributions across a session.",
+   "btp_services": "Performance ratings via OData, statistics in a CAP service, Generative AI Hub for the summary",
+   "agents": "None: statistics plus a summary",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "High",
+   "ai_act_note": "Evaluating performance is on the high-risk list; rater-level analysis may be exempt, but only with a written legal assessment",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "Calibration Equity Agent",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Pull ratings per rater and team for the session. Compute distributions, rater leniency against the session average and outliers in code. Notify managers of inconsistencies instead of changing ratings, which is SAP's own pattern, and let the LLM draft the summary from the computed numbers only. Get the legal assessment and works-council agreement before use.",
+   "resume_bullet": "Built a calibration prep tool on SAP BTP that analyzes rating distributions and rater leniency across [n] teams and drafts session summaries; cut calibration prep time by [x]%.",
+   "notes": "German works councils have co-determination rights over tools that can monitor performance.",
+   "sources": [
+    {
+     "label": "sap.com: Calibration Equity Agent",
+     "url": "https://www.sap.com/products/technology-platform/calibration-equity-agent.html"
+    },
+    {
+     "label": "EU AI Act Art. 6: high-risk classification",
+     "url": "https://artificialintelligenceact.eu/article/6/"
+    },
+    {
+     "label": "EU AI Act Annex III: high-risk uses",
+     "url": "https://artificialintelligenceact.eu/annex/3/"
+    }
+   ]
+  },
+  {
+   "id": "SF-18",
+   "key": "interview-question-generator",
+   "name": "Interview question generator outside Teams",
+   "subdomain": "Recruiting",
+   "client": "Interviewers and hiring managers",
+   "interface": "Home-page card or Joule chat",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Joule Studio skill",
+   "summary": "Generates role-specific interview questions from the requisition and the role's skills, for interviewers who don't use Microsoft Teams.",
+   "gap": "SAP's interview-question generation shows up only in the SuccessFactors app for Microsoft Teams, in a notification the day before the interview.",
+   "btp_services": "Generative AI Hub, a classic Joule Studio skill or a UI integration card, Recruiting OData (requisition and job-profile skills)",
+   "agents": "1 skill",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Helps the interviewer prepare; it reads no candidate data and scores no one",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "Recruiting is moving to SmartRecruiters, so keep it small",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Read the requisition and its job-profile skills. Generate behavioural and technical questions per skill from a fixed template, and show them in a Joule skill or a SuccessFactors home-page card. Don't read candidate data, so it stays a preparation aid.",
+   "resume_bullet": "Built an interview-question generator as a Joule Studio skill on SAP BTP that drafts role-specific questions from SuccessFactors requisitions; used by [n] interviewers, who kept [x]% of the questions.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Help: interview questions only in the Teams app",
+     "url": "https://help.sap.com/docs/SAP_SUCCESSFACTORS_RECRUITING/8477193265ea4172a1dda118505ca631/6af6d7bba057431fa2688b4b331e3a7c.html"
+    },
+    {
+     "label": "CIO: SAP's timeline to replace Recruiting with SmartRecruiters",
+     "url": "https://www.cio.com/article/4068172/sap-sets-timeline-to-replace-successfactors-recruiting-module-with-smartrecruiters.html"
+    },
+    {
+     "label": "SAP KBA 3772288: UI integration cards in SuccessFactors",
+     "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3772288"
+    }
+   ]
+  },
+  {
+   "id": "SF-19",
+   "key": "multilingual-skills-extraction",
+   "name": "Skills extraction in unsupported languages",
+   "subdomain": "Talent Intelligence Hub",
+   "client": "L&D and HR admins",
+   "interface": "Admin batch job",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Data pipeline",
+   "summary": "Extracts skills from learning items and job profiles written in languages SAP's skills AI doesn't fully support, such as Korean, Arabic or Thai, and maps them to your skills library.",
+   "gap": "SAP fully supports its skills AI in six languages (Dutch, English, French, German, Italian, Spanish), partly in 19 more, and not at all in Korean, Arabic, Thai, Vietnamese or Hindi.",
+   "btp_services": "Generative AI Hub extraction with structured output, HANA Cloud vectors to match the Attributes Library",
+   "agents": "None: batch extraction",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Fine for learning content and job profiles; pointing it at candidates makes it high-risk screening",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP may add languages",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Send item titles, descriptions and job-profile text to Generative AI Hub with a structured-output schema. Match the extracted skills to your Attributes Library with vector search, and have an admin review new or uncertain ones before import.",
+   "resume_bullet": "Built a multilingual skills extractor on SAP BTP that tagged [n] learning items and job profiles in [y] unsupported languages to the SuccessFactors skills library; reviewers approved [x]% of the tags.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Help: Recruiting premium AI (supported languages)",
+     "url": "https://help.sap.com/docs/successfactors-recruiting/setting-up-and-maintaining-sap-successfactors-recruiting/premium-ai-features-for-recruiting"
+    },
+    {
+     "label": "SAP Learning: AI in Talent Intelligence Hub (exact matches only)",
+     "url": "https://learning.sap.com/courses/sap-successfactors-platform-advanced-and-talent-intelligence-hub-academy/sap-business-ai-capabilities-in-talent-intelligence-hub_e6363966-c428-4f0d-9d06-6e86b73d2cc4"
+    }
+   ]
+  },
+  {
+   "id": "SF-20",
+   "key": "learning-inference-cost-saver",
+   "name": "Learning skills-inference cost saver",
+   "subdomain": "Learning",
+   "client": "L&D admins",
+   "interface": "Admin batch job",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Data pipeline",
+   "summary": "Removes duplicate and unchanged learning items before they go to SAP's skills inference, so you don't spend AI Units twice on the same content.",
+   "gap": "SAP's skills inference takes up to 500 items per request, consumes AI Units at inference even if nobody reviews the result, and its review can't be undone.",
+   "btp_services": "HANA Cloud vector engine for near-duplicate detection, Learning Data Services",
+   "agents": "None",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Content housekeeping",
+   "sap_overlap": "Low",
+   "sap_overlap_note": "No SAP item found",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Extract item titles and descriptions through Learning Data Services. Find exact and near duplicates with embeddings in HANA Cloud, and keep a hash of what you already sent. Send only new or changed items to SAP's inference, in batches of up to 500.",
+   "resume_bullet": "Built a pre-processing pipeline on SAP BTP that removed [x]% duplicate learning items before SAP's skills inference and saved [n] AI Units a quarter.",
+   "notes": "Only pays off for large catalogues.",
+   "sources": [
+    {
+     "label": "SAP Learning: AI features in SuccessFactors Learning (500 items, no undo)",
+     "url": "https://learning.sap.com/courses/sap-successfactors-learning-academy/using-ai-features-in-sap-successfactors-learning_d5daea71-b395-4d19-86ed-8d6aba7d4e0d"
+    },
+    {
+     "label": "Nagesh Polu: Learning 1H 2026 (AI Units charged at inference)",
+     "url": "https://www.nageshpolu.com/2026/09/managing-sap-successfactors-learning-1h.html"
+    }
+   ]
+  },
+  {
+   "id": "SF-21",
+   "key": "joule-global-employment-skills",
+   "name": "Joule skills for global assignments and second jobs",
+   "subdomain": "Employee Central",
+   "client": "Globally mobile employees and their managers",
+   "interface": "Joule chat",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Joule Studio skill",
+   "summary": "Joule skills that answer from an employee's global assignment or concurrent employment, not just the primary one.",
+   "gap": "Joule ignores Global Assignment and Concurrent Employment, so it answers only from an employee's primary employment.",
+   "btp_services": "Classic Joule Studio skills over Employee Central OData with principal propagation",
+   "agents": "A few skills",
+   "langchain": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Self-service information",
+   "sap_overlap": "Medium",
+   "sap_overlap_note": "SAP may add support",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Pick the three or four questions mobile employees ask most (for example job details, manager and time-off balance per employment). Build a classic Joule Studio skill for each that reads all of the employee's employments through Employee Central OData under their own permissions and asks which employment they mean.",
+   "resume_bullet": "Built Joule Studio skills that serve SuccessFactors self-service for [n] globally mobile employees across all their employments; cut related HR tickets by [x]%.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP Help: Joule capabilities for SuccessFactors (PDF)",
+     "url": "https://help.sap.com/doc/1b82af8383e2443eaa95a034a70beb1b/CLOUD/en-US/c0bb884c3e27438695f4750b547aac77.pdf"
+    },
+    {
+     "label": "SAP Developers: Joule Studio",
+     "url": "https://developers.sap.com/concepts/joule-studio/"
+    }
+   ]
+  },
+  {
+   "id": "SF-22",
+   "key": "in-country-hr-ai",
+   "name": "In-country AI for Asia-Pacific, Latin American and Canadian tenants",
+   "subdomain": "All modules",
+   "client": "HR in countries that require local processing",
+   "interface": "Depends on the feature",
+   "kind": "Extend an SAP feature",
+   "vehicle": "Side-by-side BTP app",
+   "summary": "Runs your custom HR AI (writing help, summaries, policy answers) in a BTP region in your own country, instead of SAP's US AI region.",
+   "gap": "SAP sends SuccessFactors generative AI for its Tokyo, Singapore, Sydney, Mumbai, São Paulo and Canadian data centres to the US, and offers none for China or regulated Saudi tenants. SAP's note refers to the 1H 2024 release, so re-check it.",
+   "btp_services": "Generative AI Hub in a local BTP region, SAP-hosted models where available",
+   "agents": "Depends on the feature",
+   "langchain": {
+    "status": "No",
+    "detail": "Depends on the feature"
+   },
+   "rag": {
+    "status": "No",
+    "detail": "Depends on the feature"
+   },
+   "mcp": {
+    "status": "No",
+    "detail": "Not needed"
+   },
+   "ai_act_risk": "Low",
+   "ai_act_note": "Depends on the feature you move",
+   "sap_overlap": "Low",
+   "sap_overlap_note": "No SAP plan to change the routing found",
+   "verdict": "Only for a specific need",
+   "how_to_build": "Confirm that your data-residency rule really requires local processing. Check which models and orchestration features your local BTP region offers (for example, Document Grounding isn't available in CA10). Build the feature against that region's Generative AI Hub, preferring SAP-hosted models; there is no China region.",
+   "resume_bullet": "Moved [n] HR AI features to an in-country SAP BTP region to meet data-residency rules for [x] employees, with no loss of accuracy on the test set.",
+   "notes": "",
+   "sources": [
+    {
+     "label": "SAP KBA 3391334: where SuccessFactors AI is processed",
+     "url": "https://userapps.support.sap.com/sap/support/knowledge/en/3391334"
+    },
+    {
+     "label": "SAP AI Core docs: feature availability by region",
+     "url": "https://github.com/SAP-docs/sap-artificial-intelligence/blob/main/docs/sap-ai-core/generativeAI/feature-availability-by-region-d8e5363.md"
+    }
+   ]
+  }
+ ]
+}

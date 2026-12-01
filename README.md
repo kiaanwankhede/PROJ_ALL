@@ -3,7 +3,7 @@
 All my AI projects in one place, with a central page that links to every project's page.
 
 - **Central page:** <https://kiaanwankhede.github.io/PROJ_ALL/> (`index.html`, published with GitHub Pages)
-- **Project list:** [`catalogue/`](catalogue/): 91 real-world GenAI and agent projects built by individuals, each with sources, stack, a résumé bullet and how to rebuild it. Pick projects from here.
+- **Project list:** [`catalogue/`](catalogue/): 91 real-world GenAI and agent projects built by individuals, each with sources, stack, a résumé bullet and how to rebuild it. Pick projects from here. Tab 5 lists 22 SAP SuccessFactors AI projects you could build on SAP BTP with Joule or SAP AI Core.
 - **My projects:** [`projects/`](projects/): one folder per project I work on or deep dive. Each has its own page, linked from the central page and from its row in the project list.
 
 ## My projects

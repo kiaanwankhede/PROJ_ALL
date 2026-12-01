@@ -17,6 +17,7 @@
   --ok:#1D6638; --ok-soft:#DCF0E2;
   --hcm:#8E2C5A; --hcm-soft:#F6E1EB;
   --warn:#8A4B00; --warn-soft:#F9E8D2;
+  --high:#A3261B; --high-soft:#FBE3DF;
   --display:ui-sans-serif,"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --body:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -34,6 +35,7 @@
     --ok:#80D69D; --ok-soft:#113220;
     --hcm:#F29BC2; --hcm-soft:#3A1828;
     --warn:#F0BB72; --warn-soft:#382610;
+    --high:#F2978C; --high-soft:#3A1714;
     color-scheme:dark;
   }
 }
@@ -48,6 +50,7 @@
   --ok:#80D69D; --ok-soft:#113220;
   --hcm:#F29BC2; --hcm-soft:#3A1828;
   --warn:#F0BB72; --warn-soft:#382610;
+  --high:#F2978C; --high-soft:#3A1714;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -191,6 +194,19 @@ body.compact tr.strip{display:none}
 .toast.show{opacity:1}
 footer{border-top:1px solid var(--rule);padding:16px 0 28px;color:var(--ink-3);font-size:13px}
 
+/* Scenario tabs (catalogue/scenarios/): projects to build, rated for EU AI Act risk and overlap with SAP */
+.gap{min-width:230px;max-width:320px;color:var(--ink-2)}
+.veh{min-width:190px;max-width:270px}
+.lvlc{min-width:150px;max-width:220px}
+.veh .what,.lvlc .what{font-size:12px;color:var(--ink-2);margin-top:5px;line-height:1.35}
+.lvl{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1.5px solid;line-height:1.45;white-space:nowrap}
+.lvl.low{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.lvl.medium{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.lvl.high{color:var(--high);border-color:var(--high);background:var(--high-soft)}
+.verdict{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;line-height:1.35;min-width:110px;color:var(--ink-2);background:var(--surface-2)}
+.verdict.top{color:var(--accent);background:var(--accent-soft)}
+.ev.e0{color:var(--ink-2);background:var(--surface-2)}
+
 @media (max-width:1020px){.head{grid-template-columns:1fr;align-items:start}.notes{grid-template-columns:1fr}.stripbox{grid-template-columns:1fr}}
 @media (max-width:640px){
   .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -237,12 +253,16 @@ var TABS = [
   {key:'HCM', num:1, label:'HCM', long:'Tab 1 · HCM', extras:[['hcm_process_area','HCM process area'],['hr_system','HR system']]},
   {key:'AICORE', num:2, label:'SAP AI Core on BTP', long:'Tab 2 · SAP AI Core on BTP', extras:[['btp_services','BTP services'],['models','Models'],['framework_sdk','Framework / SDK'],['runtime','Runtime'],['sap_systems','SAP systems touched']]},
   {key:'JOULE', num:3, label:'Joule', long:'Tab 3 · Joule', extras:[['item_type','Item type'],['sap_product_area','SAP product area'],['build_tool','Build tool'],['status','Status'],['can_build_myself','Build it myself?']]},
-  {key:'OTHER', num:4, label:'Other domains', long:'Tab 4 · Other domains', extras:[['industry','Industry']]},
-  {key:'SHORT', num:5, label:'My shortlist', long:'My shortlist', extras:[['tab_label','Home tab']]}
+  {key:'OTHER', num:4, label:'Other domains', long:'Tab 4 · Other domains', extras:[['industry','Industry']]}
 ];
+/* Scenario tabs (catalogue/scenarios/): projects to build, after the four list tabs and before the shortlist. */
+var SCEN = {}, SCEN_FILTERS = [['kind','Type'],['vehicle','Build with'],['ai_act_risk','EU AI Act risk'],['sap_overlap','Chance SAP ships it'],['verdict','Verdict']];
+(DATA.scenario_tabs || []).forEach(function(s){ var num = TABS.length + 1; SCEN[s.key] = s; TABS.push({key:s.key, num:num, label:s.label, long:'Tab ' + num + ' · ' + s.label, scen:s}); });
+TABS.push({key:'SHORT', num:TABS.length + 1, label:'My shortlist', long:'My shortlist', extras:[['tab_label','Home tab']]});
 var EV = ['Named customer + numbers','Unnamed client + numbers',"Builder's own write-up",'SAP-delivered (product docs)','Open source with adoption','Announced only'];
 var BT = ['Individual developer','Consultancy / SAP partner','Startup','Mid-size company','SAP-delivered','Open source'].filter(function(b){ return DATA.rows.some(function(r){ return r.builder_type === b; }); });
 var TABNAME = {HCM:'Tab 1 · HCM', AICORE:'Tab 2 · SAP AI Core', JOULE:'Tab 3 · Joule', OTHER:'Tab 4 · Other'};
+TABS.forEach(function(t){ if (t.scen) TABNAME[t.key] = t.long; });
 var BYID = {}; ROWS.forEach(function(r){ BYID[r.id] = r; });
 
 /* ---------- shortlist storage (wrapped: storage may be unavailable) ---------- */
@@ -302,7 +322,7 @@ rules.appendChild(document.createTextNode(META.rules_line));
 var tablist = document.getElementById('tablist'), panels = document.getElementById('panels');
 var state = {};
 TABS.forEach(function(t, i){
-  var n = t.key === 'SHORT' ? shortlist.length : META.counts[t.key];
+  var n = t.key === 'SHORT' ? shortlist.length : t.scen ? t.scen.count : META.counts[t.key];
   var tab = el('button', {role:'tab', id:'tab-' + t.key, 'aria-controls':'panel-' + t.key, 'aria-selected': i === 0 ? 'true' : 'false', tabindex: i === 0 ? '0' : '-1', type:'button'},
     [t.key === 'SHORT' ? '★ ' + t.label : t.num + ' · ' + t.label, el('span', {cls:'n', id:'n-' + t.key, text:String(n)})]);
   tab.addEventListener('click', function(){ selectTab(t.key, false); });
@@ -327,6 +347,9 @@ function selectTab(key, focus){
     tab.setAttribute('aria-selected', on ? 'true' : 'false'); tab.tabIndex = on ? 0 : -1; p.hidden = !on;
   });
   if (focus) document.getElementById('tab-' + key).focus();
+  /* on narrow screens the tab bar scrolls sideways: keep the selected tab in view */
+  var lr = tablist.getBoundingClientRect(), tr = document.getElementById('tab-' + key).getBoundingClientRect();
+  if (tr.left < lr.left || tr.right > lr.right) tablist.scrollLeft += tr.left - lr.left - 16;
   render(key);
   try { window.sessionStorage.setItem('genai-catalogue-tab', key); } catch (e) {}
 }
@@ -334,8 +357,8 @@ function selectTab(key, focus){
 function buildPanel(t, visible){
   var p = el('section', {role:'tabpanel', id:'panel-' + t.key, 'aria-labelledby':'tab-' + t.key, tabindex:'0'});
   if (!visible) p.hidden = true;
-  var intro = (NOTES[t.key] && NOTES[t.key].intro) || '';
-  if (intro) p.appendChild(el('p', {cls:'tabintro', text:intro}));
+  var intro = (NOTES[t.key] && NOTES[t.key].intro) || '', based = NOTES[t.key] && NOTES[t.key].based_on;
+  if (intro) p.appendChild(el('p', {cls:'tabintro'}, [intro, based ? ' Based on ' : null, based ? el('a', {href:based.url, target:'_blank', rel:'noopener noreferrer', text:based.label}) : null, based ? '.' : null]));
   if (t.key === 'SHORT') {
     p.appendChild(el('div', {cls:'slbar'}, [
       el('button', {cls:'btn primary', type:'button', id:'sl-copy', text:'Copy shortlist', onclick: copyShortlist}),
@@ -350,13 +373,20 @@ function buildPanel(t, visible){
   var c = el('div', {cls:'controls', role:'search', 'aria-label': t.long + ' filters'});
   var sid = 'q-' + t.key;
   c.appendChild(el('label', {cls:'sr', 'for':sid, text:'Search ' + t.long}));
-  var q = el('input', {type:'search', id:sid, placeholder:'Search projects, builders, clients, results…'});
+  var q = el('input', {type:'search', id:sid, placeholder: t.scen ? 'Search scenarios, modules, SAP services…' : 'Search projects, builders, clients, results…'});
   q.addEventListener('input', function(){ state[t.key].q = q.value.trim().toLowerCase(); render(t.key); });
   c.appendChild(q);
-  c.appendChild(makeSelect(t.key, 'sub', 'Sub-domain', subOptions(rows)));
-  c.appendChild(makeSelect(t.key, 'bt', 'Builder type', BT.map(function(b){ return [b,b]; })));
-  c.appendChild(makeSelect(t.key, 'ev', 'Evidence level', EV.map(function(b){ return [b,b]; })));
-  [['lg','LangChain / LangGraph'],['rag','RAG'],['mcp','MCP'],['num','Reports numbers'],['dd','Has my project page']].forEach(function(f){
+  c.appendChild(makeSelect(t.key, 'sub', t.scen ? 'Module' : 'Sub-domain', subOptions(rows)));
+  if (t.scen) {
+    SCEN_FILTERS.forEach(function(f){
+      var vals = t.scen.vocab[f[0]].filter(function(v){ return rows.some(function(r){ return r[f[0]] === v; }); });
+      c.appendChild(makeSelect(t.key, f[0], f[1], vals.map(function(v){ return [v,v]; })));
+    });
+  } else {
+    c.appendChild(makeSelect(t.key, 'bt', 'Builder type', BT.map(function(b){ return [b,b]; })));
+    c.appendChild(makeSelect(t.key, 'ev', 'Evidence level', EV.map(function(b){ return [b,b]; })));
+  }
+  (t.scen ? [['rag','RAG'],['mcp','MCP'],['dd','Has my project page']] : [['lg','LangChain / LangGraph'],['rag','RAG'],['mcp','MCP'],['num','Reports numbers'],['dd','Has my project page']]).forEach(function(f){
     var cb = el('input', {type:'checkbox', id:f[0] + '-' + t.key});
     cb.addEventListener('change', function(){ state[t.key][f[0]] = cb.checked; render(t.key); });
     c.appendChild(el('label', {cls:'tog', 'for':f[0] + '-' + t.key}, [cb, f[1]]));
@@ -407,6 +437,20 @@ function subOptions(rows){
   return out;
 }
 function columnsFor(t){
+  if (t.scen) return [
+    {key:'id', label:'ID', sort:true},
+    {key:'domain', label:'Module / type', sort:true},
+    {key:'name', label:'Scenario', sort:true},
+    {key:'gap', label:'Why build it', sort:false},
+    {key:'vehicle', label:'Build with', sort:true},
+    {key:'agents', label:'Agents & roles', sort:true},
+    {key:'rag', label:'RAG', sort:true},
+    {key:'mcp', label:'MCP', sort:true},
+    {key:'ai_act_risk', label:'EU AI Act risk', sort:true},
+    {key:'sap_overlap', label:'Chance SAP ships it', sort:true},
+    {key:'verdict', label:'Verdict', sort:true},
+    {key:'sources', label:'Sources', sort:false}
+  ];
   var cols = [
     {key:'id', label:'ID', sort:true},
     {key:'domain', label:'Domain / sub-domain', sort:true},
@@ -433,6 +477,8 @@ function sortVal(r, key){
   if (key === 'langchain' || key === 'rag' || key === 'mcp') { var s = r[key].status; return s === 'Yes' ? 0 : s === 'No' ? 1 : 2; }
   if (key === 'domain') return (r.domain + ' ' + r.subdomain).toLowerCase();
   if (key === 'tab_label') return r.home_tab;
+  var sc = SCEN[r.home_tab];
+  if (sc && sc.vocab[key]) return sc.vocab[key].indexOf(r[key]);
   return String(r[key] == null ? '' : r[key]).toLowerCase();
 }
 function sortBy(tab, key){
@@ -444,6 +490,7 @@ function sortBy(tab, key){
 }
 function resetFilters(tab){
   var s = state[tab]; s.q = ''; s.sub = ''; s.bt = ''; s.ev = ''; s.lg = s.rag = s.mcp = s.num = s.dd = false;
+  SCEN_FILTERS.forEach(function(f){ s[f[0]] = ''; });
   var p = document.getElementById('panel-' + tab);
   p.querySelector('input[type=search]').value = '';
   Array.prototype.forEach.call(p.querySelectorAll('.controls select'), function(x){ x.value = ''; });
@@ -458,7 +505,7 @@ function setCompact(on){
 try { if (window.localStorage.getItem('genai-catalogue-compact') === '1') setCompact(true); } catch (e) {}
 
 function haystack(r){
-  if (!r._hay) r._hay = [r.id, r.name, r.summary, r.builder, r.client, r.domain, r.subdomain, r.results, r.agents, r.langchain.detail, r.rag.detail, r.mcp.detail, r.resume_bullet, r.how_to_build, r.notes, r.industry, r.btp_services, r.models, r.framework_sdk, r.sap_systems, r.item_type, r.sap_product_area, r.hcm_process_area, r.hr_system, r.interface].join(' ').toLowerCase();
+  if (!r._hay) r._hay = [r.id, r.name, r.summary, r.builder, r.client, r.domain, r.subdomain, r.results, r.agents, r.langchain.detail, r.rag.detail, r.mcp.detail, r.resume_bullet, r.how_to_build, r.notes, r.industry, r.btp_services, r.models, r.framework_sdk, r.sap_systems, r.item_type, r.sap_product_area, r.hcm_process_area, r.hr_system, r.interface, r.gap, r.kind, r.vehicle, r.ai_act_note, r.sap_overlap_note, r.verdict].join(' ').toLowerCase();
   return r._hay;
 }
 function filtered(tab){
@@ -473,6 +520,7 @@ function filtered(tab){
     if (s.mcp && r.mcp.status !== 'Yes') return false;
     if (s.num && !r.reports_numbers) return false;
     if (s.dd && !r.deep_dive) return false;
+    for (var i = 0; i < SCEN_FILTERS.length; i++) { var f = SCEN_FILTERS[i][0]; if (s[f] && r[f] !== s[f]) return false; }
     return true;
   });
   if (s.sort) rows.sort(function(a, b){ var x = sortVal(a, s.sort), y = sortVal(b, s.sort); return (x < y ? -1 : x > y ? 1 : (a.id < b.id ? -1 : 1)) * s.dir; });
@@ -490,7 +538,7 @@ function render(tab){
   }
   rows.forEach(function(r){ appendRow(tb, r, t, cols); });
   var cnt = document.getElementById('count-' + tab);
-  if (cnt) cnt.textContent = rows.length === total ? total + ' projects' : rows.length + ' of ' + total + ' shown';
+  if (cnt) cnt.textContent = rows.length === total ? total + (t.scen ? ' scenarios' : ' projects') : rows.length + ' of ' + total + ' shown';
 }
 function appendRow(tb, r, t, cols){
   var picked = isStarred(r.id);
@@ -500,7 +548,7 @@ function appendRow(tb, r, t, cols){
   var strip = el('tr', {cls:'strip' + (picked ? ' picked' : '')});
   var bulletP = el('p', {text: r.resume_bullet});
   var box = el('div', {cls:'stripbox'}, [
-    el('div', null, [el('h3', {text:'Résumé bullet for your rebuild'}), el('div', {cls:'bul'}, [bulletP, el('button', {cls:'copy', type:'button', 'aria-label':'Copy résumé bullet for ' + r.id, text:'Copy', onclick: function(){ copyText(r.resume_bullet, 'Bullet ' + r.id + ' copied'); }})])]),
+    el('div', null, [el('h3', {text: r.scenario ? 'Résumé bullet for your build' : 'Résumé bullet for your rebuild'}), el('div', {cls:'bul'}, [bulletP, el('button', {cls:'copy', type:'button', 'aria-label':'Copy résumé bullet for ' + r.id, text:'Copy', onclick: function(){ copyText(r.resume_bullet, 'Bullet ' + r.id + ' copied'); }})])]),
     el('div', null, [el('h3', {text:'How to build it'}), el('p', {text: r.how_to_build})])
   ]);
   if (r.notes && r.notes !== 'Not stated' && r.notes !== 'None') box.appendChild(el('p', {cls:'notes-line', text:'Notes: ' + r.notes}));
@@ -514,7 +562,12 @@ function cell(r, col, t){
     star.addEventListener('click', function(){ toggleStar(r.id); });
     return el('td', null, [el('span', {cls:'pid', text:r.id}), star]);
   }
+  if (k === 'domain' && r.scenario) return el('td', null, [el('div', {cls:'dom', text:r.subdomain}), el('div', {cls:'sub', text:r.kind})]);
   if (k === 'domain') return el('td', null, [el('div', {cls:'dom', text:r.domain}), el('div', {cls:'sub', text:r.subdomain})]);
+  if (k === 'gap') return el('td', {cls:'gap', text:r.gap});
+  if (k === 'vehicle') return el('td', {cls:'veh'}, [el('span', {cls:'tag', text:r.vehicle}), el('div', {cls:'what', text:r.btp_services})]);
+  if (k === 'ai_act_risk' || k === 'sap_overlap') return el('td', {cls:'lvlc'}, [el('span', {cls:'lvl ' + String(r[k]).toLowerCase(), text:r[k]}), el('div', {cls:'what', text: r[k === 'ai_act_risk' ? 'ai_act_note' : 'sap_overlap_note']})]);
+  if (k === 'verdict') return el('td', null, [el('span', {cls:'verdict' + (r.verdict === 'Top pick' ? ' top' : ''), text:r.verdict})]);
   if (k === 'name') {
     var chips = el('div', {cls:'chips'});
     if (t.key === 'HCM' && r.home_tab !== 'HCM') chips.appendChild(el('span', {cls:'chip hcm', text:'Also in Tab ' + (r.home_tab === 'AICORE' ? '2' : '3')}));
@@ -607,20 +660,21 @@ function exportCSV(){
 function buildNotes(t){
   var n = NOTES[t.key]; var wrap = el('div', {cls:'notes'});
   if (!n) return wrap;
-  var left = el('div', {cls:'note'}, [el('h2', {text: t.key === 'SHORT' ? 'About the shortlist' : 'Patterns in this tab'})]);
+  var left = el('div', {cls:'note'}, [el('h2', {text: t.key === 'SHORT' ? 'About the shortlist' : t.scen ? 'How to choose' : 'Patterns in this tab'})]);
   var ul = el('ul'); (n.patterns || []).forEach(function(x){ ul.appendChild(el('li', {text:x})); }); left.appendChild(ul);
   if (n.below_target) left.appendChild(el('p', {cls:'small', text:n.below_target}));
   if (n.searched) left.appendChild(el('p', {cls:'small', text:'Searched: ' + n.searched}));
   wrap.appendChild(left);
   if (n.excluded && n.excluded.length) {
-    var right = el('div', {cls:'note'}, [el('h2', {text:'Excluded candidates (' + n.excluded.length + ')'})]);
-    right.appendChild(el('p', {cls:'small', text:'Every candidate that was considered for this tab and left out, with the reason. Leads whose only source is SAP Community or Medium are listed so you can check them by hand: those sites returned a bot check to this research session.'}));
+    var right = el('div', {cls:'note'}, [el('h2', {text:(n.excluded_title || 'Excluded candidates') + ' (' + n.excluded.length + ')'})]);
+    right.appendChild(el('p', {cls:'small', text: n.excluded_note || 'Every candidate that was considered for this tab and left out, with the reason. Leads whose only source is SAP Community or Medium are listed so you can check them by hand: those sites returned a bot check to this research session.'}));
     var det = el('details'); det.appendChild(el('summary', {text:'Show the excluded list'}));
     var tbl = el('table', {cls:'extable'});
-    tbl.appendChild(el('thead', null, [el('tr', null, [el('th', {scope:'col', text:'Candidate'}), el('th', {scope:'col', text:'Builder'}), el('th', {scope:'col', text:'Reason'})])]));
+    var withBuilder = n.excluded.some(function(x){ return x.builder; }) || !t.scen;
+    tbl.appendChild(el('thead', null, [el('tr', null, [el('th', {scope:'col', text: t.scen ? 'Scenario' : 'Candidate'}), withBuilder ? el('th', {scope:'col', text:'Builder'}) : null, el('th', {scope:'col', text:'Reason'})])]));
     var tb = el('tbody');
     n.excluded.forEach(function(x){
-      tb.appendChild(el('tr', null, [el('td', null, [x.url ? el('a', {href:x.url, target:'_blank', rel:'noopener noreferrer', text:x.name}) : x.name]), el('td', {text:x.builder || ''}), el('td', {text:x.reason})]));
+      tb.appendChild(el('tr', null, [el('td', null, [x.url ? el('a', {href:x.url, target:'_blank', rel:'noopener noreferrer', text:x.name}) : x.name]), withBuilder ? el('td', {text:x.builder || ''}) : null, el('td', {text:x.reason})]));
     });
     tbl.appendChild(tb); det.appendChild(el('div', {cls:'exwrap'}, [tbl])); right.appendChild(det);
     wrap.appendChild(right);
@@ -631,6 +685,7 @@ function buildNotes(t){
 document.getElementById('foot').appendChild(el('p', {text: META.footer}));
 function openFromHash(){
   var h = decodeURIComponent((window.location.hash || '').slice(1)); var r = BYID[h];
+  if (!r && SCEN[h.toUpperCase()]) { selectTab(h.toUpperCase(), false); document.querySelector('.tabbar').scrollIntoView(); return true; }
   if (!r) return false;
   selectTab(r.home_tab, false);
   var row = document.getElementById(r.home_tab + '-' + r.id);

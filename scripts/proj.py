@@ -12,8 +12,8 @@ Commands
       title, summary, tags and the README are pre-filled from that row of the project list.
   python3 scripts/proj.py build
       Regenerate everything: index.html (central page), catalogue/index.html (project list with
-      links to project pages), projects/<slug>/index.html (unless page_mode is "custom") and the
-      project table in README.md.
+      links to project pages, plus a tab for each scenario list in catalogue/scenarios/),
+      projects/<slug>/index.html (unless page_mode is "custom") and the project table in README.md.
   python3 scripts/proj.py check
       Validate every project and fail (exit 1) if a generated file is out of date, or if a page under
       projects/ does not load the reading tools (assets/reader.js). Used by CI.
@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "hub.json"
 CATALOGUE = ROOT / "catalogue" / "catalogue.json"
+SCENARIOS = ROOT / "catalogue" / "scenarios"
 PROJECTS = ROOT / "projects"
 TEMPLATES = ROOT / "templates"
 README = ROOT / "README.md"
@@ -43,6 +44,20 @@ REQUIRED = ["slug", "title", "summary", "status", "kind", "created", "updated"]
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAB_LABEL = {"HCM": "HCM", "AICORE": "SAP AI Core", "JOULE": "Joule", "OTHER": "Other domains"}
+SCENARIO_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]{1,15}$")
+SCENARIO_ID_RE = re.compile(r"^[A-Z]{1,3}-\d{2,3}$")
+# Words every scenario row is rated with; the page filters on them and sorts in this order.
+SCENARIO_VOCAB = {
+    "kind": ["Fill a gap", "Extend an SAP feature", "Governance"],
+    "vehicle": ["Joule Studio skill", "Pro-code agent (Joule, A2A)", "Side-by-side BTP app", "Data pipeline"],
+    "ai_act_risk": ["Low", "Medium", "High"],
+    "sap_overlap": ["Low", "Medium", "High"],
+    "verdict": ["Top pick", "Good next build", "Build thin, retire later", "Only for a specific need"],
+}
+SCENARIO_TEXT = ["id", "key", "name", "summary", "subdomain", "client", "agents", "gap", "btp_services",
+                 "ai_act_note", "sap_overlap_note", "how_to_build", "resume_bullet"]
+SCENARIO_EVIDENCE = {"Fill a gap": "No SAP feature found", "Extend an SAP feature": "SAP feature falls short",
+                     "Governance": "Needed for compliance"}
 START, END = "<!-- PROJECTS:START -->", "<!-- PROJECTS:END -->"
 READER_OFF = re.compile(r'<meta\s+name="reader"\s+content="off"', re.I)
 
@@ -57,8 +72,18 @@ def load_config():
     return json.loads(read(CONFIG))
 
 
-def load_catalogue():
-    return json.loads(read(CATALOGUE))
+def load_catalogue(errors=None):
+    """The project list (catalogue/catalogue.json) plus the scenario tabs in catalogue/scenarios/. Scenario
+    rows join the list's rows so stars, the shortlist, #ID links and `new --from` work for them too.
+    Problems in the scenario files are added to `errors` when a list is passed."""
+    catalogue = json.loads(read(CATALOGUE))
+    tabs, rows, notes, problems = load_scenarios(catalogue)
+    catalogue["scenario_tabs"] = tabs
+    catalogue["rows"] = catalogue["rows"] + rows
+    catalogue.setdefault("notes", {}).update(notes)
+    if errors is not None:
+        errors.extend(problems)
+    return catalogue
 
 
 def load_projects():
@@ -78,6 +103,74 @@ def load_projects():
         meta["_dir"] = d
         out.append(meta)
     return out
+
+
+def load_scenarios(catalogue):
+    """Scenario tabs: projects you could build (not projects someone built), shown after the four list
+    tabs and before the shortlist. Each catalogue/scenarios/*.json file is one tab with a key, label,
+    order, domain, intro, based_on, patterns, excluded and rows. The loader fills the fields that list
+    rows have, so a scenario row works wherever a list row does. Returns (tabs, rows, notes, errors)."""
+    tabs, rows, notes, errors = [], [], {}, []
+    if not SCENARIOS.exists():
+        return tabs, rows, notes, errors
+    ids = {r["id"] for r in catalogue["rows"]}
+    keys = {r["key"] for r in catalogue["rows"]}
+    tab_keys = set(TAB_LABEL) | {"SHORT"}
+    loaded = []
+    for f in sorted(SCENARIOS.glob("*.json")):
+        where = f"catalogue/scenarios/{f.name}"
+        try:
+            t = json.loads(read(f))
+        except json.JSONDecodeError as e:
+            errors.append(f"{where} is not valid JSON: {e}")
+            continue
+        if not isinstance(t, dict) or not isinstance(t.get("rows"), list):
+            errors.append(f"{where} must be an object with a list of rows")
+            continue
+        k = str(t.get("key", ""))
+        if not SCENARIO_KEY_RE.match(k) or k in tab_keys:
+            errors.append(f"{where}: key '{k}' must be 2-16 capital letters or digits and not a list tab or SHORT")
+            continue
+        tab_keys.add(k)
+        missing = [x for x in ("label", "domain", "intro") if not isinstance(t.get(x), str) or not t[x].strip()]
+        if missing:
+            errors.append(f"{where} needs a non-empty {', '.join(missing)}")
+            continue
+        loaded.append((t.get("order", 0), where, t))
+    for _, where, t in sorted(loaded, key=lambda x: (x[0], x[1])):
+        k, tab_rows = t["key"], []
+        for i, r in enumerate(t["rows"], 1):
+            at = f"{where} row {i}"
+            if not isinstance(r, dict):
+                errors.append(f"{at} must be an object")
+                continue
+            bad = [x for x in SCENARIO_TEXT if not isinstance(r.get(x), str) or not r[x].strip()]
+            bad += [x for x, allowed in SCENARIO_VOCAB.items() if r.get(x) not in allowed]
+            bad += [x for x in ("langchain", "rag", "mcp") if not isinstance(r.get(x), dict) or not r[x].get("status")]
+            srcs = r.get("sources")
+            if not isinstance(srcs, list) or not srcs or not all(isinstance(s, dict) and s.get("label") and s.get("url") for s in srcs):
+                bad.append("sources")
+            if bad:
+                errors.append(f"{at} has a missing or invalid {', '.join(bad)} (allowed words: {SCENARIO_VOCAB})")
+                continue
+            if not SCENARIO_ID_RE.match(r["id"]) or r["id"] in ids:
+                errors.append(f"{at}: id '{r['id']}' must look like SF-01 and be unique across the project list")
+            if not SLUG_RE.match(r["key"]) or r["key"] in keys:
+                errors.append(f"{at}: key '{r['key']}' must be a unique lowercase-hyphenated slug")
+            ids.add(r["id"])
+            keys.add(r["key"])
+            row = dict(r)
+            row.update({
+                "home_tab": k, "tabs": [k], "scenario": True, "is_hcm": False, "domain": t["domain"],
+                "builder": "Not built yet", "builder_type": "Scenario to build",
+                "evidence_level": SCENARIO_EVIDENCE[r["kind"]], "results": "Not built yet", "reports_numbers": False,
+                "sources": [dict({"published": "Not stated", "check": t.get("source_check", ""), "check_ok": True}, **s) for s in srcs],
+            })
+            tab_rows.append(row)
+        rows += tab_rows
+        tabs.append({"key": k, "label": t["label"], "count": len(tab_rows), "vocab": SCENARIO_VOCAB})
+        notes[k] = {x: t[x] for x in ("intro", "patterns", "excluded", "excluded_title", "excluded_note", "based_on") if t.get(x)}
+    return tabs, rows, notes, errors
 
 
 def validate(projects, catalogue):
@@ -404,7 +497,8 @@ def render_hub(cfg, catalogue, projects):
             "url": "catalogue/index.html",
             "total": catalogue["meta"]["total"],
             "with_page": sum(1 for r in catalogue["rows"] if r["key"] in linked),
-            "tabs": [{"key": k, "label": TAB_LABEL.get(k, k), "count": counts[k]} for k in ["HCM", "AICORE", "JOULE", "OTHER"] if k in counts],
+            "tabs": [{"key": k, "label": TAB_LABEL.get(k, k), "count": counts[k]} for k in ["HCM", "AICORE", "JOULE", "OTHER"] if k in counts]
+                    + [{"key": t["key"], "label": t["label"], "count": t["count"]} for t in catalogue.get("scenario_tabs", [])],
         },
         "projects": [],
     }
@@ -440,9 +534,10 @@ def render_readme(cfg, catalogue, projects):
 
 
 def outputs():
-    cfg, catalogue = load_config(), load_catalogue()
+    errors = []
+    cfg, catalogue = load_config(), load_catalogue(errors)
     projects = load_projects()
-    errors = validate(projects, catalogue)
+    errors += validate(projects, catalogue)
     if errors:
         return errors, {}
     files = {
@@ -506,7 +601,7 @@ def row_for(catalogue, ref):
     for r in catalogue["rows"]:
         if r["id"].lower() == ref.lower() or r["key"] == ref:
             return r
-    raise SystemExit(f"'{ref}' is not a catalogue ID (e.g. H-09) or key in catalogue/catalogue.json")
+    raise SystemExit(f"'{ref}' is not an ID (e.g. H-09 or SF-03) or key in the project list")
 
 
 def readme_from_row(title, summary, r, today):
@@ -517,13 +612,25 @@ def readme_from_row(title, summary, r, today):
             return t["status"]
         return d if d.lower().startswith(t["status"].lower()) else f"{t['status']}: {d}"
     src = "\n".join(f"- [{s['label']}]({s['url']})" + (f" (published {s['published']})" if s.get("published") and s["published"] != "Not stated" else "") for s in r.get("sources", []))
-    return f"""# {title}
+    if r.get("scenario"):
+        origin = f"""Scenario **{r['id']}** in the [project list](../../catalogue/index.html#{r['id']}): *{r['name']}* (not built yet), for {r['client']}.
 
-> {summary}
-
-## Where it comes from
-
-Row **{r['id']}** in the [project list](../../catalogue/index.html#{r['id']}): *{r['name']}*, built by {r['builder']} for {r['client']}.
+| | |
+|---|---|
+| Module | {cell(r['subdomain'])} |
+| Type | {cell(r['kind'])} |
+| Why build it | {cell(r['gap'])} |
+| Build with | {cell(r['vehicle'] + ': ' + r['btp_services'])} |
+| Agents | {cell(r['agents'])} |
+| LangChain / LangGraph | {cell(tri(r['langchain']))} |
+| RAG | {cell(tri(r['rag']))} |
+| MCP | {cell(tri(r['mcp']))} |
+| EU AI Act risk | {cell(r['ai_act_risk'] + ': ' + r['ai_act_note'])} |
+| Chance SAP ships it | {cell(r['sap_overlap'] + ': ' + r['sap_overlap_note'])} |
+| Verdict | {cell(r['verdict'])} |"""
+        dive = "_To do: who uses it and how the work is done today, the data and APIs it needs, the design, human checkpoints, failure modes and what the sources do not say._"
+    else:
+        origin = f"""Row **{r['id']}** in the [project list](../../catalogue/index.html#{r['id']}): *{r['name']}*, built by {r['builder']} for {r['client']}.
 
 | | |
 |---|---|
@@ -534,7 +641,15 @@ Row **{r['id']}** in the [project list](../../catalogue/index.html#{r['id']}): *
 | Agents | {cell(r['agents'])} |
 | LangChain / LangGraph | {cell(tri(r['langchain']))} |
 | RAG | {cell(tri(r['rag']))} |
-| MCP | {cell(tri(r['mcp']))} |
+| MCP | {cell(tri(r['mcp']))} |"""
+        dive = "_To do: how the original works end to end — inputs, steps or agents, retrieval, tools, outputs, human checkpoints, failure modes and what the sources do not say._"
+    return f"""# {title}
+
+> {summary}
+
+## Where it comes from
+
+{origin}
 
 Sources:
 
@@ -542,7 +657,7 @@ Sources:
 
 ## Deep dive
 
-_To do: how the original works end to end — inputs, steps or agents, retrieval, tools, outputs, human checkpoints, failure modes and what the sources do not say._
+{dive}
 
 ## Rebuild plan
 
@@ -605,7 +720,8 @@ def cmd_new(args):
         return 1
     tags = [t.strip() for t in (args.tags or "").split(",") if t.strip()]
     if row:
-        tags = [TAB_LABEL.get(row["home_tab"], row["home_tab"]), row["domain"], row.get("hcm_process_area") or ""] + tags
+        tab = TAB_LABEL.get(row["home_tab"]) or next((t["label"] for t in catalogue.get("scenario_tabs", []) if t["key"] == row["home_tab"]), row["home_tab"])
+        tags = [tab, row["domain"], row.get("hcm_process_area") or (row["subdomain"] if row.get("scenario") else "")] + tags
     meta = {
         "slug": args.slug, "title": title, "summary": summary,
         "status": args.status or ("deep-dive" if row else "idea"),
