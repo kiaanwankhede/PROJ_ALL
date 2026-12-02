@@ -515,7 +515,7 @@ ol.uflow-steps li + li::before { content: "\2192"; position: absolute; left: -20
           <tr><td>HR business partner</td><td>Edit role masters and send changes for approval; approve large deviations; run market research on demand; switch hire insights on or off per role</td><td>Bypass the approval step for master changes or market research; approve their own requests</td></tr>
           <tr><td>HR Head</td><td>Approve master changes and new market research results, whether run on demand or quarterly</td><td>Approve their own requests</td></tr>
           <tr><td>Talent acquisition admin</td><td>Set locked sections, approval thresholds and market data sources</td><td>Edit JD content</td></tr>
-          <tr><td>Legal / data protection</td><td>Approve use of hire data; read the audit log</td><td>Edit JDs</td></tr>
+          <tr><td>Legal / data protection</td><td>Approve use of hire data; read the audit log through an admin (<code>JD.Admin</code>)</td><td>Edit JDs</td></tr>
         </tbody>
       </table>
     </div>
@@ -3827,7 +3827,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><code>approveResearch()</code>, <code>rejectResearch(reason)</code></td><td>HR Head approvals</td><td>Approved results become the ones drafts use; the quarterly run arrives as one batch (FR-16)</td><td><code>JD.HRHead</code></td></tr>
           <tr><td><code>Queue</code>, <code>decide(choice)</code></td><td>Recruiter queue</td><td>Posted jobs and hand edits waiting; keep the edit or apply the version</td><td><code>JD.Recruiter</code></td></tr>
           <tr><td><code>Settings</code></td><td>HR (settings)</td><td>Locked sections, approval thresholds, market data sources</td><td><code>JD.Admin</code></td></tr>
-          <tr><td><code>AuditLog</code></td><td>HR (audit)</td><td>The audit log, for legal and data protection</td><td><b>To decide</b>: <code>JD.Admin</code> or a new <code>JD.Audit</code></td></tr>
+          <tr><td><code>AuditLog</code></td><td>HR (audit)</td><td>The audit log, for legal and data protection</td><td><code>JD.Admin</code></td></tr>
         </tbody>
       </table>
     </div>

@@ -992,7 +992,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     const rows = S.audit.map((a, i) => ({ ...a, i })).reverse();
     return `
       <div class="ph"><div><h1>Audit log</h1><div class="meta">Every action: who, when, through which channel (WEB for the workbench, SYNC for the service), and for AI steps the prompt, the model and the tokens. Select a row with AI for details.</div></div></div>
-      <p class="small muted">Who may read the audit log is still to decide in the design (JD.Admin, or a new JD.Audit scope for legal and data protection).</p>
+      <p class="small muted">Only admins (JD.Admin) can open the audit log; legal and data protection read it through an admin.</p>
       <div class="tw" id="audit-table"><table><thead><tr><th>When</th><th>Who</th><th>Channel</th><th>Action</th><th>What</th><th>AI</th></tr></thead><tbody>
         ${rows.map(a => `<tr class="${a.ai ? 'clickable' : ''}" ${a.ai ? `data-act="audit" data-i="${a.i}"` : ''}><td class="num">${a.at}</td><td>${esc(a.user)}</td><td>${a.ch}</td><td><code>${a.act}</code></td><td>${esc(a.obj)}</td><td>${a.ai ? `${a.ai.tokens.toLocaleString('en')} tokens` : '–'}</td></tr>
           ${a.ai && S.auditOpen === a.i ? `<tr class="detail"><td colspan="6"><dl class="kv"><dt>Prompt</dt><dd>${esc(a.ai.prompt)}</dd>${a.ai.steps ? `<dt>Steps</dt><dd>${esc(a.ai.steps)}</dd>` : ''}<dt>Model</dt><dd>The model configured in SAP AI Core</dd><dt>Tokens</dt><dd>${a.ai.tokens.toLocaleString('en')}</dd><dt>Before and after</dt><dd>Stored as JSON with the entry</dd></dl></td></tr>` : ''}`).join('')}

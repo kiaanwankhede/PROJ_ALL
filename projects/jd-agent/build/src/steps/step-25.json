@@ -9,8 +9,7 @@
     "Step 23: the production cut-over done and the fixes from the check log deployed. Step 24: the evaluation on real JDs passed (schema pass 100%, checks pass 95% or more).",
     "Step 21: the production set-up, the quick link created but disabled, the event path prepared, and the backups.",
     "Testers named by the client for each persona, with their managers' agreement to give about two half-days.",
-    "The requirements and acceptance criteria (<a href=\"../design/index.html#b0\">B0</a>) and the <a href=\"../mockups/index.html\">mock walkthrough</a>, which serves as the test script.",
-    "The decision on who may read the audit log (<code>JD.Admin</code> or a new <code>JD.Audit</code>). It is still open in the design and must be closed before go-live."
+    "The requirements and acceptance criteria (<a href=\"../design/index.html#b0\">B0</a>) and the <a href=\"../mockups/index.html\">mock walkthrough</a>, which serves as the test script."
   ],
   "concepts": [
     {
@@ -112,7 +111,7 @@
         "Recruiter: a JD edited by hand in SuccessFactors shows as a hand edit and was not overwritten (FR-12); keep it, or apply the approved version.",
         "Recruiter: a promise typed straight into SuccessFactors is flagged to the recruiter and HR within about 10 minutes (FR-15).",
         "Talent acquisition admin: change a section rule and an approval threshold in Settings, and see the effect on a new draft.",
-        "Legal or data protection: read the audit log; each change shows who, when, the channel, and for AI steps the prompt, the model and the tokens (FR-9)."
+        "Legal or data protection, with an admin: read the audit log; each change shows who, when, the channel, and for AI steps the prompt, the model and the tokens (FR-9)."
       ],
       "check": "No posted job changed without a recruiter's decision, and the audit log answers who changed what."
     },
@@ -285,7 +284,6 @@
     "S8: where category 41 to-do items appear for users; the training guides depend on it.",
     "How to pause the ISC integration quickly in a rollback: the pages I read describe creating it, not switching it off. Test it in the rehearsal.",
     "Whether restoring profile texts with <b>Manage Job Profile Content Import/Export</b> restores every language; test it in the rehearsal (SAP KBA 3546014 names this tool for long and short descriptions).",
-    "Who may read the audit log (<code>JD.Admin</code> or <code>JD.Audit</code>) must be decided before go-live.",
     "Whether a master change may be smoke-tested in production at all; agree it with the client before go-live day."
   ]
 }
