@@ -516,10 +516,10 @@ tr.clickable:hover td { background: var(--brand-soft); }
   }
   function draftChecks (v, fail) {
     return [
-      ['ok', 'Locked sections unchanged', 'All 3 locked sections, word for word'],
+      ['ok', 'Locked sections unchanged', 'All 3 locked sections: never sent to the AI'],
       ['ok', 'Required skills kept', 'All 3 from the master'],
-      fail ? ['bad', 'No promises of pay or rewards', 'Found by the AI review: "You\'ll earn more after six months." Remove it, or ask HR if it is a false alarm.']
-        : ['ok', 'No promises of pay or rewards', 'The word list and the AI review found none'],
+      fail ? ['bad', 'No promises of pay or rewards', 'Found by the AI reviewer: "You\'ll earn more after six months." Remove it, or ask HR if it is a false alarm.']
+        : ['ok', 'No promises of pay or rewards', 'The AI reviewer found none'],
       ['ok', 'Inclusive language', 'Nothing to change'],
       ['ok', 'Pay range', 'Filled in per requisition from SuccessFactors'],
       ['ok', 'Length', `${v.length}% of the master (allowed: 70% to 140%)`],
@@ -528,9 +528,9 @@ tr.clickable:hover td { background: var(--brand-soft); }
   }
 
   function selfCheck (v, fail) {
-    if (fail) return '<div class="note warn" id="selfcheck"><b>Not fixed by the AI</b><span>The AI fixes only its own text, at most twice. A promise that is still there, or that someone typed, blocks Approve and apply until it is removed.</span></div>';
-    if (!v.fixed.length) return `<div class="note ok" id="selfcheck"><b>Passed at the first try</b><span>The AI checked its own draft and found nothing to fix (${v.seconds} seconds).</span></div>`;
-    return `<div class="note info" id="selfcheck"><b>Fixed by the AI before you saw it</b><span>Its first try broke ${v.fixed.length} rules; you see the fixed draft (${v.seconds} seconds in all).</span>
+    if (fail) return '<div class="note warn" id="selfcheck"><b>Not fixed by the AI</b><span>The AI fixes only its own text, at most twice. A promise that is still there, or that someone typed, blocks Approve and apply until it is removed or HR overrules it.</span></div>';
+    if (!v.fixed.length) return `<div class="note ok" id="selfcheck"><b>Passed at the first try</b><span>The AI reviewer checked the draft and found nothing to fix (${v.seconds} seconds).</span></div>`;
+    return `<div class="note info" id="selfcheck"><b>Fixed by the AI before you saw it</b><span>The reviewer found ${v.fixed.length} problems in its first try; you see the fixed draft (${v.seconds} seconds in all).</span>
       <ul>${v.fixed.map(([what, how]) => `<li><b>${esc(what)}.</b> ${esc(how)}</li>`).join('')}</ul></div>`;
   }
 
