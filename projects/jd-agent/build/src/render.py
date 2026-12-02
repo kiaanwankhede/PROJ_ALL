@@ -171,7 +171,10 @@ def render_mini(n, mini):
             who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
             subs = s.get("why") or []
             subs = [subs] if isinstance(subs, str) else subs
-            why = ("<ul>" + "".join(f"<li>{frag(x, sw)}</li>" for x in subs) + "</ul>") if subs else ""
+            items = [f"<li>{frag(x, sw)}</li>" for x in subs]
+            if s.get("how"):
+                items.append("<li><b>How:</b><ol>" + "".join(f"<li>{frag(x, sw)}</li>" for x in s["how"]) + "</ol></li>")
+            why = ("<ul>" + "".join(items) + "</ul>") if items else ""
             rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{why}</li>')
         out.append(f'<ul class="minis">{"".join(rows)}</ul>')
     return '<div class="part minis-wrap">' + "".join(out) + "</div>"
@@ -409,6 +412,8 @@ main.content { position: relative; }
 ul.minis { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 ul.minis .own { margin-left: 6px; }
 ul.minis ul { margin: 3px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.95rem; }
+ul.minis ol { margin: 3px 0 0; padding-left: 22px; display: grid; gap: 2px; color: var(--ink); }
+ul.minis ol code { font-size: 0.86em; }
 """
 
 SCRIPT = r"""

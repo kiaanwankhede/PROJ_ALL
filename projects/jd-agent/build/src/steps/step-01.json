@@ -79,6 +79,20 @@
             "btp"
           ],
           "why": "Why: apps and services are deployed into a space; the CAP and AI developers need Space Developer rights there to deploy their parts and read the logs"
+        },
+        {
+          "title": "Install the cf CLI on your laptop and log in to the dev space",
+          "who": [
+            "btp"
+          ],
+          "why": "Why: services, deployments and logs are handled from the command line, not just the cockpit",
+          "how": [
+            "Install cf CLI v8 (<a href=\"https://github.com/cloudfoundry/cli/wiki/V8-CLI-Installation-Guide\">installation guide</a>); <code>cf version</code> shows 8 or higher",
+            "Copy the API endpoint: subaccount jd-agent-dev → <b>Overview</b> → Cloud Foundry section",
+            "<code>cf login -a &lt;API endpoint&gt; --sso</code>: open the link it prints, sign in, paste the one-time passcode",
+            "<code>cf target -o jd-agent-dev -s dev</code>",
+            "Check: <code>cf target</code> shows org jd-agent-dev and space dev"
+          ]
         }
       ]
     },
