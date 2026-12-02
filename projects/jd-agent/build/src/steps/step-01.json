@@ -160,6 +160,26 @@
             "<b>redirect-uris:</b> login only sends users back to listed addresses; <code>localhost</code> for the test on your laptop, the real address comes from <code>mta.yaml</code>",
             "<b>Audit log:</b> read by the admin (<code>JD.Admin</code>); no separate auditor role"
           ]
+        },
+        {
+          "title": "Write the Application Router files: the front door of our app",
+          "who": [
+            "btp"
+          ],
+          "why": [
+            "Why: every click in the browser goes through it first; it signs the user in (the same login as SuccessFactors) and sends each request to the right place: screen requests to the screen's files, data requests to the CAP service",
+            "No door to the AI service, on purpose: a browser can never call the AI directly; only the CAP service can, with its <code>AI.Invoke</code> stamp"
+          ],
+          "code": {
+            "label": "a folder in the jd-app repository:",
+            "text": "app/router/\n├── package.json         the router program\n├── xs-app.json          the signpost: which request goes where\n└── resources/\n    ├── index.html       a placeholder screen\n    └── logout.html      the \"you are signed out\" page"
+          },
+          "notes": [
+            "<b>package.json:</b> SAP's ready-made router program (<code>@sap/approuter</code>); we don't write it, this file installs and starts it",
+            "<b>xs-app.json:</b> our rules for where each request goes; the only file with real content",
+            "<b>resources/:</b> the screen's files; for now a placeholder page that says \"Signed in\", replaced by the real screen in step 9 (CAP developer)",
+            "<b>xs-app.json, first 2 lines:</b> <code>welcomeFile: /index.html</code>, so opening the app's address shows the screen; <code>authenticationMethod: route</code>, so each rule decides whether sign-in is needed (all but the signed-out page)"
+          ]
         }
       ]
     },
