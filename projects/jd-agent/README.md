@@ -220,4 +220,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Step 1, part B: install the cf CLI and log in to the dev space, with how (cf login --sso, cf target).
 - 2026-12-02: Step 1, part B: entitlements (XSUAA, Destination, HANA Cloud and HDI, AI Core extended, Job Scheduling, about 4 GB memory).
 - 2026-12-02: Step 1, part C: connect the subaccount to IAS (establish trust).
+- 2026-12-02: Step 1, part C: IAS passes on each person's SuccessFactors user ID; no how for this and the IAS trust bullet.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.

@@ -120,14 +120,15 @@
           "who": [
             "btp"
           ],
-          "why": "Why: users then sign in to our app with the same IAS login as SuccessFactors, not a separate one",
-          "how": [
-            "Ask the SuccessFactors consultant which IAS tenant the test system signs in with (<code>&lt;tenant&gt;.accounts.ondemand.com</code>)",
-            "Subaccount → <b>Security</b> → <b>Trust Configuration</b> → <b>Establish Trust</b> → select that tenant",
-            "Origin key: a short name such as <code>sfsf-ias</code>; write it down, because the group mappings use it later",
-            "Keep <b>Available for User Logon</b> and <b>Create Shadow Users on User Logon</b> switched on → <b>Finish</b>",
-            "Check: the trust shows as active, and IAS → <b>Applications</b> lists \"SAP BTP subaccount jd-agent-dev\""
-          ]
+          "why": "Why: users then sign in to our app with the same IAS login as SuccessFactors, not a separate one"
+        },
+        {
+          "title": "Make IAS pass on each person's SuccessFactors user ID",
+          "who": [
+            "btp",
+            "sf"
+          ],
+          "why": "Why: when our app calls SuccessFactors as the signed-in person, SuccessFactors looks them up by this ID; if IAS passes an email or another ID, those calls fail"
         }
       ]
     },
