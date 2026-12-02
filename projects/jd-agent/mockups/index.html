@@ -145,8 +145,6 @@ code { font-size: .85em; background: var(--surface-2); border: 1px solid var(--l
 .cmp-cell + .cmp-cell { border-left: 1px solid var(--line); }
 .cmp-cell p { margin: 0; }
 .cmp-cell ul { margin: 0; padding-left: 18px; }
-.cmp-row.locked { background: var(--lock); color: var(--lock-ink); }
-.cmp-row.locked .rule { color: var(--lock-ink); }
 .add { background: var(--add); color: var(--add-ink); border-radius: 4px; padding: 0 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .del { background: var(--del); color: var(--del-ink); border-radius: 4px; padding: 0 3px; text-decoration: line-through; }
 .flag { background: var(--bad-soft); color: var(--bad); border-radius: 4px; padding: 0 3px; outline: 1px dashed var(--bad); }
@@ -294,12 +292,12 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const SECTIONS = [
     { key: 'summary', title: 'Summary', rule: 'Rewrite freely' },
     { key: 'team', title: 'About the team', rule: 'Rewrite freely' },
-    { key: 'resp', title: 'Responsibilities', rule: 'Add only', list: true },
-    { key: 'req', title: 'Required skills', rule: 'Locked by HR', list: true, locked: true },
+    { key: 'resp', title: 'Responsibilities', rule: 'Scope changes go to HR', list: true },
+    { key: 'req', title: 'Required skills', rule: 'Changes go to HR', list: true },
     { key: 'nice', title: 'Nice-to-have skills', rule: 'Add or remove', list: true },
-    { key: 'edu', title: 'Education', rule: 'Add a preferred qualification', list: true },
-    { key: 'cond', title: 'Employment conditions', rule: 'Locked by HR', locked: true },
-    { key: 'legal', title: 'Legal text', rule: 'Locked by HR', locked: true }
+    { key: 'edu', title: 'Education', rule: 'Changes go to HR', list: true },
+    { key: 'cond', title: 'Employment conditions', rule: 'Changes go to HR' },
+    { key: 'legal', title: 'Legal text', rule: 'Changes go to HR' }
   ];
   const MASTER = {
     summary: 'As a Senior ABAP Developer you design, build and maintain custom developments on SAP S/4HANA, working closely with functional consultants and business users.',
@@ -316,22 +314,27 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const same = list => list.map(t => ['', t]);
   const VERSIONS = {
     1: { label: 'Add that the team works on the S/4HANA migration; add RAP as a skill', at: '09:52', similarity: 0.91, length: 112, tokens: 4870,
-      seconds: 7.4, steps: 'G1: draft 3.9 s, then check 0.8 s: 2 findings (a locked section changed, put back in code; "young, dynamic"), then fix 2.1 s, then check 0.6 s: clean. 7.4 s in all.',
-      fixed: [['Put RAP into Required skills, which HR has locked', 'Code put the section back, word for word. RAP stays in your responsibilities and nice-to-have skills.'],
-        ['Called the team "young, dynamic"', 'One more AI call took the words out: no age terms (inclusive language).']],
+      seconds: 7.4, steps: 'G1: write 3.9 s, then review 0.8 s: 2 problems (About the team over 4,000 bytes; "young, dynamic"), then fix 2.1 s, then review 0.6 s: none left. 7.4 s in all.',
+      why: 'Team details, one responsibility in the same scope (RAP extensions) and a nice-to-have skill changed: nothing HR must see.',
+      fixed: [['Wrote About the team at 4,310 bytes', "The reviewer's tool, count_bytes, found it over the 4,000-byte limit of SuccessFactors; the fix shortened it."],
+        ['Called the team "young, dynamic"', 'The fix took the words out: no age terms (inclusive language).']],
       team: [['add', "You'll join the S/4HANA migration team in Pune, moving custom code to a clean core."]],
       resp: [...same(MASTER.resp), ['add', 'Build extensions with the ABAP RESTful Application Programming Model (RAP)']],
       nice: [...same(MASTER.nice), ['add', 'RAP']] },
     2: { label: 'Shorter', at: '09:55', similarity: 0.88, length: 96, tokens: 2980,
-      seconds: 3.8, steps: 'G1: draft 3.1 s, then check 0.7 s: clean. 3.8 s in all.', fixed: [],
+      seconds: 3.8, steps: 'G1: write 3.1 s, then review 0.7 s: no problems. 3.8 s in all.', fixed: [],
+      why: 'Wording, a responsibility in the same scope and the nice-to-have skills changed: nothing HR must see.',
       summary: [['add', 'Design, build and maintain custom S/4HANA developments with functional consultants and business users.']],
       team: [['add', 'Join our Pune S/4HANA migration team and help move custom code to a clean core.']],
       resp: [...same(MASTER.resp), ['add', 'Build RAP-based extensions']],
       nice: [['', 'SAP Fiori and UI5'], ['del', 'Web Dynpro'], ['', 'SAP BTP'], ['add', 'RAP']] }
   };
   const RAHUL = { similarity: 0.78, length: 145,
+    why: "The summary and team now say the role leads six developers and owns the custom-code strategy: that widens its scope.",
     summary: [['add', 'Lead the technical design of our Bengaluru retail rollout on S/4HANA. You will own the custom-code strategy from fit-gap to go-live, set the coding standards for the programme, coach a team of six developers and work every day with business teams in three countries to turn their processes into clean, maintainable extensions.']],
     team: [['add', "You'll lead six developers on the Bengaluru retail rollout."]] };
+  const WHY_MASTER = 'The summary now sets a technical direction for the role (clean core, side-by-side extensions on SAP BTP): that changes its scope.';
+  const WHY_RESEARCH = 'The median pay moved, from ₹ 27 to ₹ 28 lakh, and RAP rose to 63% of postings.';
   const PROMISE = /(bonus|hike|raise|esop|stock option|incentive|reward|perk|allowance|promotion|lakh|salary increase)/i;
   const PAY_2041 = '₹ 24–32 lakh a year';
 
@@ -343,7 +346,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     auditOpen: null, t: 0, tour: null, audit: [
       { at: '1 Oct 02:00', user: 'Service (technical user)', ch: 'SYNC', act: 'RESEARCH', obj: 'Quarterly market check: active roles in 3 cities. Senior ABAP Developer, Pune: 142 postings, 8 AI calls. Hyderabad: 29 at first, so the search widened once (the title "SAP Technical Consultant"), then 56 postings, 5 AI calls', ai: { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings, and say whether each is the same job as the role.', tokens: 51900, steps: 'G3, per role and city. Pune: search, read (8 calls), count 142: done. Hyderabad: search, read (2 calls), count 29, widen (the AI chose the title "SAP Technical Consultant"), search, read (2 calls), count 56: done.' } },
       { at: '26 Nov 16:12', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'DRAFT', obj: 'Senior ABAP Developer, Bengaluru version 1', ai: { prompt: 'Rewrite the summary to focus on our retail rollout; describe the team of six.', tokens: 9840 } },
-      { at: '26 Nov 16:20', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'APPLY', obj: 'Senior ABAP Developer, Bengaluru: big change (similarity 0.78, length 145%), sent to HR' },
+      { at: '26 Nov 16:20', user: 'Rahul Iyer (RIYER05)', ch: 'WEB', act: 'APPLY', obj: 'Senior ABAP Developer, Bengaluru: sent to HR by the approval agent ("The summary now says the role leads six developers: that widens its scope")' },
       { at: '27 Nov 11:05', user: 'Service (technical user)', ch: 'SYNC', act: 'MANUAL_EDIT', obj: 'Requisition 2050: JD edited in SuccessFactors, sent to the recruiter queue' },
       { at: '27 Nov 14:31', user: 'Service (technical user)', ch: 'SYNC', act: 'FLAG_PROMISE', obj: 'Requisition 2053: "Joining bonus of ₹1 lakh" typed in SuccessFactors; HR and the recruiter alerted', ai: { prompt: 'Review the hand-edited text for promises of pay or rewards.', tokens: 610 } }
     ]
@@ -394,7 +397,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     if (!S.draft || S.applied) return;
     const v = VERSIONS[S.draft];
     S.applied = true;
-    log(PRIYA, 'WEB', 'APPLY', `Senior ABAP Developer, Pune version ${S.draft}: small change (similarity ${v.similarity.toFixed(2)}, length ${v.length}%), approved`);
+    log(PRIYA, 'WEB', 'APPLY', `Senior ABAP Developer, Pune version ${S.draft}: applied; approval agent: "${v.why}"`);
     log(PRIYA, 'WEB', 'WRITE_REQ', 'Requisition 2041: written as Priya, read back');
     log(PRIYA, 'WEB', 'WRITE_REQ', 'Requisition 2047: written as Priya, read back');
     log(SERVICE, 'WEB', 'QUEUE', 'Requisition 2042 is posted: sent to the recruiter queue');
@@ -409,7 +412,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     if (S.hr) return;
     S.hr = decision;
     if (decision === 'approved') {
-      log(ANIL, 'WEB', 'APPROVE', 'Senior ABAP Developer, Bengaluru version: approved');
+      log(ANIL, 'WEB', 'APPROVE', `Senior ABAP Developer, Bengaluru version: approved ("${reason}")`);
       log(SERVICE, 'SYNC', 'WRITE_REQ', "Requisitions 2051 and 2052: Rahul's version written, read back");
     } else {
       log(ANIL, 'WEB', 'REJECT', `Senior ABAP Developer, Bengaluru version: rejected ("${reason}")`);
@@ -418,14 +421,14 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function doResearch () {
     if (S.research) return;
     S.research = 'pending';
-    log(ANIL, 'WEB', 'RESEARCH', 'Senior ABAP Developer, Pune: market research run on demand. 9 new postings since 1 Oct; the 142 already read were skipped. 151 of the same job, so not widened. Results wait for the HR Head', { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings, and say whether each is the same job as the role.', tokens: 5200, steps: 'G3: search 1.1 s (9 new postings; the 142 already read skipped), then read 1 call 4.2 s, then count: 151 of the same job, done. Not widened.' });
+    log(ANIL, 'WEB', 'RESEARCH', 'Senior ABAP Developer, Pune: market research run on demand. 9 new postings since 1 Oct; the 142 already read were skipped. 151 of the same job, so not widened. The approval agent sent the results to the HR Head: ' + WHY_RESEARCH, { prompt: 'Extract skills, responsibilities, years, seniority, salary and work model from these postings, and say whether each is the same job as the role.', tokens: 5200, steps: 'G3: search 1.1 s (9 new postings; the 142 already read skipped), then read 1 call 4.2 s, then count: 151 of the same job, done. Not widened.' });
   }
   function decideResearch (decision, reason) {
     if (S.research !== 'pending') return;
     S.research = decision;
     S.researchReason = reason || '';
     log(NINA, 'WEB', decision === 'approved' ? 'RESEARCH_APPROVE' : 'RESEARCH_REJECT', decision === 'approved'
-      ? 'Senior ABAP Developer, Pune: new market results approved; drafts use them from now on'
+      ? `Senior ABAP Developer, Pune: new market results approved ("${reason}"); drafts use them from now on`
       : `Senior ABAP Developer, Pune: new market results rejected ("${reason}"); the results approved on 2 Oct stay in use`);
   }
   function masterReject (reason) {
@@ -437,19 +440,19 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function masterDraftV4 () {
     if (S.masterDraft) return;
     S.masterDraft = true;
-    log(ANIL, 'WEB', 'MASTER_DRAFT', 'Senior ABAP Developer: master version 4 drafted', { prompt: 'Add that we keep a clean core, with side-by-side extensions on SAP BTP', tokens: 4410, steps: 'G1 in master mode: draft 4.0 s, then check 0.7 s: clean.' });
+    log(ANIL, 'WEB', 'MASTER_DRAFT', 'Senior ABAP Developer: master version 4 drafted', { prompt: 'Add that we keep a clean core, with side-by-side extensions on SAP BTP', tokens: 4410, steps: 'G1 on the master: write 4.0 s, then review 0.7 s: no problems.' });
   }
   function masterSend () {
     masterDraftV4();
     if (S.masterStage) return;
     S.masterStage = 'sent';
-    log(ANIL, 'WEB', 'MASTER_SUBMIT', 'Senior ABAP Developer: master version 4 sent for approval');
+    log(ANIL, 'WEB', 'MASTER_SUBMIT', `Senior ABAP Developer: master version 4 submitted; the approval agent sent it to the HR Head ("${WHY_MASTER}")`);
   }
-  function masterApprove () {
+  function masterApprove (reason) {
     masterSend();
     if (S.masterStage === 'published') return;
     S.masterStage = 'published';
-    log(NINA, 'WEB', 'MASTER_APPROVE', 'Senior ABAP Developer: master version 4 approved');
+    log(NINA, 'WEB', 'MASTER_APPROVE', `Senior ABAP Developer: master version 4 approved ("${reason || ''}")`);
     log(SERVICE, 'SYNC', 'WRITE_JPB', 'Job Profile Builder: role 1000435 profile written as version 4, read back');
     const moved = remergeRows().length;
     log(SERVICE, 'SYNC', 'REBASE', priyaClash()
@@ -504,26 +507,24 @@ tr.clickable:hover td { background: var(--brand-soft); }
       if (!v) right = '<p class="faint">Appears after the first draft</p>';
       else if (parts) right = partsHTML(parts, s.list);
       else right = `<div class="faint small">Unchanged</div>${masterHTML(s.key, s.list, summary4)}`;
-      const lock = s.locked ? '&#128274; ' : '';
-      return `<div class="cmp-row${s.locked ? ' locked' : ''}">
-        <div class="cmp-sec">${lock}${s.title}<span class="rule">${s.rule}</span></div>
+      return `<div class="cmp-row">
+        <div class="cmp-sec">${s.title}<span class="rule">${s.rule}</span></div>
         <div class="cmp-cell" data-label="${esc(leftTitle)}">${masterHTML(s.key, s.list, summary4)}</div>
         <div class="cmp-cell" data-label="${esc(rightTitle)}">${right}</div>
       </div>`;
     }).join('');
     return `<div class="cmp"><div class="cmp-head"><div>${leftTitle}</div><div>${rightTitle}</div></div>${rows}</div>
-      <div class="legend"><span><span class="add">green</span> new or changed</span><span><span class="del">struck</span> removed</span><span>&#128274; grey: locked by HR, cannot change</span></div>`;
+      <div class="legend"><span><span class="add">green</span> new or changed</span><span><span class="del">struck</span> removed</span><span>"Changes go to HR": the approval agent sends such changes to HR</span></div>`;
   }
   function draftChecks (v, fail) {
     return [
-      ['ok', 'Locked sections unchanged', 'All 3 locked sections: never sent to the AI'],
       ['ok', 'Required skills kept', 'All 3 from the master'],
       fail ? ['bad', 'No promises of pay or rewards', 'Found by the AI reviewer: "You\'ll earn more after six months." Remove it, or ask HR if it is a false alarm.']
         : ['ok', 'No promises of pay or rewards', 'The AI reviewer found none'],
       ['ok', 'Inclusive language', 'Nothing to change'],
       ['ok', 'Pay range', 'Filled in per requisition from SuccessFactors'],
-      ['ok', 'Length', `${v.length}% of the master (allowed: 70% to 140%)`],
-      ['ok', 'Size of the change', `Similarity ${v.similarity.toFixed(2)}: a small change, so it applies at once. Below 0.85 it would go to HR.`]
+      ['ok', 'Length', "Every text section under 4,000 bytes, counted by the reviewer's tool"],
+      ['ok', 'Who must approve', `Approval agent: "${v.why}" So it applies at once.`]
     ];
   }
 
@@ -578,7 +579,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     }
     if (p === 'hr') {
       if (S.research === 'approved' || S.research === 'rejected') list.push([S.research === 'approved' ? 'The HR Head approved the new market results' : 'The HR Head rejected the new market results', S.research === 'approved' ? 'Drafts for Senior ABAP Developer in Pune use them from now on.' : 'The results approved on 2 Oct stay in use.', 'market']);
-      if (!S.hr) list.push(['A version waits for your approval', 'Rahul Iyer changed Senior ABAP Developer for Bengaluru more than the rules allow (similarity 0.78, length 145%).', 'approval-review']);
+      if (!S.hr) list.push(['A version waits for your approval', 'The approval agent sent you the Bengaluru version of Senior ABAP Developer by Rahul Iyer: the summary now says the role leads six developers.', 'approval-review']);
       if (S.masterStage === 'published') list.push(['Master version 4 is live', 'Written to Job Profile Builder. Managers\' versions were moved onto it in the background.', 'masters']);
     }
     if (p === 'head') {
@@ -683,7 +684,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
         </div>`) : '';
     const versions = S.maxDraft ? [1, 2].filter(n => n <= S.maxDraft).map(n => `<button class="vbtn" type="button" data-act="version" data-n="${n}" aria-current="${S.draft === n}"><span class="vnum">v${n}</span><span>${esc(VERSIONS[n].label)}</span><span class="small muted">${VERSIONS[n].at}</span></button>`).join('') : '<p class="muted small">No versions yet. The first draft becomes version 1.</p>';
     const applyBody = S.applied
-      ? `<div class="note ok" id="apply-result"><b>Applied</b><span>Small change (similarity ${v.similarity.toFixed(2)}, length ${v.length}%), so no HR approval was needed.</span>
+      ? `<div class="note ok" id="apply-result"><b>Applied</b><span>Approval agent: "${esc(v.why)}" So no HR approval was needed; its reason is in the audit log.</span>
           <ul><li>2041: written as Priya, read back &#10003;</li><li>2047: written as Priya, read back &#10003;</li><li>2042: posted, so it went to Meera Shah's recruiter queue</li></ul></div>
          <button class="btn" type="button" data-act="go" data-screen="sf-req">See what candidates see</button>`
       : `<div class="reqs">
@@ -708,14 +709,14 @@ tr.clickable:hover td { background: var(--brand-soft); }
               <button class="chip" type="button" data-act="quick" data-q="inclusive">More inclusive</button>
               <button class="chip" type="button" data-act="quick" data-q="bonus">Try: add a joining bonus</button>
             </div>
-            <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">The AI drafts, then checks and fixes its own text, at most twice. HR's locked sections are never changed.</span></div>
+            <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">The AI writes, an AI reviewer checks, and the AI fixes its own text, at most twice.</span></div>
             ${note(S.note)}
           </div>
           <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub })}</div>
         </div>
         <div class="stack">
           <div class="card" id="versions"><h2>Versions</h2><div class="vlist">${versions}</div></div>
-          <div class="card" id="checks"><h2>Checks</h2>${v ? selfCheck(v, fail) + checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft: locked sections, required skills, no promises of pay, inclusive language, pay range, length and the size of the change.</p>'}
+          <div class="card" id="checks"><h2>Checks</h2>${v ? selfCheck(v, fail) + checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft by the AI reviewer: required skills, no promises of pay, inclusive language, pay range, your prompt and length. Then the approval agent says whether HR must approve.</p>'}
             ${v ? `<button class="btn" type="button" data-act="fail">${fail ? 'Remove the flagged sentence' : 'What if a promise slips in?'}</button>` : ''}</div>
           ${evidenceCard(v)}
           <div class="card" id="apply"><h2>Approve and apply</h2>${applyBody}</div>
@@ -727,14 +728,14 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function approvals () {
     const waiting = !S.hr;
     return `
-      <div class="ph"><div><h1>Approvals</h1><div class="meta">Managers' versions that changed more than the rules allow wait here for HR.</div></div></div>
+      <div class="ph"><div><h1>Approvals</h1><div class="meta">Managers' versions the approval agent sent to HR wait here, with its reason.</div></div></div>
       <div class="card" id="approvals-table"><h2>Waiting for you</h2>
-        ${waiting ? `<div class="tw"><table><thead><tr><th>Role</th><th>Manager</th><th>For</th><th>Size of the change</th><th>Waiting since</th><th></th></tr></thead><tbody>
-          <tr><td><b>Senior ABAP Developer</b></td><td>Rahul Iyer</td><td>Bengaluru</td><td>${pill('warn', 'Big')} similarity 0.78 · length 145%</td><td class="num">26 Nov</td><td><button class="btn primary" type="button" data-act="go" data-screen="approval-review">Review</button></td></tr>
+        ${waiting ? `<div class="tw"><table><thead><tr><th>Role</th><th>Manager</th><th>For</th><th>Why it is here</th><th>Waiting since</th><th></th></tr></thead><tbody>
+          <tr><td><b>Senior ABAP Developer</b></td><td>Rahul Iyer</td><td>Bengaluru</td><td>${pill('warn', 'Scope')} leads six developers now</td><td class="num">26 Nov</td><td><button class="btn primary" type="button" data-act="go" data-screen="approval-review">Review</button></td></tr>
         </tbody></table></div>` : '<p class="muted">Nothing waiting.</p>'}
       </div>
       ${S.hr ? `<div class="card"><h2>Decided today</h2><div class="tw"><table><thead><tr><th>Role</th><th>Manager</th><th>Decision</th></tr></thead><tbody><tr><td>Senior ABAP Developer</td><td>Rahul Iyer, Bengaluru</td><td>${S.hr === 'approved' ? pill('ok', 'Approved') : pill('bad', 'Rejected')}</td></tr></tbody></table></div></div>` : ''}
-      <p class="small muted">A version waits for HR when it is less than 0.85 similar to the master, or outside 70% to 140% of its length. The admin sets these values.</p>`;
+      <p class="small muted">The approval agent compares each version with the master, every time, and sends HR the changes that matter, with the reason: scope, required skills, education or experience, legal text, or a version far from the master. The HR Head owns its policy.</p>`;
   }
   function approvalReview () {
     const decided = S.hr;
@@ -747,16 +748,15 @@ tr.clickable:hover td { background: var(--brand-soft); }
         </div>
         <div class="stack">
           <div class="card"><h2>Checks</h2>${checklist([
-            ['ok', 'Locked sections unchanged', 'All 3, word for word'],
             ['ok', 'Required skills kept', 'All 3 from the master'],
             ['ok', 'No promises of pay or rewards', 'None found'],
             ['ok', 'Inclusive language', 'Nothing to change'],
-            ['warn', 'Size of the change', 'Similarity 0.78 (below 0.85) and length 145% (above 140%): needs HR']
+            ['warn', 'Approval agent', `"${RAHUL.why}" It needs your decision, with a reason.`]
           ])}</div>
           <div class="card" id="hr-result"><h2>Your decision</h2>
             ${decided === 'approved' ? `<div class="note ok"><b>Approved</b><span>Written to Rahul's requisitions 2051 and 2052 by the service and read back. Rahul gets an email and a SuccessFactors to-do.</span></div>`
               : decided === 'rejected' ? `<div class="note bad"><b>Rejected</b><span>Rahul gets an email and a to-do with your reason. His requisitions keep the master.</span></div>`
-              : `<label class="small muted" for="reason">Reason (needed to reject)</label><input type="text" id="reason" placeholder="For example: keep the summary closer to the master">
+              : `<label class="small muted" for="reason">Your reason (needed to approve or reject)</label><input type="text" id="reason" placeholder="For example: leading the team fits this grade">
                  <div class="row"><button class="btn primary" type="button" data-act="hr" data-d="approved">Approve</button><button class="btn danger" type="button" data-act="hr" data-d="rejected">Reject</button></div>`}
           </div>
         </div>
@@ -781,8 +781,8 @@ tr.clickable:hover td { background: var(--brand-soft); }
       </ul></div>`;
     let stage;
     if (!S.masterDraft) stage = '';
-    else if (!S.masterStage) stage = `<div class="row"><button class="btn primary" type="button" data-act="master-send">Send for approval</button><span class="small muted">The HR Head approves every master change.</span></div>`;
-    else if (S.masterStage === 'sent') stage = `<div class="note info"><b>Waiting for the HR Head</b><span>Nina Das approves master changes. Version 3 stays active until then.</span></div><div class="row"><button class="btn" type="button" data-act="as-head">Switch to Nina Das to approve (mock)</button></div>`;
+    else if (!S.masterStage) stage = `<div class="row"><button class="btn primary" type="button" data-act="master-send">Submit</button><span class="small muted">The approval agent compares it with version 3, the last one the HR Head approved, and decides whether she must approve it, with the reason.</span></div>`;
+    else if (S.masterStage === 'sent') stage = `<div class="note info"><b>Waiting for the HR Head</b><span>The approval agent sent it to Nina Das: "${WHY_MASTER}" Version 3 stays active until then.</span></div><div class="row"><button class="btn" type="button" data-act="as-head">Switch to Nina Das to approve (mock)</button></div>`;
     else if (S.masterStage === 'rejected') stage = `<div class="note bad"><b>The HR Head rejected version 4</b><span>"${esc(S.masterReason)}". Version 3 stays active.</span></div>`;
     else stage = `<div class="card" id="remerge"><div class="row">${pill('ok', 'Live')}<h2>Version 4 is active</h2></div>
         <p>Written to Job Profile Builder and read back. Managers' versions were moved onto it in the background:</p>
@@ -797,7 +797,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       </tbody></table></div>
       <div class="card" id="master-editor"><h2>Change the master: Senior ABAP Developer</h2>
         <textarea aria-label="Instruction for the master">Add that we keep a clean core, with side-by-side extensions on SAP BTP</textarea>
-        <div class="row"><button class="btn primary" type="button" data-act="master-draft" ${S.masterDraft ? 'disabled' : ''}>Draft version 4</button><span class="small muted">The AI drafts it and checks its own text. HR may change every section, including the locked ones.</span></div>
+        <div class="row"><button class="btn primary" type="button" data-act="master-draft" ${S.masterDraft ? 'disabled' : ''}>Draft version 4</button><span class="small muted">The AI writes it and the AI reviewer checks it. Then the approval agent decides whether the HR Head must approve.</span></div>
         ${S.masterDraft ? `${compare({ leftTitle: 'Version 3 (active)', rightTitle: pub ? 'Version 4 (active)' : 'Version 4 (draft)', v: { summary: [['add', MASTER.summary4]] }, only: ['summary', 'req'] })}
           <p class="small muted">Other sections unchanged.</p>
           ${checklist([['ok', 'Legal text present', 'Unchanged'], ['ok', 'Pay range placeholder kept', '{salary_range} is filled per requisition'], ['ok', 'Inclusive language', 'Nothing to change'], ['ok', 'Length', '108% of version 3']])}` : ''}
@@ -841,16 +841,16 @@ tr.clickable:hover td { background: var(--brand-soft); }
       return `<tr><td><b>${skill}</b></td><td>${meter(n)}</td><td>${category(n)}</td><td>${ours}</td></tr>`;
     }).join('');
     const status = hyd ? '' : S.research === 'pending'
-      ? `<div class="note warn"><b>New results wait for the HR Head</b><span>151 postings (was 142) · RAP in 63% (was 61%) · median pay ₹ 28 lakh (was ₹ 27 lakh) · no new gaps · search not widened. Until Nina Das approves them, drafts and managers see the results approved on 2 Oct.</span></div>`
+      ? `<div class="note warn"><b>New results wait for the HR Head</b><span>The approval agent sent them because the median pay moved. 151 postings (was 142) · RAP in 63% (was 61%) · median pay ₹ 28 lakh (was ₹ 27 lakh) · no new gaps · search not widened. Until Nina Das approves them, drafts and managers see the results approved on 2 Oct.</span></div>`
       : S.research === 'rejected' ? `<div class="note bad"><b>The HR Head rejected the new results</b><span>"${esc(S.researchReason)}". The results approved on 2 Oct stay in use.</span></div>`
       : S.research === 'approved' ? `<div class="note ok"><b>New results approved</b><span>Approved today by Nina Das, HR Head. Drafts use them from now on.</span></div>` : '';
     const rerun = hyd
       ? '<button class="btn primary" type="button" data-act="toast" data-text="Mock: only the Pune run is part of the story. Hyderabad shows a search that had to widen.">Research now</button>'
       : `<button class="btn primary" type="button" data-act="research" ${S.research ? 'disabled' : ''}>Research now</button>`;
     const action = S.persona === 'hr'
-      ? `<div class="row">${rerun}<span class="small muted">Postings already read are skipped, so a rerun costs little. If fewer than 50 match, the search widens within a budget. New results are used only after the HR Head approves them.</span></div>`
+      ? `<div class="row">${rerun}<span class="small muted">Postings already read are skipped, so a rerun costs little. If fewer than 50 match, the search widens within a budget. New results that change something important wait for the HR Head; the approval agent decides, with the reason.</span></div>`
       : S.persona === 'head' && S.research === 'pending' && !hyd ? `<div class="row"><button class="btn primary" type="button" data-act="go" data-screen="head-approvals">Review in HR Head approvals</button></div>`
-      : '<p class="small muted">HR runs the research; the HR Head approves new results.</p>';
+      : '<p class="small muted">HR runs the research; the approval agent decides whether the HR Head must approve new results.</p>';
     const step = (n, title, text) => `<li><span class="ic info" aria-hidden="true">${n}</span><div><b>${title}</b><span class="d">${text}</span></div></li>`;
     const searchPath = hyd ? `
       <div class="card" id="search-path"><h2>How the search went</h2>
@@ -905,7 +905,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
   function headApprovals () {
     const researchCard = S.research === 'pending' ? `
       <div class="card"><div class="row">${pill('info', 'Market research')}<h2>Senior ABAP Developer · Pune</h2></div>
-        <p>Run on demand by Anil Rao today. What changed against the results in use (approved on 2 Oct):</p>
+        <p>Run on demand by Anil Rao today. <b>Why it is here:</b> ${WHY_RESEARCH} What changed against the results in use (approved on 2 Oct):</p>
         <div class="tw"><table><thead><tr><th></th><th>In use</th><th>New</th></tr></thead><tbody>
           <tr><td>Postings</td><td>142</td><td>151</td></tr>
           <tr><td>Search</td><td>Pune, not widened</td><td>Pune, not widened</td></tr>
@@ -914,22 +914,22 @@ tr.clickable:hover td { background: var(--brand-soft); }
           <tr><td>Median pay</td><td>₹ 27 lakh</td><td>₹ 28 lakh</td></tr>
           <tr><td>Gaps against the master</td><td>RAP missing; Web Dynpro rare</td><td>No new gaps</td></tr>
         </tbody></table></div>
-        <label class="small muted" for="reason-research">Reason (needed to reject)</label><input type="text" id="reason-research" placeholder="For example: too few new postings to change anything">
+        <label class="small muted" for="reason-research">Your reason (needed to approve or reject)</label><input type="text" id="reason-research" placeholder="For example: pay moved in line with our bands">
         <div class="row"><button class="btn primary" type="button" data-act="head-research" data-d="approved">Approve</button><button class="btn danger" type="button" data-act="head-research" data-d="rejected">Reject</button></div>
       </div>` : '';
     const masterCard = S.masterStage === 'sent' ? `
       <div class="card"><div class="row">${pill('info', 'Master change')}<h2>Senior ABAP Developer · version 4</h2></div>
-        <p>Drafted by Anil Rao. Instruction: "Add that we keep a clean core, with side-by-side extensions on SAP BTP".</p>
+        <p>Drafted by Anil Rao. Instruction: "Add that we keep a clean core, with side-by-side extensions on SAP BTP". <b>Why it is here:</b> ${WHY_MASTER}</p>
         ${compare({ leftTitle: 'Version 3 (active)', rightTitle: 'Version 4 (proposed)', v: { summary: [['add', MASTER.summary4]] }, only: ['summary'] })}
         <p class="small muted">Other sections unchanged. Once approved: written to Job Profile Builder; ${remergeRows().length} managers' versions move onto it in the background; unposted requisitions get the new text, and posted ones wait for their recruiters.</p>
-        <label class="small muted" for="reason-master">Reason (needed to reject)</label><input type="text" id="reason-master" placeholder="For example: keep the summary as it is">
+        <label class="small muted" for="reason-master">Your reason (needed to approve or reject)</label><input type="text" id="reason-master" placeholder="For example: matches our clean-core strategy">
         <div class="row"><button class="btn primary" type="button" data-act="head-master" data-d="approved">Approve</button><button class="btn danger" type="button" data-act="head-master" data-d="rejected">Reject</button></div>
       </div>` : '';
     const decided = [];
     if (S.research === 'approved' || S.research === 'rejected') decided.push(['Market research · Senior ABAP Developer · Pune', S.research === 'approved' ? pill('ok', 'Approved') : pill('bad', 'Rejected'), S.research === 'approved' ? 'Drafts use the new results from now on.' : `"${esc(S.researchReason)}". The results approved on 2 Oct stay in use.`]);
     if (S.masterStage === 'published' || S.masterStage === 'rejected') decided.push(['Master change · Senior ABAP Developer · version 4', S.masterStage === 'published' ? pill('ok', 'Approved') : pill('bad', 'Rejected'), S.masterStage === 'published' ? `Written to Job Profile Builder and read back. Managers' versions: ${remergeRows().map(r => `${r[0]} ${r[2]}`).join(', ')}` : `"${esc(S.masterReason)}". Version 3 stays active.`]);
     return `
-      <div class="ph"><div><h1>HR Head approvals</h1><div class="meta">Master changes and new market research results wait here. Nobody approves their own request.</div></div></div>
+      <div class="ph"><div><h1>HR Head approvals</h1><div class="meta">Master changes and new market research results the approval agent sent you wait here, with its reason. Nobody approves their own request.</div></div></div>
       <div class="stack" id="head-approvals">
         ${researchCard || masterCard ? researchCard + masterCard : '<div class="card"><p class="muted">Nothing waiting.</p></div>'}
         ${decided.length ? `<div class="card" id="head-decided"><h2>Decided today</h2><div class="tw"><table><thead><tr><th>Request</th><th>Decision</th><th>Result</th></tr></thead><tbody>${decided.map(d => `<tr><td>${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
@@ -959,26 +959,24 @@ tr.clickable:hover td { background: var(--brand-soft); }
   }
 
   // ------------------------------------------------------------------ admin
-  const RULES = ['Rewrite freely', 'Add or remove', 'Add only', 'Add a preferred qualification', 'Locked'];
   function settings () {
-    const current = { summary: 'Rewrite freely', team: 'Rewrite freely', resp: 'Add only', req: 'Locked', nice: 'Add or remove', edu: 'Add a preferred qualification', cond: 'Locked', legal: 'Locked' };
     return `
-      <div class="ph"><div><h1>Settings</h1><div class="meta">Set by the talent acquisition admin. They apply to every manager's version.</div></div></div>
-      <div class="card" id="rules"><h2>What managers may change, per section</h2>
-        <div class="tw"><table><thead><tr><th>Section</th><th>Managers may</th></tr></thead><tbody>
-          ${SECTIONS.map(s => `<tr><td>${s.title}</td><td><select aria-label="${s.title}">${RULES.map(r => `<option${r === current[s.key] ? ' selected' : ''}>${r}</option>`).join('')}</select></td></tr>`).join('')}
-        </tbody></table></div>
-        <p class="small muted">Whatever is set here, no manager's version may promise pay or rewards (FR-15).</p></div>
-      <div class="card"><h2>When a change goes to HR</h2>
-        <div class="form">
-          <div class="frow"><label for="sim">Similarity to the master below</label><input id="sim" type="number" step="0.01" min="0" max="1" value="0.85"></div>
-          <div class="frow"><span>Length outside</span><span class="row"><input aria-label="Minimum length percent" type="number" value="70" min="0" max="100" style="width:80px">% to <input aria-label="Maximum length percent" type="number" value="140" min="100" max="300" style="width:80px">% of the master</span></div>
-          <div class="frow"><label for="allhr">Send every change to HR</label><span><input id="allhr" type="checkbox"> <span class="small muted">Off: small changes apply at once</span></span></div>
-        </div></div>
+      <div class="ph"><div><h1>Settings</h1><div class="meta">Kept by the talent acquisition admin. The approval policy is owned by the HR Head; legal approves each new version.</div></div></div>
+      <div class="card" id="rules"><h2>Approval policy</h2>
+        <p class="small muted">The approval agent's instructions, as text. Version 1, approved by Nina Das (HR Head) and legal. A new version applies once both approve it.</p>
+        <textarea aria-label="Approval policy" rows="9">Send a manager's version to the HR business partner, and a master change or new market results to the HR Head, when:
+- the scope of responsibilities changes (team size, budget, seniority);
+- required skills, education or experience change;
+- the legal text changes (header, footer, employment conditions);
+- it is far from the original, or it is a new role's first master;
+- market results show new skills, new gaps or a pay change;
+- you are unsure.
+Otherwise it goes ahead. Always compare with the original, never the previous draft.</textarea>
+        <p class="small muted">Whatever the policy says, no manager's version may promise pay or rewards (FR-15): the AI reviewer checks every draft.</p></div>
       <div class="card"><h2>Evidence and languages</h2>
         <div class="form">
           <div class="frow"><span>Market data source</span><span class="row"><label><input type="radio" name="mkt" checked> Adzuna (commercial licence)</label><label><input type="radio" name="mkt"> Lightcast (licence)</label></span></div>
-          <div class="frow"><span>Market check</span><span>Every quarter, and on demand by HR (Market research page). New results are used only after the HR Head approves them.</span></div>
+          <div class="frow"><span>Market check</span><span>Every quarter, and on demand by HR (Market research page). The approval agent sends the HR Head the results that change something important.</span></div>
           <div class="frow"><span>Market standard skill</span><span>In 30% or more of postings; a differentiator is in 10% to 30%</span></div>
           <div class="frow"><span>Postings needed</span><span>At least 50 per role and country</span></div>
           <div class="frow"><span>Widening the search</span><span>With fewer than 50 postings of the same job, the AI may pick one of: a similar title seen in those postings, a nearby city from the list below, or a longer period (180 days). At most 4 searches and 200 postings per role and city.</span></div>
@@ -1005,25 +1003,25 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const TOUR = [
     { p: 'manager', s: 'sf-home', focus: '#quicklink', text: 'Priya Kumar, a hiring manager in Pune, opens the JD Workbench from a quick link on her SuccessFactors home page. She is signed in automatically, through the same IAS sign-in as SuccessFactors.' },
     { s: 'roles', focus: '#role-abap', text: 'My roles shows the roles she hires for and her open requisitions. They are read from SuccessFactors as Priya, so she sees only what SuccessFactors lets her see.' },
-    { s: 'draft', focus: '#instr-card', text: "She opens Senior ABAP Developer. The left column will show HR's master, version 3; grey sections are locked by HR. She types what she wants changed and chooses Draft." },
-    { s: 'draft', set: () => doDraft(1), focus: '#compare', text: 'The AI writes her version. New text is green; locked sections are untouched. The evidence shows RAP is common in Pune job postings.' },
-    { s: 'draft', focus: '#selfcheck', text: 'Before she saw it, the AI checked its own draft and fixed two mistakes: it had put RAP into Required skills, which HR has locked, and called the team "young, dynamic". Code put the locked section back, and one more AI call took the words out. It fixes only its own text, at most twice.' },
-    { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time. This time the self-check found nothing to fix.' },
+    { s: 'draft', focus: '#instr-card', text: "She opens Senior ABAP Developer. The left column will show HR's master, version 3. She types what she wants changed and chooses Draft." },
+    { s: 'draft', set: () => doDraft(1), focus: '#compare', text: 'The AI writes her version. New text is green. The evidence shows RAP is common in Pune job postings.' },
+    { s: 'draft', focus: '#selfcheck', text: 'Before she saw it, the AI reviewer, on a different model, found two problems: About the team was over the 4,000-byte limit, counted by its tool, and it called the team "young, dynamic". One fix shortened the text and took the words out. The AI fixes only its own text, at most twice.' },
+    { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time. This time the reviewer found nothing to fix.' },
     { s: 'draft', set: () => bonusNote('add a joining bonus of 20%'), focus: '#ai-note', text: "She asks for a joining bonus. The AI leaves it out and says why: a manager's version may describe the job, but never promise pay or rewards (FR-15)." },
     { s: 'draft', set: () => { S.note = null; S.showFail = true; }, focus: '#checks', text: 'If a promise were still in the text, because two fixes were not enough or someone typed it, the checks would block Approve and apply until it is removed. "Ask HR" handles a false alarm.' },
-    { s: 'draft', set: () => { S.showFail = false; apply(); }, focus: '#apply', text: 'Approve and apply. The change is small, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
+    { s: 'draft', set: () => { S.showFail = false; apply(); }, focus: '#apply', text: 'Approve and apply. The approval agent compares her version with the master, finds nothing HR must see and says why, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
     { s: 'sf-req', set: () => { S.reqView = 'external'; }, focus: '#posting', text: 'What candidates will see on requisition 2041: her version, with the location and pay range filled in from the requisition. No AI is needed for this part.' },
     { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
-    { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary with a different focus and made the text much longer. That is a big change, so it waits for HR.' },
-    { s: 'approval-review', set: () => hrDecide('approved'), focus: '#hr-result', text: "Anil Rao, HR business partner, compares the master with Rahul's version, reads the checks and approves. The service writes it to Rahul's requisitions and tells him by email and a SuccessFactors to-do." },
-    { s: 'market', set: doResearch, focus: '#research-run', text: 'Anil opens Market research for Senior ABAP Developer in Pune: RAP is market standard but missing from the master. He runs the research again on demand. The new results wait for the HR Head; until she approves them, drafts use the results she approved on 2 Oct.' },
+    { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary: he now leads six developers and owns the custom-code strategy. The approval agent sent it to HR, because that widens the scope of the role.' },
+    { s: 'approval-review', set: () => hrDecide('approved', 'Leading the team fits this grade in Bengaluru'), focus: '#hr-result', text: "Anil Rao, HR business partner, reads the agent's reason, compares the master with Rahul's version and approves, with his own reason. The service writes it to Rahul's requisitions and tells him by email and a SuccessFactors to-do." },
+    { s: 'market', set: doResearch, focus: '#research-run', text: 'Anil opens Market research for Senior ABAP Developer in Pune: RAP is market standard but missing from the master. He runs the research again on demand. The approval agent sends the new results to the HR Head, because the pay moved; until she approves them, drafts use the results she approved on 2 Oct.' },
     { s: 'market', set: () => { S.city = 'hyd'; }, focus: '#search-path', text: 'In Hyderabad, only 29 postings of the same job turned up at first, and 50 are needed. The AI widened the search with a title many Hyderabad postings use, choosing from options the code offered, within a budget. Each search and its reason is shown, and the HR Head saw them before approving.' },
-    { s: 'masters', set: masterSend, focus: '#master-editor', text: "Anil also changes the master: one instruction, one AI draft of version 4, and the impact on managers' versions and requisitions. He sends it to the HR Head." },
-    { p: 'head', s: 'head-approvals', set: () => { decideResearch('approved'); masterApprove(); }, focus: '#head-decided', text: "Nina Das, HR Head, approves both. Drafts now use the new market results, and master version 4 is written to Job Profile Builder. In the background the managers' versions move onto it, several at a time; only Priya's summary, which both changed, needs the AI and her decision." },
+    { s: 'masters', set: masterSend, focus: '#master-editor', text: "Anil also changes the master: one instruction, one AI draft of version 4, and the impact on managers' versions and requisitions. He submits it; the approval agent sends it to the HR Head, because it sets a technical direction for the role." },
+    { p: 'head', s: 'head-approvals', set: () => { decideResearch('approved', 'Pay moved in line with our bands'); masterApprove('Matches our clean-core strategy'); }, focus: '#head-decided', text: "Nina Das, HR Head, reads the agent's reasons and approves both, with her own reasons. Drafts now use the new market results, and master version 4 is written to Job Profile Builder. In the background the managers' versions move onto it, several at a time; only Priya's summary, which both changed, needs the AI and her decision." },
     { p: 'manager', s: 'draft', focus: '#clash', text: "Priya gets an email and a to-do. She compares her summary, HR's new one and the AI's proposed merge, and chooses what to keep." },
     { p: 'recruiter', s: 'queue', focus: '#queue', text: 'Meera Shah, recruiter, decides what the assistant must not decide alone: whether posted job 2042 gets the new text, what happens to a JD someone edited by hand, and a promise typed straight into SuccessFactors.' },
-    { p: 'admin', s: 'settings', focus: '#rules', text: 'Tom Becker, talent acquisition admin, sets what managers may change in each section and when a change goes to HR.' },
-    { s: 'audit', focus: '#audit-table', text: 'Everything is in the audit log: who did what and when, through which channel, and for AI steps the prompt, the model and the tokens.' }
+    { p: 'admin', s: 'settings', focus: '#rules', text: 'Tom Becker, talent acquisition admin, keeps the approval policy: the instructions for the approval agent, as text. The HR Head owns it, and legal approves each new version.' },
+    { s: 'audit', focus: '#audit-table', text: 'Everything is in the audit log: who did what and when, through which channel, and for AI steps the prompt, the model and the tokens; for approvals, the reason from the approval agent and from the approver.' }
   ];
   let focusSel = null;
   function goStep (k) {
@@ -1111,7 +1109,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     hr: el => {
       const d = el.dataset.d;
       const reason = ($('#reason') || {}).value || '';
-      if (d === 'rejected' && !reason.trim()) { toast('Give a reason to reject.'); return; }
+      if (!reason.trim()) { toast('Give a reason to approve or reject.'); return; }
       hrDecide(d, reason.trim());
       render();
     },
@@ -1119,15 +1117,15 @@ tr.clickable:hover td { background: var(--brand-soft); }
     'head-research': el => {
       const d = el.dataset.d;
       const reason = ($('#reason-research') || {}).value || '';
-      if (d === 'rejected' && !reason.trim()) { toast('Give a reason to reject.'); return; }
+      if (!reason.trim()) { toast('Give a reason to approve or reject.'); return; }
       decideResearch(d, reason.trim());
       render();
     },
     'head-master': el => {
       const d = el.dataset.d;
       const reason = ($('#reason-master') || {}).value || '';
-      if (d === 'rejected' && !reason.trim()) { toast('Give a reason to reject.'); return; }
-      if (d === 'approved') masterApprove(); else masterReject(reason.trim());
+      if (!reason.trim()) { toast('Give a reason to approve or reject.'); return; }
+      if (d === 'approved') masterApprove(reason.trim()); else masterReject(reason.trim());
       render();
     },
     'as-head': () => { S.persona = 'head'; S.screen = 'head-approvals'; render(); },
@@ -1135,7 +1133,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
     'master-send': () => { masterSend(); render(); },
     clash: el => { resolveClash(el.dataset.choice); render(); },
     queue: el => { queueDecide(el.dataset.item, el.dataset.c); render(); },
-    save: () => { log('Tom Becker (TBECKER04)', 'WEB', 'SETTINGS', 'Section rules and thresholds saved'); toast('Saved (mock).'); },
+    save: () => { log('Tom Becker (TBECKER04)', 'WEB', 'SETTINGS', 'Approval policy version 2 sent to the HR Head and legal for approval'); toast('Sent for approval (mock).'); },
     audit: el => { const i = Number(el.dataset.i); S.auditOpen = S.auditOpen === i ? null : i; render(); },
     reset: () => { S = fresh(); render(); toast('Reset to the start.'); },
     'tour-start': () => goStep(0),
