@@ -153,8 +153,8 @@ def done_list(n, items):
 
 
 def render_mini(n, mini):
-    """A step in mini steps: parts A, B, ... each mini step short and in bullets: who does it, what, why,
-    done when. A part with no mini steps yet shows its title only."""
+    """A step in mini steps: parts A, B, ... and under each, one line per mini step with who does it.
+    A part with no mini steps yet shows its title only."""
     w = f"step {n} mini"
     out = []
     for part in mini:
@@ -162,22 +162,15 @@ def render_mini(n, mini):
         out.append(f'<h3 class="mini-part{"" if steps else " todo"}">{html.escape(part.get("part", ""))}. {frag(part.get("title", ""), w)}</h3>')
         if not steps:
             continue
-        cards = []
+        rows = []
         for s in steps:
             sw = f"{w} {s.get('id', '?')}"
             for o in s.get("who", []):
                 if o not in OWNERS:
                     problems.append(f"{sw}: unknown owner {o!r}")
             who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
-            rows = [f'<li><b>Who:</b> {who}' + (f' ({frag(s["with"], sw)})' if s.get("with") else "") + "</li>"]
-            for key, label in (("what", "What"), ("why", "Why")):
-                if s.get(key):
-                    rows.append(f"<li><b>{label}:</b>" + '<ul>' + "".join(f"<li>{frag(x, sw)}</li>" for x in s[key]) + "</ul></li>")
-            if s.get("done"):
-                rows.append(f'<li class="mini-done"><b>Done when:</b> {frag(s["done"], sw)}</li>')
-            cards.append(f'<li class="task"><h4><span class="mid">{html.escape(s.get("id", ""))}</span>{frag(s.get("title", ""), sw)}</h4>'
-                         f'<ul class="mini-list">{"".join(rows)}</ul></li>')
-        out.append(f'<ol class="tasks minis">{"".join(cards)}</ol>')
+            rows.append(f'<li><span class="mid">{html.escape(s.get("id", ""))}</span> {frag(s.get("title", ""), sw)} {who}</li>')
+        out.append(f'<ul class="minis">{"".join(rows)}</ul>')
     return '<div class="part minis-wrap">' + "".join(out) + "</div>"
 
 
@@ -408,14 +401,12 @@ footer.guide-foot { font-size: 0.86rem; color: var(--muted); border-top: 1px sol
 @media (max-width: 760px) { .terms div { grid-template-columns: minmax(0, 1fr); gap: 2px; } ol.tasks > li { padding: 14px; } }
 main.content { position: relative; }
 .rolebar .rd-slot { margin-left: auto; }
-ol.minis > li > h4::before { content: none; }
-ol.minis .mid { font-family: var(--font-mono); color: var(--accent); margin-right: 8px; }
 .minis-wrap h3.mini-part { font-size: 1.05rem; margin: 8px 0 0; }
 .minis-wrap h3.mini-part.todo { color: var(--muted); font-weight: 600; }
-ul.mini-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-ul.mini-list ul { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 3px; }
-ul.mini-list li::marker { color: var(--muted); }
-ul.mini-list li.mini-done { list-style: none; margin-left: -20px; border-left: 3px solid var(--req); padding: 2px 0 2px 12px; }
+ul.minis { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.minis li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; }
+ul.minis .mid { font-family: var(--font-mono); font-weight: 600; color: var(--accent); margin-right: 6px; }
+ul.minis .own { margin-left: 6px; }
 """
 
 SCRIPT = r"""

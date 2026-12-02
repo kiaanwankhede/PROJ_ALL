@@ -11,41 +11,17 @@
       "steps": [
         {
           "id": "A1",
-          "title": "Get into the client's SAP BTP account",
+          "title": "Log in to the BTP account with global admin rights",
           "who": [
             "btp"
-          ],
-          "with": "the client's BTP account owner grants the role",
-          "what": [
-            "A user that can sign in to the SAP BTP cockpit",
-            "Role <b>Global Account Administrator</b> on the client's global account",
-            "Or a named administrator does those few clicks with you"
-          ],
-          "why": [
-            "Everything in Solution 2 runs on SAP BTP: the screen, CAP, the AI service, the database, AI Core",
-            "Global account = the client's BTP contract: what they bought, and all their subaccounts",
-            "Admin rights at this level are needed for 3 things only: create the subaccount (part B), give it services, register SuccessFactors"
-          ],
-          "done": "You see the global account's <b>Account Explorer</b> in the BTP cockpit"
+          ]
         },
         {
           "id": "A2",
-          "title": "Get admin access to the sign-in service (IAS)",
+          "title": "Get admin access to IAS, the sign-in service SuccessFactors uses",
           "who": [
             "btp"
-          ],
-          "with": "the client's IAS administrator gives the access or sits with you",
-          "what": [
-            "Admin access to the IAS admin console (SAP Cloud Identity Services) of the tenant the SuccessFactors test system signs in with",
-            "Needed: applications, user groups, and which user ID it passes on to the app",
-            "Or a named IAS administrator does those clicks with you"
-          ],
-          "why": [
-            "SuccessFactors users sign in through IAS; our app uses the same sign-in, so no second login",
-            "IAS user groups decide who may do what in our app (manager, HR, HR Head, recruiter, admin); linked to the app's roles in part C",
-            "Our app calls SuccessFactors as the signed-in person, so both must agree who that is; that setting is in IAS"
-          ],
-          "done": "You can open <b>Applications</b> and <b>User Groups</b> in the test tenant's IAS admin console"
+          ]
         }
       ]
     },
