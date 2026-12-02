@@ -169,7 +169,9 @@ def render_mini(n, mini):
                 if o not in OWNERS:
                     problems.append(f"{sw}: unknown owner {o!r}")
             who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
-            why = f'<ul><li>{frag(s["why"], sw)}</li></ul>' if s.get("why") else ""
+            subs = s.get("why") or []
+            subs = [subs] if isinstance(subs, str) else subs
+            why = ("<ul>" + "".join(f"<li>{frag(x, sw)}</li>" for x in subs) + "</ul>") if subs else ""
             rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{why}</li>')
         out.append(f'<ul class="minis">{"".join(rows)}</ul>')
     return '<div class="part minis-wrap">' + "".join(out) + "</div>"

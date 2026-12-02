@@ -42,6 +42,16 @@
             "btp"
           ],
           "why": "Why: all the code lives there (the screen, the CAP service, the AI service, the deployment files); admin rights let you set up the secrets and protection for test and production deployments"
+        },
+        {
+          "title": "Set up a shared password vault for keys and passwords",
+          "who": [
+            "btp"
+          ],
+          "why": [
+            "Why: people keep the secret values here, never in Git, chat or email",
+            "The app never reads the vault: BTP hands the app its secrets through service bindings, and Cloud Foundry puts them in the app's environment variable <code>VCAP_SERVICES</code> at deploy"
+          ]
         }
       ]
     },
