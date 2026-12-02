@@ -227,4 +227,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Step 1, part C: the Application Router (front door) in jd-app: what it does, its folder and files, the first 2 lines of xs-app.json; its rules come next.
 - 2026-12-02: New build plan, AI first, in 4 phases: 1 jd-ai on your laptop (fake model first, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks, S2 first), 2 jd-ai on BTP, 3 the rest on BTP, 4 SuccessFactors. The build page shows only the plan's mini steps; the agreed Step 1 bullets moved into the phases, and the 25-step walkthroughs stay in build/src/steps as source material. Design C3.7 shows the phases.
 - 2026-12-02: Phase 1: install Python 3.12 and Git on your laptop (AI developer).
+- 2026-12-02: Phase 1: clone jd-ai and create a virtual environment (with how).
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.

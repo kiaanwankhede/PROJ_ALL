@@ -24,6 +24,18 @@
               "who": [
                 "ai"
               ]
+            },
+            {
+              "title": "Clone the jd-ai repository and create a virtual environment",
+              "who": [
+                "ai"
+              ],
+              "how": [
+                "<code>git clone &lt;jd-ai repository URL&gt;</code> then <code>cd jd-ai</code>",
+                "<code>python3.12 -m venv .venv</code> (Windows: <code>py -3.12 -m venv .venv</code>)",
+                "Activate it: <code>source .venv/bin/activate</code> (Windows: <code>.venv\\Scripts\\activate</code>)",
+                "Check: <code>python --version</code> shows 3.12"
+              ]
             }
           ]
         },
