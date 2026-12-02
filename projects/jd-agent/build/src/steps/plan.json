@@ -5,6 +5,72 @@
       "title": "jd-ai on your laptop",
       "parts": [
         {
+          "title": "The AI features",
+          "steps": [
+            {
+              "title": "The JD is shown by its SuccessFactors sections, current next to proposed",
+              "why": [
+                "Text sections: Summary, Job description, Header, Footer (at most 4,000 bytes each); the AI rewrites the text",
+                "Library sections such as Responsibilities, Skills, Competencies, Education: the AI adds or removes items; the shared library itself is never changed",
+                "Accept or Discard each section, or Accept all"
+              ]
+            },
+            {
+              "title": "<b>Apply my prompt:</b> one prompt for the whole JD",
+              "why": [
+                "The AI decides which sections to change, unless the prompt names them",
+                "Sections it leaves alone show \"No change\""
+              ]
+            },
+            {
+              "title": "<b>Enrich</b> or <b>Rewrite</b> with market research",
+              "why": [
+                "Enrich: keep the JD, add what similar postings expect",
+                "Rewrite: a new JD from what similar postings expect"
+              ]
+            },
+            {
+              "title": "G3 market research: an agent, run once per role",
+              "why": [
+                "Searches similar postings (title, location, level)",
+                "Fewer than 50 found: the AI widens the search (related titles, nearby cities), within a budget",
+                "Then the AI lists what they share: skills, responsibilities, pay",
+                "Saved for the role; the next enrich or rewrite reuses it"
+              ]
+            },
+            {
+              "title": "G1 write and review: a workflow",
+              "why": [
+                "One AI call writes the changed sections",
+                "An AI reviewer checks them; no rules in code",
+                "Problems found: the AI fixes them, at most twice"
+              ]
+            },
+            {
+              "title": "LangGraph runs G1 and G3; no LangChain",
+              "why": [
+                "Model calls go straight to SAP AI Core; LangSmith tracing off"
+              ]
+            },
+            {
+              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 2 more per fix"
+            }
+          ],
+          "figures": [
+            {
+              "src": "img/ai-screen.png",
+              "alt": "Sketch of the JD screen: a prompt box with Apply my prompt, Enrich with market research and Rewrite with market research; below it each SuccessFactors section with its current and proposed text and Accept or Discard. The sample prompt 'Make the summary shorter and add Python' changed only Summary and Skills; Responsibilities and Education show No change.",
+              "caption": "The JD screen. Sample: \"Make the summary shorter and add Python\" changed 2 of 4 sections."
+            },
+            {
+              "src": "img/ai-flow.png",
+              "narrow": true,
+              "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
+              "caption": "How they run: G3 once per role, G1 for every change."
+            }
+          ]
+        },
+        {
           "title": "The AI service",
           "steps": [
             {

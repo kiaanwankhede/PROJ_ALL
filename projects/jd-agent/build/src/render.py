@@ -1,7 +1,8 @@
 """Render the JD Agent build plan (Solution 2) from steps/plan.json.
 
 The plan has 4 phases. Each phase has parts, and each part has mini steps: one line with who does it,
-then short sub-points (why, how, an example file with notes). The page uses the design document's styles.
+then short sub-points (why, how, an example file with notes). A part can also show images (figures,
+from build/img). The page uses the design document's styles.
 steps/ also holds the earlier 25-step research (step-NN.json, prep-*.json, cap-steps.json): source
 material for new mini steps, not shown on the page.
 Output: projects/jd-agent/build/index.html. Run: python3 projects/jd-agent/build/src/render.py
@@ -9,6 +10,7 @@ Output: projects/jd-agent/build/index.html. Run: python3 projects/jd-agent/build
 import html
 import json
 import re
+import struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent          # projects/jd-agent/build/src
@@ -97,14 +99,30 @@ def render_steps(steps, w):
     return f'<ul class="minis">{"".join(rows)}</ul>'
 
 
+def render_figure(f, w):
+    """An image under a part: build/img/<name>.png, shown with its caption and opened full size on click.
+    PNGs are drawn at 2x, so width and height are half the pixel size."""
+    src = f.get("src", "")
+    path = HERE.parent / src
+    if not re.fullmatch(r"img/[a-z0-9-]+\.png", src) or not path.is_file():
+        problems.append(f"{w}: missing image {src!r}")
+        return ""
+    wpx, hpx = struct.unpack(">II", path.read_bytes()[16:24])
+    cls = "pic narrow" if f.get("narrow") else "pic"
+    return (f'<figure class="{cls}"><a href="{src}" target="_blank" rel="noopener">'
+            f'<img src="{src}" alt="{html.escape(f.get("alt", ""))}" width="{wpx // 2}" height="{hpx // 2}" loading="lazy"></a>'
+            f'<figcaption>{frag(f.get("caption", ""), w)}</figcaption></figure>')
+
+
 def render_phase(ph):
     n = ph["n"]
     w = f"phase {n}"
     out = [f'<section id="phase-{n}"><div class="chapter-head"><span class="num b">{n}</span><div><h2>{frag(ph["title"], w)}</h2></div></div>']
     for part in ph.get("parts", []):
         steps = part.get("steps", [])
+        figs = "".join(render_figure(f, w) for f in part.get("figures", []))
         out.append(f'<div class="part"><h3 class="mini-part{"" if steps else " todo"}">{frag(part.get("title", ""), w)}</h3>'
-                   + (render_steps(steps, w) if steps else "") + "</div>")
+                   + (render_steps(steps, w) if steps else "") + figs + "</div>")
     out.append("</section>")
     return "\n".join(out)
 
@@ -191,6 +209,11 @@ ul.minis ul { margin: 3px 0 0; padding-left: 20px; color: var(--muted); font-siz
 ul.minis ol { margin: 3px 0 0; padding-left: 22px; display: grid; gap: 2px; color: var(--ink); }
 ul.minis ol code { font-size: 0.86em; }
 ul.minis pre { margin: 6px 0; color: var(--ink); font-size: 0.8rem; max-width: 100%; overflow-x: auto; }
+figure.pic { margin: 14px 0 0; }
+figure.pic.narrow { max-width: 620px; }
+figure.pic a { display: block; }
+figure.pic img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+figure.pic figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
 """
 
 SCRIPT = r"""

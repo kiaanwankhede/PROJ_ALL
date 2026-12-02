@@ -179,7 +179,7 @@ Development uses a SuccessFactors test instance from day one (assumed on 28 Nove
 
 Designed and built a role-based job-description assistant on SAP BTP for SuccessFactors: one HR-owned master per role, governed hiring-manager versions and AI-free requisition filling. It cut JD creation from [x] to [y] minutes across [n] requisitions, with [z]% passing compliance checks before posting.
 
-Built the AI service in Python with LangGraph on SAP AI Core: a drafting flow that checks its own output and fixes rule breaks (at most two rounds, within a 20-second limit), a parallel re-merge of managers' versions after a master change, and a market research step that widens its search within a fixed budget. Across [m] evaluation cases, drafts passing every check rose from [a]% at the first try to [b]% after the fixes, at [s] seconds per draft (95th percentile).
+Built the AI service in Python with LangGraph on SAP AI Core: a write-and-review flow in which an AI reviewer checks the changed sections and the AI fixes what it finds (at most two rounds, within a 20-second limit), a parallel re-merge of managers' versions after a master change, and a market research agent that widens its search within a fixed budget, run once per role and reused. Across [m] evaluation cases, drafts passing the review rose from [a]% at the first try to [b]% after the fixes, at [s] seconds per draft (95th percentile).
 
 _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) with what you measure once it's built._
 
@@ -229,4 +229,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Phase 1: install Python 3.12 and Git on your laptop (AI developer).
 - 2026-12-02: Phase 1: clone jd-ai and create a virtual environment (with how).
 - 2026-12-02: Phase 1: requirements.txt with the packages (fastapi, uvicorn).
+- 2026-12-02: AI features agreed, first part of phase 1 with the screen and the flow: the JD shown by its SuccessFactors sections (current next to proposed, accept or discard each); one prompt for the whole JD, the AI picks the sections unless named; enrich or rewrite with market research; G3 an agent, once per role, saved and reused; G1 write and review with an AI reviewer, no rules in code, at most 2 fixes; LangGraph, no LangChain.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
