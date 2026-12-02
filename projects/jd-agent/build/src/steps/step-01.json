@@ -19,13 +19,15 @@
           "title": "Get admin access to IAS, the sign-in service SuccessFactors uses",
           "who": [
             "btp"
-          ]
+          ],
+          "why": "Why: our app uses the same sign-in as SuccessFactors (no second login), and IAS user groups decide who may do what in it"
         },
         {
           "title": "Get the SuccessFactors consultant access to Extension Center on the test system",
           "who": [
             "sf"
-          ]
+          ],
+          "why": "Why: connecting SuccessFactors to BTP is done in SuccessFactors' Extension Center, and the BTP developer has no admin rights there"
         }
       ]
     },
