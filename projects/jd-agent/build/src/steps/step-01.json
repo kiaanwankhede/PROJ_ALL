@@ -37,11 +37,16 @@
           "why": "Why: each role sees different things in our app, so each gets its own test user; they must be in IAS to sign in, and in SuccessFactors for the data our app reads and writes as them"
         },
         {
-          "title": "Get a GitHub repository for the code, with admin rights",
+          "title": "Get two GitHub repositories, with admin rights: jd-app and jd-ai",
           "who": [
             "btp"
           ],
-          "why": "Why: all the code lives there (the screen, the CAP service, the AI service, the deployment files); admin rights let you set up the secrets and protection for test and production deployments"
+          "why": [
+            "<b>jd-app:</b> the screen, the router, the CAP service, <code>xs-security.json</code> and the main <code>mta.yaml</code> (CAP team and BTP developer)",
+            "<b>jd-ai:</b> the AI service, with its own small <code>mta.yaml</code> (AI team)",
+            "Why two: the CAP and AI teams are different; each owns its code, pipeline and releases",
+            "Admin rights let you set up the secrets and protection for test and production deployments"
+          ]
         },
         {
           "title": "Set up a shared password vault for keys and passwords",
@@ -141,7 +146,7 @@
             "The CAP developer uses its role names in the CAP service"
           ],
           "code": {
-            "label": "the file at the root of the repository:",
+            "label": "the file at the root of the jd-app repository:",
             "text": "{\n  \"xsappname\": \"jd-agent\",\n  \"tenant-mode\": \"dedicated\",\n  \"description\": \"JD Agent: JD Workbench (Application Router), jd-srv and jd-ai\",\n  \"scopes\": [\n    { \"name\": \"$XSAPPNAME.JD.Manager\",   \"description\": \"Hiring manager: draft, refine and apply versions\" },\n    { \"name\": \"$XSAPPNAME.JD.HR\",        \"description\": \"HR: approve versions, draft masters, run market research\" },\n    { \"name\": \"$XSAPPNAME.JD.HRHead\",    \"description\": \"HR Head: approve masters and market research results\" },\n    { \"name\": \"$XSAPPNAME.JD.Recruiter\", \"description\": \"Recruiter: decide on posted jobs and hand edits\" },\n    { \"name\": \"$XSAPPNAME.JD.Admin\",     \"description\": \"Admin: settings and the audit log\" },\n    { \"name\": \"$XSAPPNAME.AI.Invoke\",    \"description\": \"Technical: jd-srv calls jd-ai. Client credentials only, never people\" },\n    { \"name\": \"uaa.user\",                \"description\": \"Token exchange for calls to SuccessFactors as the signed-in user\" }\n  ],\n  \"role-templates\": [\n    { \"name\": \"JD_Manager\",     \"description\": \"Hiring manager\", \"scope-references\": [\"$XSAPPNAME.JD.Manager\"] },\n    { \"name\": \"JD_HR\",          \"description\": \"HR\",             \"scope-references\": [\"$XSAPPNAME.JD.HR\"] },\n    { \"name\": \"JD_HRHead\",      \"description\": \"HR Head\",        \"scope-references\": [\"$XSAPPNAME.JD.HRHead\"] },\n    { \"name\": \"JD_Recruiter\",   \"description\": \"Recruiter\",      \"scope-references\": [\"$XSAPPNAME.JD.Recruiter\"] },\n    { \"name\": \"JD_Admin\",       \"description\": \"Admin\",          \"scope-references\": [\"$XSAPPNAME.JD.Admin\"] },\n    { \"name\": \"Token_Exchange\", \"description\": \"Calls to SuccessFactors as the signed-in user\", \"scope-references\": [\"uaa.user\"] }\n  ],\n  \"role-collections\": [\n    { \"name\": \"JD_Manager\",   \"description\": \"JD Agent: hiring managers\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Manager\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HR\",        \"description\": \"JD Agent: HR\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HR\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HRHead\",    \"description\": \"JD Agent: HR Heads\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HRHead\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Recruiter\", \"description\": \"JD Agent: recruiters\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Recruiter\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Admin\",     \"description\": \"JD Agent: administrators\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Admin\", \"$XSAPPNAME.Token_Exchange\"] }\n  ],\n  \"authorities\": [\"$XSAPPNAME.AI.Invoke\"],\n  \"oauth2-configuration\": {\n    \"redirect-uris\": [\"http://localhost:5000/login/callback\"]\n  }\n}"
           },
           "notes": [

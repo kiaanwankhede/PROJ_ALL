@@ -3729,7 +3729,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
       <li><b>A user-provided service</b> <code>market-api</code>: the market data API's key, bound only to jd-ai, so the key is never in Git and jd-ai needs no Destination binding (<a href="#ai-flows">C3.6</a>).</li>
       <li><b>Job Scheduling</b>: starts jd-srv's nightly and quarterly jobs.</li>
     </ul>
-    <p class="caption">Deployed as one MTA (<code>mta.yaml</code>): the Application Router with the SAPUI5 app, jd-srv, the HDI deployer, jd-ai and the service instances. The network policy for jd-ai is added after deployment (<code>cf add-network-policy</code>).</p>
+    <p class="caption">Deployed as two MTAs, one per repository, because the CAP and AI teams are different: <b>jd-app</b> (the Application Router with the SAPUI5 app, jd-srv, the HDI deployer and the shared service instances such as jd-uaa) and <b>jd-ai</b> (the AI service, which uses the existing jd-uaa). jd-app is deployed first. The network policy for jd-ai is added after deployment (<code>cf add-network-policy</code>).</p>
   </div>
 
   <div class="part">
