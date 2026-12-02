@@ -58,7 +58,15 @@
     {
       "part": "B",
       "title": "Make your own working area in BTP",
-      "steps": []
+      "steps": [
+        {
+          "title": "Create the dev subaccount, jd-agent-dev",
+          "who": [
+            "btp"
+          ],
+          "why": "Why: it's your own working area inside the client's global account; dev work stays separate from test and production, which get their own subaccounts later"
+        }
+      ]
     },
     {
       "part": "C",
