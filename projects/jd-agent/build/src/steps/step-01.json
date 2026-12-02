@@ -65,6 +65,13 @@
             "btp"
           ],
           "why": "Why: it's your own working area inside the client's global account; dev work stays separate from test and production, which get their own subaccounts later"
+        },
+        {
+          "title": "Enable Cloud Foundry in the subaccount",
+          "who": [
+            "btp"
+          ],
+          "why": "Why: our apps run on Cloud Foundry (the screen, the CAP service and the AI service), and a new subaccount doesn't have it until you switch it on"
         }
       ]
     },
