@@ -124,7 +124,7 @@ def render_figure(f, w):
     cls = "pic narrow" if f.get("narrow") else "pic"
     return (f'<figure class="{cls}"><a href="{src}" target="_blank" rel="noopener">'
             f'<img src="{src}" alt="{html.escape(f.get("alt", ""))}" width="{wpx // 2}" height="{hpx // 2}" loading="lazy"></a>'
-            f'<figcaption>{frag(f.get("caption", ""), w)}</figcaption></figure>')
+            f'<figcaption>{frag(f.get("caption", ""), w)} <span class="tap">Tap the picture to open it full size and zoom in.</span></figcaption></figure>')
 
 
 def render_phase(ph):
@@ -239,6 +239,8 @@ figure.pic.narrow { max-width: 620px; }
 figure.pic a { display: block; }
 figure.pic img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 figure.pic figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+figure.pic .tap { display: none; }
+@media (max-width: 700px) { figure.pic .tap { display: inline; } }
 """
 
 SCRIPT = r"""

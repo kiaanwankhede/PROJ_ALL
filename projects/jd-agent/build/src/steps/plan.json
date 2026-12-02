@@ -212,8 +212,9 @@
               "figures": [
                 {
                   "src": "img/ai-g1.png",
-                  "alt": "G1 graph: START, then write (AI, writer model, tool search_library), then review (AI, reviewer model, tool count_bytes). From review: problems in the AI's own text with fewer than 2 fixes and time left go to fix (AI, writer model, only those problems) and back to review; no problems, 2 fixes done or no time left go to END.",
-                  "caption": "G1: write, review, fix."
+                  "alt": "G1 graph, top to bottom: START, then write (AI, writer model, tool search_library), then review (AI, reviewer model, tool count_bytes). From review: problems in the AI's own text with fewer than 2 fixes and time left go to fix (AI, writer model, only those problems) and back to review; no problems, 2 fixes done or no time left go to END.",
+                  "caption": "G1: write, review, fix.",
+                  "narrow": true
                 }
               ]
             },
@@ -361,7 +362,8 @@
                 {
                   "src": "img/ai-g4.png",
                   "alt": "G4 graph: START, then decide (AI, reviewer model, approval policy in its prompt). When it calls a tool, tools runs compare_sections (code: what changed against the original) and returns to decide. When it answers go ahead or next level with the reason, it goes to END.",
-                  "caption": "G4: decide and its tool."
+                  "caption": "G4: decide and its tool.",
+                  "narrow": true
                 }
               ]
             },
