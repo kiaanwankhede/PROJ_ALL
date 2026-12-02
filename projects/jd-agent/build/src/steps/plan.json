@@ -36,6 +36,17 @@
                 "Activate it: <code>source .venv/bin/activate</code> (Windows: <code>.venv\\Scripts\\activate</code>)",
                 "Check: <code>python --version</code> shows 3.12"
               ]
+            },
+            {
+              "title": "Add requirements.txt with the packages",
+              "who": [
+                "ai"
+              ],
+              "code": {
+                "label": "<code>requirements.txt</code> in jd-ai:",
+                "text": "fastapi==0.162.7\nuvicorn==0.54.0",
+                "plain": true
+              }
             }
           ]
         },

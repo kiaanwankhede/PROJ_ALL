@@ -90,7 +90,8 @@ def render_steps(steps, w):
         if s.get("code"):
             c = s["code"]
             notes = ("<ul>" + "".join(f"<li>{frag(x, sw)}</li>" for x in s.get("notes", [])) + "</ul>") if s.get("notes") else ""
-            items.append(f'<li><b>How:</b> {frag(c.get("label", ""), sw)}<pre><code>{html.escape(c.get("text", "").strip(chr(10)))}</code></pre>{notes}</li>')
+            lead = "" if c.get("plain") else "<b>How:</b> "
+            items.append(f'<li>{lead}{frag(c.get("label", ""), sw)}<pre><code>{html.escape(c.get("text", "").strip(chr(10)))}</code></pre>{notes}</li>')
         sub = ("<ul>" + "".join(items) + "</ul>") if items else ""
         rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{sub}</li>')
     return f'<ul class="minis">{"".join(rows)}</ul>'

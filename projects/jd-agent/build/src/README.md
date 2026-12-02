@@ -24,6 +24,6 @@ It reads the design's styles from `../../design/index.html`, so the plan looks l
 | `who` | Who does it: `btp`, `sf`, `ai` or `cap` (one or more) |
 | `why` | One line, or a list of short lines, shown as sub-points |
 | `how` | Optional numbered steps |
-| `code`, `notes` | Optional example file (`label`, `text`) and a short note per part of it |
+| `code`, `notes` | Optional example file (`label`, `text`, and `plain: true` to leave out "How:") and a short note per part of it |
 
 Text may use only `<b>`, `<i>`, `<code>` and `<a href>`. A mini step goes in only after it is discussed and agreed, and stays short: bullets, no long paragraphs.
