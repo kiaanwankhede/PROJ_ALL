@@ -35,6 +35,13 @@
             "sf"
           ],
           "why": "Why: each role sees different things in our app, so each gets its own test user; they must be in IAS to sign in, and in SuccessFactors for the data our app reads and writes as them"
+        },
+        {
+          "title": "Get a GitHub repository for the code, with admin rights",
+          "who": [
+            "btp"
+          ],
+          "why": "Why: all the code lives there (the screen, the CAP service, the AI service, the deployment files); admin rights let you set up the secrets and protection for test and production deployments"
         }
       ]
     },

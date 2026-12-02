@@ -212,4 +212,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Step 1's mini steps are plain bullets (no A1, A2 numbers). Added: SuccessFactors consultant gets access to Extension Center on the test system.
 - 2026-12-02: Step 1: a why sub-point under the IAS access and Extension Center access bullets.
 - 2026-12-02: Step 1, part A: five test users in SuccessFactors and IAS (hiring manager, HR, HR Head, recruiter, admin).
+- 2026-12-02: Step 1, part A: a GitHub repository for the code, with admin rights.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
