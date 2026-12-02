@@ -4,7 +4,7 @@ The build plan (`../index.html`) is generated from the files in this folder. Edi
 
 | File | What it holds |
 |---|---|
-| `steps/plan.json` | The plan the page shows: 4 phases, each with parts, each part with its mini steps |
+| `steps/plan.json` | The plan the page shows: 5 phases, each with parts, each part with its mini steps |
 | `render.py` | Builds `../index.html` from `plan.json`, with the design's styles |
 | `steps/step-NN.json`, `steps/cap-steps.json`, `steps/prep-*.json` | The earlier 25-step walkthroughs: source material for new mini steps, not shown on the page |
 

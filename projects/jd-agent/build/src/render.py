@@ -1,6 +1,6 @@
 """Render the JD Agent build plan (Solution 2) from steps/plan.json.
 
-The plan has 4 phases. Each phase has parts, and each part has mini steps: one line with who does it,
+The plan has 5 phases. Each phase has parts, and each part has mini steps: one line with who does it,
 then short sub-points (why, how, an example file with notes). A mini step or a part can also show
 images (figures, from build/img). The page uses the design document's styles.
 steps/ also holds the earlier 25-step research (step-NN.json, prep-*.json, cap-steps.json): source
@@ -75,12 +75,14 @@ def frag(text, where):
 
 
 def sub_items(xs, sw):
-    """Sub-points: a line, or {"text": ..., "sub": [...]} for a line with its own sub-points."""
+    """Sub-points: a line, or {"text": ..., "sub": [...]} for a line with its own sub-points,
+    or {"text": ..., "steps": [...]} for a line with numbered steps."""
     out = []
     for x in xs:
         if isinstance(x, dict):
-            inner = "".join(f"<li>{frag(y, sw)}</li>" for y in x.get("sub", []))
-            out.append(f'<li>{frag(x.get("text", ""), sw)}' + (f"<ul>{inner}</ul>" if inner else "") + "</li>")
+            tag = "ol" if "steps" in x else "ul"
+            inner = "".join(f"<li>{frag(y, sw)}</li>" for y in x.get("steps", x.get("sub", [])))
+            out.append(f'<li>{frag(x.get("text", ""), sw)}' + (f"<{tag}>{inner}</{tag}>" if inner else "") + "</li>")
         else:
             out.append(f"<li>{frag(x, sw)}</li>")
     return out
@@ -288,7 +290,7 @@ TEMPLATE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JD Agent · Build plan</title>
-<meta name="description" content="The build plan for JD Agent Solution 2 in 4 phases: jd-ai on a laptop, jd-ai on BTP, the rest on BTP, then SuccessFactors.">
+<meta name="description" content="The build plan for JD Agent Solution 2 in 5 phases: the AI design, jd-ai on a laptop, jd-ai on BTP, the rest on BTP, then SuccessFactors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">

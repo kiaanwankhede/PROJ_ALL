@@ -2,10 +2,9 @@
   "phases": [
     {
       "n": 1,
-      "title": "jd-ai on your laptop",
+      "title": "The AI design",
       "parts": [
         {
-          "group": "Step 1: the AI design",
           "title": "The screens",
           "steps": [
             {
@@ -80,7 +79,6 @@
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "The approval flow",
           "steps": [
             {
@@ -145,70 +143,69 @@
           ]
         },
         {
-          "group": "Step 1: the AI design",
-          "title": "LangGraph in short",
+          "title": "The flow: which graph runs when",
           "steps": [
             {
-              "title": "A graph is state, nodes and edges",
+              "title": "Apply my prompt",
               "why": [
-                "<b>State:</b> one dict every node reads and updates; it lives for one request, then it's gone (no checkpointer)",
-                "<b>Node:</b> a Python function: gets the state, returns only what it changes; an AI node calls SAP AI Core, a code node doesn't",
-                "<b>Edge:</b> which node runs next",
-                "<b>Conditional edge:</b> a small function reads the state and picks the next node",
-                "<b>Tool:</b> a function the AI may call inside a node; code measures or looks up, the AI decides"
-              ],
-              "figures": [
-                {
-                  "src": "img/ai-langgraph.png",
-                  "alt": "How a LangGraph graph works, using G1: START, write, review, fix and END, with five parts explained: state (one dict for one request), node (a Python function), edge (which node runs next), conditional edge (a function that picks the next node), tool (a function the AI may call inside a node), and workflow or agent.",
-                  "caption": "The five parts of a graph, with G1 as the example."
-                }
+                "Screen → CAP → <code>POST /ai/draft</code> (mode prompt) → G1 → back to CAP → Screen 1, or Screen 2 when a problem is left"
               ]
             },
             {
-              "title": "Workflow or agent",
+              "title": "Enrich or Rewrite",
               "why": [
-                "Workflow: code decides every path: G1 write and review, G2 re-merge",
-                "Agent: the AI picks the next step, only from options code offers: G3 (how to widen the search), G4 (go ahead or the next level)",
-                "Limits are in code, not in prompts; LangGraph's recursion limit stops any loop the counters miss"
+                "CAP adds the role's approved research → <code>POST /ai/draft</code> (mode enrich or rewrite) → G1"
               ]
             },
             {
-              "title": "How the graphs connect",
+              "title": "Research now, or the quarterly job",
               "why": [
-                "Apply my prompt goes straight to G1",
-                "Enrich and Rewrite use G3's saved results, then G1",
-                "Approve and apply, a master change and new research results go to G4",
-                "A new active master starts G2, which moves the managers' versions onto it"
+                "<code>POST /ai/research</code> → G3 → CAP stores the facts → <code>POST /ai/approval</code> (market results) → G4 → used, or to the HR Head (Screen 4)"
+              ]
+            },
+            {
+              "title": "Approve and apply",
+              "why": [
+                "<code>POST /ai/approval</code> (manager's version) → G4 → applied to the requisitions, or to the HR business partner (Screen 3)"
+              ]
+            },
+            {
+              "title": "A master change",
+              "why": [
+                "<code>POST /ai/draft</code> (target master) → G1 → Submit → <code>POST /ai/approval</code> (master change) → G4 → written to Job Profile Builder, or to the HR Head",
+                "Once the new master is active: <code>POST /ai/merge</code> → G2 moves the managers' versions onto it"
+              ]
+            },
+            {
+              "title": "Between requests jd-ai keeps nothing",
+              "why": [
+                "CAP stores the drafts, research results, decisions and the audit log"
               ],
               "figures": [
                 {
-                  "src": "img/ai-flow.png",
+                  "src": "img/ai-flow-e2e.png",
                   "narrow": true,
-                  "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
-                  "caption": "How they run: G3 once per role, G1 for every change."
+                  "alt": "Flow: Apply my prompt (mode prompt) and Enrich or Rewrite (with the role's approved research) go to POST /ai/draft, G1 write and review; the result is shown section by section. Approve and apply, or submitting a master change, goes to POST /ai/approval, G4. Research now or the quarterly job goes to POST /ai/research, G3; CAP stores the facts and calls G4. G4 either lets it go ahead (applied to requisitions, written to Job Profile Builder, or results used) or sends it to the HR business partner or HR Head, who decides with a reason. When a new master is active, POST /ai/merge runs G2 to move the managers' versions.",
+                  "caption": "Which graph runs when, and through which jd-ai endpoint."
                 }
-              ]
-            },
-            {
-              "title": "No LangChain",
-              "why": [
-                "Model calls go straight to SAP AI Core's orchestration: masking, content filter, JSON schema",
-                "LangSmith tracing stays off: it would send JD text outside the client's BTP account; each step's log goes to the audit log instead"
               ]
             }
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "G1: write and review (workflow)",
           "steps": [
             {
               "title": "The graph",
               "why": [
-                "Runs for Apply my prompt, Enrich and Rewrite, on a manager's version or the master",
-                "State: request (mode, sections, prompt, required skills, market research), draft, left_out, problems, fixed, rounds, deadline"
+                "Endpoint <code>POST /ai/draft</code>; runs for Apply my prompt, Enrich and Rewrite, on a manager's version or the master",
+                "Nodes: write → review → fix (only when needed) → review → END"
               ],
+              "code": {
+                "label": "State, routing and wiring:",
+                "text": "class DraftState(TypedDict, total=False):\n    request: dict     # from CAP: mode (prompt | enrich | rewrite), target (version | master),\n                      #   sections, instruction, required_skills, pay_rules, research\n    draft: dict       # the changed sections, JD schema\n    left_out: list    # [{what, reason}]\n    problems: list    # [{section, quote, why, by_model}]\n    fixed: list       # what each fix changed\n    rounds: int       # fixes done\n    deadline: float   # 15 of the 20 seconds\n    log: list         # per step: name, seconds, model, tokens\n\ndef after_review(s: DraftState) -> str:\n    own = [p for p in s[\"problems\"] if p[\"by_model\"]]\n    if own and s.get(\"rounds\", 0) < 2 and time.monotonic() + FIX_SECONDS < s[\"deadline\"]:\n        return \"fix\"\n    return END\n\ng = StateGraph(DraftState)\ng.add_node(\"write\", write_node)\ng.add_node(\"review\", review_node)\ng.add_node(\"fix\", fix_node)\ng.add_edge(START, \"write\")\ng.add_edge(\"write\", \"review\")\ng.add_conditional_edges(\"review\", after_review, [\"fix\", END])\ng.add_edge(\"fix\", \"review\")\ndraft_graph = g.compile()      # no checkpointer: the state lives for one request",
+                "plain": true
+              },
               "figures": [
                 {
                   "src": "img/ai-g1.png",
@@ -221,37 +218,68 @@
             {
               "title": "Node <b>write</b>",
               "why": [
-                "Gets: the JD's sections, your prompt, the mode (prompt, enrich or rewrite), the required skills, and for Enrich and Rewrite the approved market research",
-                "Does: picks the sections to change (or the ones you named) and writes them in one AI call; for library sections it calls <code>search_library</code> and uses only items that exist; leaves out what isn't allowed, with the reason",
-                "Returns: the changed sections as JSON, and what it left out",
+                "Reads: <code>request</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Build the messages: the system prompt (design D6) and a user message with the mode, the sections as JSON (data), the instruction, the required skills, and for Enrich or Rewrite the approved research",
+                    "Call SAP AI Core orchestration with the writer model: masking and content filter on, the answer held to the JD schema, the tool <code>search_library</code> offered",
+                    "When the model asks for <code>search_library</code>, code searches the shared library and the model is called again with the results; at most 2 tool rounds",
+                    "Read the answer: the changed sections and what was left out, with the reason; an answer that doesn't fit the schema gets one retry, then the request fails",
+                    "Add a log line: step, seconds, model, tokens"
+                  ]
+                },
+                "Writes: <code>draft</code>, <code>left_out</code>, <code>log</code>",
                 "Runs on: the writer model"
               ]
             },
             {
               "title": "Node <b>review</b>",
               "why": [
-                "Gets: only the changed sections, your prompt, what was left out, the required skills, the pay rules for the country, and whether it's the master or a manager's version",
-                "Does: checks the 6 items below; calls <code>count_bytes</code> for the length",
-                "Returns: a list of problems: the section, the exact words, why, and whether the AI wrote it or a person typed it",
+                "Reads: <code>draft</code>, <code>left_out</code>, and from <code>request</code> the instruction, required skills, pay rules and target",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Build the review prompt with the checklist (below): only the changed sections, the instruction, what was left out, the required skills and the pay rules",
+                    "Call AI Core with the reviewer model; the tool <code>count_bytes</code> offered",
+                    "When asked, <code>count_bytes</code> returns each section's size in bytes (UTF-8, HTML tags included) and the model is called again",
+                    "Read the problems: section, the exact words, why",
+                    "Code marks each problem <code>by_model</code>: the words are new in this draft (the AI wrote them) or were there before (a person typed them)",
+                    "Add a log line"
+                  ]
+                },
+                "Writes: <code>problems</code>, <code>log</code>",
                 "Runs on: the reviewer model, a different one from the writer"
               ]
             },
             {
               "title": "Node <b>fix</b>",
               "why": [
-                "Gets: the draft and only the problems in the AI's own text",
-                "Does: fixes those and changes nothing else; something asked for but not allowed is left out, with the reason",
-                "Returns: the fixed sections and what the fix changed; rounds goes up by 1",
+                "Reads: <code>draft</code>, the problems with <code>by_model</code>, and <code>request</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Build the fix prompt: the draft and only the AI's own problems; fix these, change nothing else, leave out what isn't allowed with the reason",
+                    "Call AI Core with the writer model, the answer held to the JD schema",
+                    "Merge the fixed sections into the draft; record what changed in <code>fixed</code>; add any new left-out items",
+                    "Add 1 to <code>rounds</code>; add a log line"
+                  ]
+                },
+                "Writes: <code>draft</code>, <code>fixed</code>, <code>left_out</code>, <code>rounds</code>, <code>log</code>",
                 "Runs on: the writer model"
               ]
             },
             {
-              "title": "Edges",
+              "title": "Routing after review: <code>after_review</code> (code)",
               "why": [
-                "START → write → review",
-                "After review: problems in the AI's own text, fewer than 2 fixes and time left → fix → review again",
-                "Otherwise → END: no problems, 2 fixes done, or no time left (15 of the 20 seconds)",
-                "A problem still left is marked on its section, and its Accept stays off"
+                "Problems in the AI's own text, fewer than 2 fixes, and time for one more fix → fix",
+                "Otherwise → END; a problem still left goes back to CAP and keeps that section's Accept off"
+              ]
+            },
+            {
+              "title": "Back to CAP",
+              "why": [
+                "The changed sections, what was left out, the problems left, what the fixes changed, and the log"
               ]
             },
             {
@@ -276,15 +304,20 @@
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "G3: market research (agent)",
           "steps": [
             {
               "title": "The graph",
               "why": [
-                "Runs when the HR business partner asks, and every quarter; once per role and city, saved and reused",
-                "State: request (role names, job code titles, city, country, master skills, postings already read, allowed nearby cities), query, searches, facts, matched, read, counts"
+                "Endpoint <code>POST /ai/research</code>; runs when the HR business partner clicks Research now, and every quarter",
+                "Nodes: search → read → count → widen (only when needed) → search → … → END",
+                "The agent's part: widen, where the AI picks how to search next"
               ],
+              "code": {
+                "label": "State, routing and wiring:",
+                "text": "class ResearchState(TypedDict, total=False):\n    request: dict    # role names, job code titles, city, country, master skills,\n                     #   posting IDs already read, allowed nearby cities\n    query: dict      # the current search: titles, city, period\n    batch: list      # postings this search found, not read yet\n    searches: list   # each search, with the AI's reason when it widened\n    facts: list      # per posting: ID, skills, years, seniority, pay, same job\n    matched: int     # postings of the same job, with earlier runs\n    read: int        # postings read in this run\n    counts: dict     # skills and titles so far, for widen\n    log: list\n\ndef after_count(s: ResearchState) -> str:\n    if s[\"matched\"] >= 50:\n        return END\n    if len(s[\"searches\"]) < 4 and s[\"read\"] < 200:\n        return \"widen\"\n    return END       # too few: the result says so\n\ng = StateGraph(ResearchState)\ng.add_node(\"search\", search_node)\ng.add_node(\"read\", read_node)\ng.add_node(\"count\", count_node)\ng.add_node(\"widen\", widen_node)\ng.add_edge(START, \"search\")\ng.add_edge(\"search\", \"read\")\ng.add_edge(\"read\", \"count\")\ng.add_conditional_edges(\"count\", after_count, [\"widen\", END])\ng.add_edge(\"widen\", \"search\")\nresearch_graph = g.compile()",
+                "plain": true
+              },
               "figures": [
                 {
                   "src": "img/ai-g3.png",
@@ -297,67 +330,100 @@
             {
               "title": "Node <b>search</b>",
               "why": [
-                "Gets: the current search: titles, city, period",
-                "Does: calls the market data API (a read-only tool) and drops postings already read",
-                "Returns: new postings to read",
+                "Reads: <code>query</code>, and from <code>request</code> the posting IDs already read",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Call the market data API with the titles, city and period; read-only, the key comes from a service binding",
+                    "Drop postings already read, in earlier runs or in this one",
+                    "Add the search to <code>searches</code>, with the AI's reason when it came from widen"
+                  ]
+                },
+                "Writes: <code>batch</code>, <code>searches</code>",
                 "Runs on: code"
               ]
             },
             {
               "title": "Node <b>read</b>",
               "why": [
-                "Gets: about 20 postings per AI call",
-                "Does: pulls out facts: skills (matched to the skills library), responsibilities, years, seniority, pay, work model, and whether it's the same job as the role",
-                "Returns: facts per posting; the posting text is dropped",
+                "Reads: <code>batch</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Split the batch into groups of about 20 postings",
+                    "For each group, call AI Core with the posting text as data; the answer is held to the facts schema: skills matched to the skills library, responsibilities, years, seniority, pay, work model, and whether it's the same job as the role",
+                    "Drop the posting text; keep only the facts",
+                    "Add a log line per call"
+                  ]
+                },
+                "Writes: <code>facts</code>, <code>read</code>, <code>log</code>",
                 "Runs on: AI (SAP AI Core)"
               ]
             },
             {
               "title": "Node <b>count</b>",
               "why": [
-                "Gets: the facts just read",
-                "Does: adds the postings of the same job to those read before",
-                "Returns: matched and read so far",
+                "Reads: <code>facts</code>, <code>matched</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Add the postings of the same job to <code>matched</code>, with those from earlier runs",
+                    "Update <code>counts</code>: the skills and titles seen in postings of the same job, for widen"
+                  ]
+                },
+                "Writes: <code>matched</code>, <code>counts</code>",
                 "Runs on: code"
+              ]
+            },
+            {
+              "title": "Routing after count: <code>after_count</code> (code)",
+              "why": [
+                "50 or more of the same job → END",
+                "Fewer, with fewer than 4 searches and 200 postings read → widen",
+                "Otherwise → END; too few is a result too, and the HR Head sees it"
               ]
             },
             {
               "title": "Node <b>widen</b>",
               "why": [
-                "Gets: the counts so far and the options not yet tried; never posting text",
-                "Does: picks one, with a reason: a similar title seen in postings of the same job, a nearby city from Settings, or a longer period",
-                "Returns: the next search; code checks the pick was offered, otherwise takes the first untried option",
-                "Runs on: AI (SAP AI Core): the agent's choice"
+                "Reads: <code>counts</code>, <code>searches</code>, and from <code>request</code> the allowed nearby cities",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Code lists the options not tried yet: similar titles seen in postings of the same job, nearby cities from Settings, a longer period (180 days instead of 90)",
+                    "Call AI Core with the counts and the options only, never posting text; the answer: option, value, reason",
+                    "Code checks the pick was offered; if not, it takes the first untried option",
+                    "Build the next <code>query</code>; add a log line"
+                  ]
+                },
+                "Writes: <code>query</code>, <code>log</code>",
+                "Runs on: AI (SAP AI Core)"
               ]
             },
             {
-              "title": "Edges and limits",
-              "why": [
-                "START → search → read → count",
-                "After count: 50 or more of the same job, or budget used → END; under 50 and budget left → widen → search",
-                "Budget: at most 4 searches and 200 postings per role and city, so about 13 AI calls at most",
-                "Too few postings is a result too; the HR Head sees it"
-              ]
-            },
-            {
-              "title": "Output",
+              "title": "Back to CAP",
               "why": [
                 "Facts per posting (never the text), each search with its reason, and the count",
-                "CAP works out the shares and pay percentiles and keeps the results; G4 decides whether the HR Head must approve them first"
+                "CAP stores the facts, works out the shares and pay percentiles, keeps the results pending, and calls G4"
               ]
             }
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "G4: approval check (agent)",
           "steps": [
             {
               "title": "The graph",
               "why": [
-                "Runs at Approve and apply, when the HR business partner submits a master change, and when new market research results arrive",
-                "State: case (manager's version, master change or market results), original, new, policy and its version, comparison, decision, reason"
+                "Endpoint <code>POST /ai/approval</code>; runs at Approve and apply, at Submit for a master change, and when new market research results arrive",
+                "Nodes: decide ⇄ tools (only when the model calls a tool) → END",
+                "The agent's part: decide, where the AI chooses go ahead or the next level, and calls its tool when it needs to"
               ],
+              "code": {
+                "label": "State, routing and wiring:",
+                "text": "class ApprovalState(TypedDict, total=False):\n    case: str        # manager_version | master_change | market_results\n    original: dict   # the approved master, the last master the HR Head approved,\n                     #   or the last approved results\n    new: dict        # what the person submitted, or the new results\n    policy: dict     # text and version, from APPROVAL_POLICY\n    messages: list   # the conversation with the model, tool calls included\n    tool_rounds: int\n    decision: str    # APPROVED | PENDING_HR\n    reason: str\n    changes: list\n    log: list\n\ndef after_decide(s: ApprovalState) -> str:\n    return \"tools\" if s[\"messages\"][-1].get(\"tool_calls\") else END\n\ng = StateGraph(ApprovalState)\ng.add_node(\"decide\", decide_node)\ng.add_node(\"tools\", tools_node)\ng.add_edge(START, \"decide\")\ng.add_conditional_edges(\"decide\", after_decide, [\"tools\", END])\ng.add_edge(\"tools\", \"decide\")\napproval_graph = g.compile()",
+                "plain": true
+              },
               "figures": [
                 {
                   "src": "img/ai-g4.png",
@@ -370,47 +436,67 @@
             {
               "title": "Node <b>decide</b>",
               "why": [
-                "Gets: the case, the original and the new version, and the approval policy (text, in its prompt)",
-                "Does: calls <code>compare_sections</code>, reads what changed against the policy, and decides: go ahead or the next level",
-                "Returns: the decision, the reason, and the changes behind it",
+                "Reads: <code>case</code>, <code>policy</code>, <code>original</code>, <code>new</code>, <code>messages</code>, <code>tool_rounds</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "First call: build the messages: the policy text as the system prompt, the case, and the original and new versions as data",
+                    "After 3 tool rounds, don't call the model again: <code>PENDING_HR</code>, reason \"unsure\"",
+                    "Call AI Core with the reviewer model: the tool <code>compare_sections</code> offered, the answer held to decision, reason and changes",
+                    "A tool call stays in <code>messages</code>, and the routing sends it to tools",
+                    "An answer is read; one that doesn't fit becomes <code>PENDING_HR</code>, reason \"unsure\"",
+                    "Add a log line"
+                  ]
+                },
+                "Writes: <code>messages</code>, <code>decision</code>, <code>reason</code>, <code>changes</code>, <code>log</code>",
                 "Runs on: the reviewer model, a different one from the writer"
               ]
             },
             {
               "title": "Node <b>tools</b>",
               "why": [
-                "Runs <code>compare_sections</code>: code lists what changed in each section against the original, how similar it is and how much longer",
-                "Read-only; the AI decides what the numbers mean"
+                "Reads: the tool call in <code>messages</code>, <code>original</code>, <code>new</code>",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Run <code>compare_sections(original, new)</code>: for each section, changed or not, items added or removed, the similarity (embeddings) and the length growth",
+                    "Add the result to <code>messages</code> as the tool's answer; add 1 to <code>tool_rounds</code>"
+                  ]
+                },
+                "Writes: <code>messages</code>, <code>tool_rounds</code>",
+                "Runs on: code"
               ]
             },
             {
-              "title": "Edges and limits",
+              "title": "Routing after decide: <code>after_decide</code> (code)",
               "why": [
-                "START → decide",
-                "decide calls a tool → tools → decide again",
-                "decide answers → END",
-                "At most 3 tool rounds; an invalid answer, an error or \"unsure\" sends it to the next level"
+                "The model called a tool → tools → decide again",
+                "Otherwise → END"
               ]
             },
             {
-              "title": "Output",
+              "title": "Back to CAP",
               "why": [
-                "CAP stores the decision with the agent's reason and the policy version",
-                "Go ahead: applied, written to Job Profile Builder, or used; next level: the approver decides, with their own reason"
+                "The decision (<code>APPROVED</code> or <code>PENDING_HR</code>), the reason and the changes behind it",
+                "CAP stores them with the policy version in the audit log, then applies, writes or uses it, or sends it to the approver"
               ]
             }
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "G2: re-merge after a master change (workflow)",
           "steps": [
             {
               "title": "The graph",
               "why": [
-                "Runs when a new master becomes active (approved by the HR Head, or let through by G4)",
-                "State: the old master, the new master, one batch of managers' versions, results"
+                "Endpoint <code>POST /ai/merge</code>; runs when a new master becomes active, whether the HR Head approved it or G4 let it through",
+                "Nodes: split (one branch per manager's version) → rebase_one, at most 5 at a time → END"
               ],
+              "code": {
+                "label": "State, split and wiring:",
+                "text": "class MergeState(TypedDict):\n    old: dict        # the master the managers built on\n    new: dict        # the new active master\n    versions: list   # one batch of managers' versions\n    results: Annotated[list, operator.add]   # each branch adds its result\n\ndef split(s: MergeState) -> list[Send]:\n    return [Send(\"rebase_one\", {\"old\": s[\"old\"], \"new\": s[\"new\"], \"version\": v})\n            for v in s[\"versions\"]]\n\ng = StateGraph(MergeState)\ng.add_node(\"rebase_one\", rebase_one)\ng.add_conditional_edges(START, split, [\"rebase_one\"])\ng.add_edge(\"rebase_one\", END)\nmerge_graph = g.compile()     # run with config={\"max_concurrency\": 5}",
+                "plain": true
+              },
               "figures": [
                 {
                   "src": "img/ai-g2.png",
@@ -420,31 +506,37 @@
               ]
             },
             {
-              "title": "split",
+              "title": "<b>split</b>: the conditional edge from START (code)",
               "why": [
-                "Code (LangGraph's <code>Send</code>): one branch per manager's version, at most 5 at a time"
+                "One <code>Send</code> per manager's version; <code>max_concurrency</code> 5 keeps AI Core's limits"
               ]
             },
             {
               "title": "Node <b>rebase_one</b>",
               "why": [
-                "Gets: the old master, the new master and one manager's version",
-                "Does: a section only HR changed takes the new text, a section only the manager changed keeps theirs (code); where both changed, the AI proposes a merge and the reviewer checks it, without the fix loop",
-                "Returns: the moved version, one that needs the manager's choice (<code>NEEDS_REBASE</code>), or failed",
+                "Reads: <code>old</code>, <code>new</code> and one manager's version (its own branch state)",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Code compares the old master, the new master and the version, section by section",
+                    "A section only HR changed takes the new master's text; a section only the manager changed keeps theirs",
+                    "Where both changed, the merge prompt (writer model) proposes a merged text and lists the conflicts; the reviewer (reviewer model) checks it, without the fix loop",
+                    "Result: moved (nothing changed by both, no AI call), <code>NEEDS_REBASE</code> (a clash for the manager to confirm), or <code>FAILED</code> (caught, so the batch goes on)"
+                  ]
+                },
+                "Writes: <code>results</code>: each branch adds one",
                 "Runs on: code; the writer model only for clashes, the reviewer model to check"
               ]
             },
             {
-              "title": "Output",
+              "title": "Back to CAP",
               "why": [
-                "One result per version; a failed version doesn't stop the batch",
-                "A manager with a clash gets an email and a to-do"
+                "One result per version; CAP updates the versions, and a manager with a clash gets an email and a to-do"
               ]
             }
           ]
         },
         {
-          "group": "Step 1: the AI design",
           "title": "Models, speed and cost",
           "steps": [
             {
@@ -456,7 +548,14 @@
               ]
             },
             {
-              "title": "Speed: a draft within 20 seconds, measured in phase 1",
+              "title": "No LangChain",
+              "why": [
+                "Model calls go straight to SAP AI Core's orchestration: masking, content filter, JSON schema",
+                "LangSmith tracing stays off: it would send JD text outside the client's BTP account; each step's log goes to the audit log instead"
+              ]
+            },
+            {
+              "title": "Speed: a draft within 20 seconds, measured in phase 2",
               "why": [
                 "Writing, reviewing, tool rounds and fixes add up; the screen shows progress while it works"
               ]
@@ -470,7 +569,13 @@
               ]
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "jd-ai on your laptop",
+      "parts": [
         {
           "title": "Repositories, Python and packages",
           "steps": [
@@ -515,8 +620,7 @@
                 "plain": true
               }
             }
-          ],
-          "group": "Step 2: set up jd-ai on your laptop"
+          ]
         },
         {
           "title": "Alongside: SAP AI Core for the real model",
@@ -579,7 +683,7 @@
       ]
     },
     {
-      "n": 2,
+      "n": 3,
       "title": "jd-ai on BTP",
       "parts": [
         {
@@ -622,7 +726,7 @@
       ]
     },
     {
-      "n": 3,
+      "n": 4,
       "title": "The rest on BTP: CAP service, screen, router, roles",
       "short": "The rest on BTP",
       "parts": [
@@ -702,7 +806,7 @@
       ]
     },
     {
-      "n": 4,
+      "n": 5,
       "title": "Integration with SuccessFactors",
       "short": "SuccessFactors",
       "parts": [

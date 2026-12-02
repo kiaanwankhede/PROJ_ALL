@@ -8,7 +8,7 @@
 |---|---|
 | [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4.7 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
 | [`mockups/index.html`](mockups/index.html) | **Clickable mock screens** of the JD Workbench, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/>. They cover every screen for the hiring manager, HR, the recruiter and the talent acquisition admin, plus the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough, and market research. Hand-written HTML |
-| [`build/index.html`](build/index.html) | **Build plan** for Solution 2, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/build/>: 4 phases, AI first (jd-ai on your laptop, jd-ai on BTP, the rest on BTP, SuccessFactors), as short mini steps: who does it, why, and how where needed. Generated from `build/src/` by `python3 projects/jd-agent/build/src/render.py`; edit `build/src/steps/plan.json`, not the HTML. |
+| [`build/index.html`](build/index.html) | **Build plan** for Solution 2, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/build/>: 5 phases, AI first (the AI design, jd-ai on your laptop, jd-ai on BTP, the rest on BTP, SuccessFactors), as short mini steps: who does it, why, and how where needed. Generated from `build/src/` by `python3 projects/jd-agent/build/src/render.py`; edit `build/src/steps/plan.json`, not the HTML. |
 | `index.html` | Forwards the old project address to `design/` |
 | `README.md` | This summary of the design |
 | `project.json` | The project's details for the hub |
@@ -93,8 +93,8 @@ Sections C3.1 to C3.7 in tab 4 of the design (versions 4.3 to 4.7).
   - **G2, re-merge in parallel:** after a master change, one branch per manager's version (LangGraph `Send`), at most 5 at a time. The AI merges only sections both HR and the manager changed, and those versions go to the manager.
   - **G3, market research with a search step:** search the market data API (read-only), read postings into facts and, if fewer than 50 match, let the AI pick how to widen the search from allowed options (a similar title, a nearby city, a longer period), within 4 searches and 200 postings. The results wait for the HR Head.
   - Every model call still goes through AI Core orchestration. The graphs keep no state between requests, approvals stay in CAP rather than in LangGraph interrupts, and no traces leave the client's account (LangSmith off).
-  - G1 and G2 are workflows the code controls; only G3's widen step lets the AI choose the next action. The other AI steps stay single calls.
-- **Build plan (C3.7):** 4 phases, AI first: 1 jd-ai on your laptop (a fake model first, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks, S2 first), 2 jd-ai on BTP, 3 the rest on BTP (CAP service, screen, router, roles), 4 integration with SuccessFactors. Written as mini steps, one at a time, in the build plan (`build/`).
+  - G1 and G2 are workflows the code controls; G3's widen step and G4's decision let the AI choose the next action, only from options the code offers. The other AI steps stay single calls.
+- **Build plan (C3.7):** 5 phases, AI first: 1 the AI design (screens, approval flow, which graph runs when, each graph's nodes), 2 jd-ai on your laptop (a fake model first, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks, S2 first), 3 jd-ai on BTP, 4 the rest on BTP (CAP service, screen, router, roles), 5 integration with SuccessFactors. Written as mini steps, one at a time, in the build plan (`build/`).
 
 ## Solution 2: who builds it
 
@@ -170,8 +170,8 @@ Development uses a SuccessFactors test instance from day one (assumed on 28 Nove
 
 ## Next steps
 
-- **Where it stands (2 December 2026):** the design is at version 4.7, the clickable mock covers every screen, and the build is planned in 4 phases, AI first, written as mini steps one at a time. No code yet.
-- **Next:** phase 1, jd-ai on your laptop, one mini step at a time. Alongside: the BTP basics for AI Core (BTP developer) and the SuccessFactors checks, S2 first (SuccessFactors consultant).
+- **Where it stands (2 December 2026):** the design is at version 4.7, the clickable mock covers every screen, and the build is planned in 5 phases, AI first, written as mini steps one at a time; phase 1, the AI design, is written. No code yet.
+- **Next:** phase 2, jd-ai on your laptop, one mini step at a time. Alongside: the BTP basics for AI Core (BTP developer) and the SuccessFactors checks, S2 first (SuccessFactors consultant).
 - **Decisions for the client:** whether the quarterly market run reaches the HR Head as one batch; the original client brief, to add to tab 1. The other decisions the business must make are listed in tab 1 of the design.
 - **Later:** code, when it starts, goes in subfolders here, `jd-ai/` and `jd-app/`, one per repository in the plan.
 
@@ -237,4 +237,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Mock screens follow: no locked sections (sections marked "Changes go to HR" instead); the approval agent's reason on Apply, in the HR and HR Head approvals, the master change and market research; approvers must give a reason to approve or reject, and it goes in the audit log; the reviewer's sample problems use the byte count; settings show the approval policy text instead of section rules and similarity thresholds; the walkthrough is updated.
 - 2026-12-02: Phase 1 now starts with Step 1, the AI design: the four screens (JD by sections, reviewer problems, approve and apply, market research), the approval flow, LangGraph in short (state, node, edge, conditional edge, tool; workflow or agent), then G1, G3, G4 and G2, each with its graph and every node's input, work, output and model, and models, speed and cost. Step 2 is setting up jd-ai on the laptop. The build page can now group parts and nest sub-points. Design C3.6: every tool is read-only; G4's limit is 3 tool rounds.
 - 2026-12-02: Phone reading: the G1, G4 and G2 graphs are drawn top to bottom (G1 and G4 at phone width), the LangGraph explainer uses the vertical G1, and on phones each picture says it opens full size on tap.
+- 2026-12-02: The AI design is its own first tab; the other phases move one place right (2 jd-ai on your laptop, 3 jd-ai on BTP, 4 the rest on BTP, 5 SuccessFactors). The general LangGraph explanation is gone; instead: which graph runs when (with each jd-ai endpoint), and for G1, G3, G4 and G2 the state, routing and wiring code and every node's reads, inside steps, writes and model. Design C3.7 and its links follow the new numbers.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.
