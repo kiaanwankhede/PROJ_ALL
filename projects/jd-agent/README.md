@@ -216,4 +216,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: Step 1, part A: a shared password vault; the app gets its secrets from service bindings through VCAP_SERVICES, never from the vault.
 - 2026-12-02: Step 1, part B: create the dev subaccount, jd-agent-dev.
 - 2026-12-02: Step 1, part B: enable Cloud Foundry in the subaccount.
+- 2026-12-02: Step 1, part B: create the space dev and add the team.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.

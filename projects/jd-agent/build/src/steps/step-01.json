@@ -72,6 +72,13 @@
             "btp"
           ],
           "why": "Why: our apps run on Cloud Foundry (the screen, the CAP service and the AI service), and a new subaccount doesn't have it until you switch it on"
+        },
+        {
+          "title": "Create the space dev and add the team",
+          "who": [
+            "btp"
+          ],
+          "why": "Why: apps and services are deployed into a space; the CAP and AI developers need Space Developer rights there to deploy their parts and read the logs"
         }
       ]
     },
