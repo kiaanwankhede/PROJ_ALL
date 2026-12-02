@@ -174,6 +174,10 @@ def render_mini(n, mini):
             items = [f"<li>{frag(x, sw)}</li>" for x in subs]
             if s.get("how"):
                 items.append("<li><b>How:</b><ol>" + "".join(f"<li>{frag(x, sw)}</li>" for x in s["how"]) + "</ol></li>")
+            if s.get("code"):
+                c = s["code"]
+                notes = ("<ul>" + "".join(f"<li>{frag(x, sw)}</li>" for x in s.get("notes", [])) + "</ul>") if s.get("notes") else ""
+                items.append(f'<li><b>How:</b> {frag(c.get("label", ""), sw)}<pre><code>{html.escape(c.get("text", "").strip(chr(10)))}</code></pre>{notes}</li>')
             why = ("<ul>" + "".join(items) + "</ul>") if items else ""
             rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{why}</li>')
         out.append(f'<ul class="minis">{"".join(rows)}</ul>')
@@ -414,6 +418,8 @@ ul.minis .own { margin-left: 6px; }
 ul.minis ul { margin: 3px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.95rem; }
 ul.minis ol { margin: 3px 0 0; padding-left: 22px; display: grid; gap: 2px; color: var(--ink); }
 ul.minis ol code { font-size: 0.86em; }
+ul.minis li { min-width: 0; }
+ul.minis pre { margin: 6px 0; color: var(--ink); font-size: 0.8rem; max-width: 100%; overflow-x: auto; }
 """
 
 SCRIPT = r"""

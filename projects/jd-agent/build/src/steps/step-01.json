@@ -129,6 +129,30 @@
             "sf"
           ],
           "why": "Why: when our app calls SuccessFactors as the signed-in person, SuccessFactors looks them up by this ID; if IAS passes an email or another ID, those calls fail"
+        },
+        {
+          "title": "Write xs-security.json: the app's roles",
+          "who": [
+            "btp"
+          ],
+          "why": [
+            "Why: it lists what each person may do in our app (manager, HR, HR Head, recruiter, admin), and the CAP service checks these roles before every action",
+            "It also holds 2 technical roles: AI.Invoke (only the CAP service may call the AI service) and uaa.user (needed to call SuccessFactors as the signed-in person)",
+            "The CAP developer uses its role names in the CAP service"
+          ],
+          "code": {
+            "label": "a file at the root of the repository. Short version, only the manager; the full file repeats those lines for HR, HR Head, recruiter and admin:",
+            "text": "{\n  \"xsappname\": \"jd-agent\",\n  \"tenant-mode\": \"dedicated\",\n  \"scopes\": [\n    { \"name\": \"$XSAPPNAME.JD.Manager\", \"description\": \"Hiring manager\" },\n    { \"name\": \"$XSAPPNAME.AI.Invoke\",  \"description\": \"Technical: jd-srv calls jd-ai\" },\n    { \"name\": \"uaa.user\",              \"description\": \"Calls to SuccessFactors as the user\" }\n  ],\n  \"role-templates\": [\n    { \"name\": \"JD_Manager\",     \"scope-references\": [\"$XSAPPNAME.JD.Manager\"] },\n    { \"name\": \"Token_Exchange\", \"scope-references\": [\"uaa.user\"] }\n  ],\n  \"role-collections\": [\n    { \"name\": \"JD_Manager\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Manager\", \"$XSAPPNAME.Token_Exchange\"] }\n  ],\n  \"authorities\": [\"$XSAPPNAME.AI.Invoke\"],\n  \"oauth2-configuration\": { \"redirect-uris\": [\"http://localhost:5000/login/callback\"] }\n}"
+          },
+          "notes": [
+            "<b>xsappname:</b> the app's name in the login service; <code>$XSAPPNAME</code> is replaced with it, so our scope names never clash with another app's",
+            "<b>tenant-mode dedicated:</b> one client only",
+            "<b>scopes:</b> single permissions; the CAP service checks them (<code>@requires: 'JD.Manager'</code>)",
+            "<b>role-templates:</b> bundle scopes into roles; here one scope per role",
+            "<b>role-collections:</b> what an admin gives to people or IAS groups; each is its own role plus <code>Token_Exchange</code>",
+            "<b>authorities:</b> <code>AI.Invoke</code> goes only into tokens the CAP service fetches for itself, never to people",
+            "<b>redirect-uris:</b> where login sends you back; <code>localhost</code> for the local sign-in test, the deployed address comes from <code>mta.yaml</code>"
+          ]
         }
       ]
     },
