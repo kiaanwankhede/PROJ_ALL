@@ -74,6 +74,18 @@ def frag(text, where):
     return "".join(out)
 
 
+def sub_items(xs, sw):
+    """Sub-points: a line, or {"text": ..., "sub": [...]} for a line with its own sub-points."""
+    out = []
+    for x in xs:
+        if isinstance(x, dict):
+            inner = "".join(f"<li>{frag(y, sw)}</li>" for y in x.get("sub", []))
+            out.append(f'<li>{frag(x.get("text", ""), sw)}' + (f"<ul>{inner}</ul>" if inner else "") + "</li>")
+        else:
+            out.append(f"<li>{frag(x, sw)}</li>")
+    return out
+
+
 def render_steps(steps, w):
     """Mini steps: one bullet each, with who does it; under it the why lines, a numbered how,
     and an example file with notes."""
@@ -86,7 +98,7 @@ def render_steps(steps, w):
         who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
         subs = s.get("why") or []
         subs = [subs] if isinstance(subs, str) else subs
-        items = [f"<li>{frag(x, sw)}</li>" for x in subs]
+        items = sub_items(subs, sw)
         if s.get("how"):
             items.append("<li><b>How:</b><ol>" + "".join(f"<li>{frag(x, sw)}</li>" for x in s["how"]) + "</ol></li>")
         if s.get("code"):
@@ -119,10 +131,17 @@ def render_phase(ph):
     n = ph["n"]
     w = f"phase {n}"
     out = [f'<section id="phase-{n}"><div class="chapter-head"><span class="num b">{n}</span><div><h2>{frag(ph["title"], w)}</h2></div></div>']
+    group = None
     for part in ph.get("parts", []):
+        # parts with the same "group" (e.g. "Step 1: the AI design") sit under one heading
+        g = part.get("group")
+        if g and g != group:
+            out.append(f'<div class="part group-head"><h3 class="mini-part group">{frag(g, w)}</h3></div>')
+        group = g
         steps = part.get("steps", [])
         figs = "".join(render_figure(f, w) for f in part.get("figures", []))
-        out.append(f'<div class="part"><h3 class="mini-part{"" if steps else " todo"}">{frag(part.get("title", ""), w)}</h3>'
+        cls = "mini-part" + ("" if steps else " todo") + (" sub" if g else "")
+        out.append(f'<div class="part"><h3 class="{cls}">{frag(part.get("title", ""), w)}</h3>'
                    + (render_steps(steps, w) if steps else "") + figs + "</div>")
     out.append("</section>")
     return "\n".join(out)
@@ -203,6 +222,11 @@ main.content > .otp-mobile { margin-bottom: -36px; }
 main.content > section { scroll-margin-top: 70px; }
 h3.mini-part { font-size: 1.05rem; margin: 4px 0 0; }
 h3.mini-part.todo { color: var(--muted); font-weight: 600; }
+h3.mini-part.group { font-size: 1.25rem; color: var(--accent); }
+.part.group-head { margin-bottom: -6px; }
+h3.mini-part.sub { font-size: 1rem; }
+.side a.h4, .otp-mobile a.h4 { padding-left: 24px; font-size: 0.8rem; }
+ul.minis ul ul { margin-top: 2px; font-size: 0.95em; }
 ul.minis { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 ul.minis li { min-width: 0; }
 ul.minis .own { margin-left: 6px; }
@@ -231,7 +255,7 @@ SCRIPT = r"""
     watched.push(s);
     s.querySelectorAll('.part > h3').forEach(function (h3, i) {
       if (!h3.id) h3.id = s.id + '-' + (i + 1);
-      html += '<a href="#' + h3.id + '" class="h3" data-id="' + h3.id + '">' + esc(h3.textContent.trim()) + '</a>';
+      html += '<a href="#' + h3.id + '" class="' + (h3.classList.contains('sub') ? 'h4' : 'h3') + '" data-id="' + h3.id + '">' + esc(h3.textContent.trim()) + '</a>';
       watched.push(h3);
     });
   });

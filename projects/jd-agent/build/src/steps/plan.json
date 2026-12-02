@@ -5,13 +5,17 @@
       "title": "jd-ai on your laptop",
       "parts": [
         {
-          "title": "The AI features",
+          "group": "Step 1: the AI design",
+          "title": "The screens",
           "steps": [
             {
-              "title": "The JD is shown by its SuccessFactors sections, current next to proposed",
+              "title": "Screen 1: the JD, by its SuccessFactors sections",
               "why": [
                 "Text sections: Summary, Job description, Header, Footer (at most 4,000 bytes each); the AI rewrites the text",
                 "Library sections such as Responsibilities, Skills, Competencies, Education: the AI adds or removes items; the shared library itself is never changed",
+                "<b>Apply my prompt:</b> one prompt for the whole JD; the AI decides which sections to change, unless the prompt names them; the others show \"No change\"",
+                "<b>Enrich</b> with market research: keep the JD, add what similar postings expect",
+                "<b>Rewrite</b> with market research: a new JD from what similar postings expect",
                 "Accept or Discard each section, or Accept all"
               ],
               "figures": [
@@ -23,66 +27,7 @@
               ]
             },
             {
-              "title": "<b>Apply my prompt:</b> one prompt for the whole JD",
-              "why": [
-                "The AI decides which sections to change, unless the prompt names them",
-                "Sections it leaves alone show \"No change\""
-              ]
-            },
-            {
-              "title": "<b>Enrich</b> or <b>Rewrite</b> with market research",
-              "why": [
-                "Enrich: keep the JD, add what similar postings expect",
-                "Rewrite: a new JD from what similar postings expect"
-              ]
-            },
-            {
-              "title": "G3 market research: an agent, run once per role",
-              "why": [
-                "Searches similar postings (title, location, level)",
-                "Fewer than 50 found: the AI widens the search (related titles, nearby cities), within a budget",
-                "Then the AI lists what they share: skills, responsibilities, pay",
-                "Saved for the role and reused by every Enrich and Rewrite; G4 decides whether the HR Head must see new results first"
-              ]
-            },
-            {
-              "title": "G1 write and review: a workflow",
-              "why": [
-                "One AI call writes the changed sections",
-                "The writer has a tool, <code>search_library</code>: it finds items in the shared library, so library sections get only items that exist",
-                "An AI reviewer checks them, on a different model from the writer; no rules in code",
-                "Problems found: the AI fixes them, at most twice"
-              ],
-              "figures": [
-                {
-                  "src": "img/ai-flow.png",
-                  "narrow": true,
-                  "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
-                  "caption": "How they run: G3 once per role, G1 for every change."
-                }
-              ]
-            },
-            {
-              "title": "What the reviewer checks",
-              "why": [
-                "No promises of pay, bonuses, raises, rewards, stock, benefits or promotion (not checked on the master)",
-                "Inclusive wording: nothing about age, gender, nationality or family",
-                "The salary range is shown where the law requires it",
-                "All required skills are still there",
-                "Your prompt was followed; something left out for a reason isn't a problem",
-                "Each text section is at most 4,000 bytes, HTML tags included: its tool, <code>count_bytes</code>, counts them; the AI decides",
-                "Not checked here: library items (the writer's tool), who must approve (G4), JSON shape, personal data and harmful content (SAP AI Core)"
-              ],
-              "figures": [
-                {
-                  "src": "img/ai-reviewer.png",
-                  "alt": "Three cards. What the reviewer gets: only the changed sections, your prompt, what the writer left out and why, the required skills, the pay rules for the job's country, and whether it is a manager's version or the master. What it checks: no promises, inclusive wording, salary range where the law requires it, required skills still there, your prompt followed, and each text section at most 4,000 bytes using the count_bytes tool. What it returns: a list of problems, each with the section, the exact words, why, and whether the AI wrote it or a person typed it. Then: no problems, shown with Accept on; problems in the AI's own text, fixed at most twice and checked again; typed by a person or left after 2 fixes, marked in red with Accept off.",
-                  "caption": "What the reviewer gets, checks and returns. Sample text."
-                }
-              ]
-            },
-            {
-              "title": "When the reviewer finds a problem",
+              "title": "Screen 2: when the reviewer finds a problem",
               "why": [
                 "Fixed by the AI: listed under the section; Accept stays on",
                 "Your prompt asked for something not allowed (for example a joining bonus): left out, with the reason",
@@ -103,30 +48,67 @@
               ]
             },
             {
-              "title": "G4 approval check: an agent that decides who else must approve, with the reason",
+              "title": "Screen 3: approve and apply",
               "why": [
-                "The person who makes the change signs off; G4 decides whether the next level must sign off too",
-                "A manager's version: the HR business partner. A master change: the HR Head. New market research results: the HR Head",
-                "Goes to the next level for: scope of responsibilities, required skills, education or experience, legal text (Header, Footer, Employment conditions), far from the original, a new role's first master, new skills or pay changes in research, or when unsure",
-                "Compares with the original every time, never with the previous draft: the approved master (for a master change, the last one the HR Head approved; for research, the last approved results)",
-                "Its tool, <code>compare_sections</code>, lists what changed in each section and how far it is from the original; the AI decides",
-                "Runs on a different model from the writer",
-                "Approvers give a reason to approve or reject; the audit log keeps the agent's reason, the approver's reason and the policy version",
-                "The approval policy is text in its prompt: the HR Head owns it, legal approves changes to it",
-                "No locked sections: managers can change any section; a change to the legal text always goes to HR"
+                "The manager's Approve is their sign-off; G4 decides whether the HR business partner must approve too, and says why",
+                "Nothing HR must see: applied to the requisitions at once; the reason goes in the audit log",
+                "Something HR must see: sent to the HR business partner, who approves or rejects with their own reason"
               ],
               "figures": [
                 {
                   "src": "img/ai-approval-screen.png",
                   "alt": "Three cards after a hiring manager clicks Approve and apply. A small change: applied to 3 requisitions with no HR approval needed, because only the Summary wording and one nice-to-have skill changed. A change HR must approve: sent to the HR business partner, because Responsibilities now include 'Lead a team of 5 developers', which widens the role's scope and may change its grade. The HR business partner's view: the same reason, the change, a box for their own reason, and Approve or Reject.",
                   "caption": "Both outcomes for a manager, and what the HR business partner sees. Sample text."
-                },
+                }
+              ]
+            },
+            {
+              "title": "Screen 4: market research results",
+              "why": [
+                "How the search went (G3): each search, and the AI's reason when it widened",
+                "What similar postings share: skills, responsibilities, pay; gaps against the master",
+                "G4's decision: a role's first results, new skills or gaps, or a pay change go to the HR Head, with the reason"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-research-screen.png",
+                  "alt": "Market research screen for Senior SAP BTP Developer in Pune. How the search went: 23 postings of the same job, then the AI added a similar title (48), then a nearby city, Mumbai (61, enough), each with its reason; 3 of at most 4 searches, 6 AI calls. What similar postings share: SAP BTP 92%, CAP 70%, Python 64%, SuccessFactors 57%; pay 22 to 35 lakh rupees; gap: Python is missing from the master. G4 sent the results to the HR Head because they are the role's first results; the HR Head gives a reason and approves or rejects.",
+                  "caption": "Market research for one role and city, and G4's decision. Sample numbers."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "The approval flow",
+          "steps": [
+            {
+              "title": "The person who makes the change signs off; G4 decides whether the next level must sign off too",
+              "why": [
+                "A manager's version: the HR business partner",
+                "A master change: the HR Head",
+                "New market research results: the HR Head"
+              ],
+              "figures": [
                 {
                   "src": "img/ai-approval-flow.png",
                   "narrow": true,
                   "alt": "Flow: a hiring manager approving their version, an HR business partner approving a master change, or new market research results all go to G4, the approval check, on a different model from the writer, with the policy in its prompt owned by the HR Head. Its tool compare_sections compares with the original every time. The AI decides with the reason: nothing important goes ahead; important or unsure goes to the next level, the HR business partner for a manager's version or the HR Head for a master or results, who approves or rejects with a reason. The audit log keeps the agent's reason, the approver's reason and the policy version.",
                   "caption": "G4 for all three cases."
-                },
+                }
+              ]
+            },
+            {
+              "title": "When it goes to the next level",
+              "why": [
+                "Scope of responsibilities (team size, budget, seniority), required skills, education or experience",
+                "Legal text: Header, Footer, Employment conditions; there are no locked sections, so managers can change any section, but these always go to HR",
+                "Far from the original, or a new role's first master",
+                "Market research: a role's first results, new skills or gaps, or a pay change",
+                "When unsure"
+              ],
+              "figures": [
                 {
                   "src": "img/ai-approval-policy.png",
                   "alt": "Table of G4's policy for a hiring manager's version, the role master and market research results: when it goes ahead, when it is sent for approval and to whom, what it is compared with every time, why the master is stricter, and who watches what went ahead without them.",
@@ -135,12 +117,340 @@
               ]
             },
             {
-              "title": "Who uses it",
+              "title": "Compared with the original every time, never with the previous draft",
+              "why": [
+                "A manager's version: the approved master",
+                "A master change: the last master the HR Head approved",
+                "Market research: the last approved results",
+                "So many small changes add up and can't slip past HR"
+              ]
+            },
+            {
+              "title": "Reasons and the policy",
+              "why": [
+                "Approvers give a reason to approve or reject",
+                "The audit log keeps the agent's reason, the approver's reason and the policy version",
+                "The approval policy is text in G4's prompt: the HR Head owns it, legal approves changes to it"
+              ]
+            },
+            {
+              "title": "Who uses what",
               "why": [
                 "Hiring manager: their own version, applied to their requisitions",
                 "HR business partner: the role master, and market research (on demand; it also runs every quarter)",
                 "HR Head: decides what G4 sends; sees in their reports what went ahead without them",
                 "SAP's own Enhance Job Description works only on a requisition; Accept replaces the text with no approval"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "LangGraph in short",
+          "steps": [
+            {
+              "title": "A graph is state, nodes and edges",
+              "why": [
+                "<b>State:</b> one dict every node reads and updates; it lives for one request, then it's gone (no checkpointer)",
+                "<b>Node:</b> a Python function: gets the state, returns only what it changes; an AI node calls SAP AI Core, a code node doesn't",
+                "<b>Edge:</b> which node runs next",
+                "<b>Conditional edge:</b> a small function reads the state and picks the next node",
+                "<b>Tool:</b> a function the AI may call inside a node; code measures or looks up, the AI decides"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-langgraph.png",
+                  "alt": "How a LangGraph graph works, using G1: START, write, review, fix and END, with five parts explained: state (one dict for one request), node (a Python function), edge (which node runs next), conditional edge (a function that picks the next node), tool (a function the AI may call inside a node), and workflow or agent.",
+                  "caption": "The five parts of a graph, with G1 as the example."
+                }
+              ]
+            },
+            {
+              "title": "Workflow or agent",
+              "why": [
+                "Workflow: code decides every path: G1 write and review, G2 re-merge",
+                "Agent: the AI picks the next step, only from options code offers: G3 (how to widen the search), G4 (go ahead or the next level)",
+                "Limits are in code, not in prompts; LangGraph's recursion limit stops any loop the counters miss"
+              ]
+            },
+            {
+              "title": "How the graphs connect",
+              "why": [
+                "Apply my prompt goes straight to G1",
+                "Enrich and Rewrite use G3's saved results, then G1",
+                "Approve and apply, a master change and new research results go to G4",
+                "A new active master starts G2, which moves the managers' versions onto it"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-flow.png",
+                  "narrow": true,
+                  "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
+                  "caption": "How they run: G3 once per role, G1 for every change."
+                }
+              ]
+            },
+            {
+              "title": "No LangChain",
+              "why": [
+                "Model calls go straight to SAP AI Core's orchestration: masking, content filter, JSON schema",
+                "LangSmith tracing stays off: it would send JD text outside the client's BTP account; each step's log goes to the audit log instead"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "G1: write and review (workflow)",
+          "steps": [
+            {
+              "title": "The graph",
+              "why": [
+                "Runs for Apply my prompt, Enrich and Rewrite, on a manager's version or the master",
+                "State: request (mode, sections, prompt, required skills, market research), draft, left_out, problems, fixed, rounds, deadline"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-g1.png",
+                  "alt": "G1 graph: START, then write (AI, writer model, tool search_library), then review (AI, reviewer model, tool count_bytes). From review: problems in the AI's own text with fewer than 2 fixes and time left go to fix (AI, writer model, only those problems) and back to review; no problems, 2 fixes done or no time left go to END.",
+                  "caption": "G1: write, review, fix."
+                }
+              ]
+            },
+            {
+              "title": "Node <b>write</b>",
+              "why": [
+                "Gets: the JD's sections, your prompt, the mode (prompt, enrich or rewrite), the required skills, and for Enrich and Rewrite the approved market research",
+                "Does: picks the sections to change (or the ones you named) and writes them in one AI call; for library sections it calls <code>search_library</code> and uses only items that exist; leaves out what isn't allowed, with the reason",
+                "Returns: the changed sections as JSON, and what it left out",
+                "Runs on: the writer model"
+              ]
+            },
+            {
+              "title": "Node <b>review</b>",
+              "why": [
+                "Gets: only the changed sections, your prompt, what was left out, the required skills, the pay rules for the country, and whether it's the master or a manager's version",
+                "Does: checks the 6 items below; calls <code>count_bytes</code> for the length",
+                "Returns: a list of problems: the section, the exact words, why, and whether the AI wrote it or a person typed it",
+                "Runs on: the reviewer model, a different one from the writer"
+              ]
+            },
+            {
+              "title": "Node <b>fix</b>",
+              "why": [
+                "Gets: the draft and only the problems in the AI's own text",
+                "Does: fixes those and changes nothing else; something asked for but not allowed is left out, with the reason",
+                "Returns: the fixed sections and what the fix changed; rounds goes up by 1",
+                "Runs on: the writer model"
+              ]
+            },
+            {
+              "title": "Edges",
+              "why": [
+                "START → write → review",
+                "After review: problems in the AI's own text, fewer than 2 fixes and time left → fix → review again",
+                "Otherwise → END: no problems, 2 fixes done, or no time left (15 of the 20 seconds)",
+                "A problem still left is marked on its section, and its Accept stays off"
+              ]
+            },
+            {
+              "title": "What the reviewer checks",
+              "why": [
+                "No promises of pay, bonuses, raises, rewards, stock, benefits or promotion (not checked on the master)",
+                "Inclusive wording: nothing about age, gender, nationality or family",
+                "The salary range is shown where the law requires it",
+                "All required skills are still there",
+                "Your prompt was followed; something left out for a reason isn't a problem",
+                "Each text section is at most 4,000 bytes, HTML tags included: <code>count_bytes</code> counts them, the AI decides",
+                "Not checked here: library items (the writer's tool), who must approve (G4), JSON shape, personal data and harmful content (SAP AI Core)"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-reviewer.png",
+                  "alt": "Three cards. What the reviewer gets: only the changed sections, your prompt, what the writer left out and why, the required skills, the pay rules for the job's country, and whether it is a manager's version or the master. What it checks: no promises, inclusive wording, salary range where the law requires it, required skills still there, your prompt followed, and each text section at most 4,000 bytes using the count_bytes tool. What it returns: a list of problems, each with the section, the exact words, why, and whether the AI wrote it or a person typed it. Then: no problems, shown with Accept on; problems in the AI's own text, fixed at most twice and checked again; typed by a person or left after 2 fixes, marked in red with Accept off.",
+                  "caption": "What the reviewer gets, checks and returns. Sample text."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "G3: market research (agent)",
+          "steps": [
+            {
+              "title": "The graph",
+              "why": [
+                "Runs when the HR business partner asks, and every quarter; once per role and city, saved and reused",
+                "State: request (role names, job code titles, city, country, master skills, postings already read, allowed nearby cities), query, searches, facts, matched, read, counts"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-g3.png",
+                  "alt": "G3 graph: START, then search (code, market data API, read-only, drops postings already read), then read (AI, about 20 postings a call, facts per posting and whether it is the same job), then count (code, adds the postings of the same job). From count: 50 or more or budget used goes to END; under 50 with budget left goes to widen (AI picks the next search from the options code offers) and back to search.",
+                  "caption": "G3: search, read, count, widen.",
+                  "narrow": true
+                }
+              ]
+            },
+            {
+              "title": "Node <b>search</b>",
+              "why": [
+                "Gets: the current search: titles, city, period",
+                "Does: calls the market data API (a read-only tool) and drops postings already read",
+                "Returns: new postings to read",
+                "Runs on: code"
+              ]
+            },
+            {
+              "title": "Node <b>read</b>",
+              "why": [
+                "Gets: about 20 postings per AI call",
+                "Does: pulls out facts: skills (matched to the skills library), responsibilities, years, seniority, pay, work model, and whether it's the same job as the role",
+                "Returns: facts per posting; the posting text is dropped",
+                "Runs on: AI (SAP AI Core)"
+              ]
+            },
+            {
+              "title": "Node <b>count</b>",
+              "why": [
+                "Gets: the facts just read",
+                "Does: adds the postings of the same job to those read before",
+                "Returns: matched and read so far",
+                "Runs on: code"
+              ]
+            },
+            {
+              "title": "Node <b>widen</b>",
+              "why": [
+                "Gets: the counts so far and the options not yet tried; never posting text",
+                "Does: picks one, with a reason: a similar title seen in postings of the same job, a nearby city from Settings, or a longer period",
+                "Returns: the next search; code checks the pick was offered, otherwise takes the first untried option",
+                "Runs on: AI (SAP AI Core): the agent's choice"
+              ]
+            },
+            {
+              "title": "Edges and limits",
+              "why": [
+                "START → search → read → count",
+                "After count: 50 or more of the same job, or budget used → END; under 50 and budget left → widen → search",
+                "Budget: at most 4 searches and 200 postings per role and city, so about 13 AI calls at most",
+                "Too few postings is a result too; the HR Head sees it"
+              ]
+            },
+            {
+              "title": "Output",
+              "why": [
+                "Facts per posting (never the text), each search with its reason, and the count",
+                "CAP works out the shares and pay percentiles and keeps the results; G4 decides whether the HR Head must approve them first"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "G4: approval check (agent)",
+          "steps": [
+            {
+              "title": "The graph",
+              "why": [
+                "Runs at Approve and apply, when the HR business partner submits a master change, and when new market research results arrive",
+                "State: case (manager's version, master change or market results), original, new, policy and its version, comparison, decision, reason"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-g4.png",
+                  "alt": "G4 graph: START, then decide (AI, reviewer model, approval policy in its prompt). When it calls a tool, tools runs compare_sections (code: what changed against the original) and returns to decide. When it answers go ahead or next level with the reason, it goes to END.",
+                  "caption": "G4: decide and its tool."
+                }
+              ]
+            },
+            {
+              "title": "Node <b>decide</b>",
+              "why": [
+                "Gets: the case, the original and the new version, and the approval policy (text, in its prompt)",
+                "Does: calls <code>compare_sections</code>, reads what changed against the policy, and decides: go ahead or the next level",
+                "Returns: the decision, the reason, and the changes behind it",
+                "Runs on: the reviewer model, a different one from the writer"
+              ]
+            },
+            {
+              "title": "Node <b>tools</b>",
+              "why": [
+                "Runs <code>compare_sections</code>: code lists what changed in each section against the original, how similar it is and how much longer",
+                "Read-only; the AI decides what the numbers mean"
+              ]
+            },
+            {
+              "title": "Edges and limits",
+              "why": [
+                "START → decide",
+                "decide calls a tool → tools → decide again",
+                "decide answers → END",
+                "At most 3 tool rounds; an invalid answer, an error or \"unsure\" sends it to the next level"
+              ]
+            },
+            {
+              "title": "Output",
+              "why": [
+                "CAP stores the decision with the agent's reason and the policy version",
+                "Go ahead: applied, written to Job Profile Builder, or used; next level: the approver decides, with their own reason"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "G2: re-merge after a master change (workflow)",
+          "steps": [
+            {
+              "title": "The graph",
+              "why": [
+                "Runs when a new master becomes active (approved by the HR Head, or let through by G4)",
+                "State: the old master, the new master, one batch of managers' versions, results"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-g2.png",
+                  "alt": "G2 graph: from START, a split sends one branch per manager's version, at most 5 at a time, to rebase_one; every branch goes to END, which collects one result per version.",
+                  "caption": "G2: one branch per manager's version."
+                }
+              ]
+            },
+            {
+              "title": "split",
+              "why": [
+                "Code (LangGraph's <code>Send</code>): one branch per manager's version, at most 5 at a time"
+              ]
+            },
+            {
+              "title": "Node <b>rebase_one</b>",
+              "why": [
+                "Gets: the old master, the new master and one manager's version",
+                "Does: a section only HR changed takes the new text, a section only the manager changed keeps theirs (code); where both changed, the AI proposes a merge and the reviewer checks it, without the fix loop",
+                "Returns: the moved version, one that needs the manager's choice (<code>NEEDS_REBASE</code>), or failed",
+                "Runs on: code; the writer model only for clashes, the reviewer model to check"
+              ]
+            },
+            {
+              "title": "Output",
+              "why": [
+                "One result per version; a failed version doesn't stop the batch",
+                "A manager with a clash gets an email and a to-do"
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Step 1: the AI design",
+          "title": "Models, speed and cost",
+          "steps": [
+            {
+              "title": "Two models",
+              "why": [
+                "One writes: G1's write and fix, G2's merges",
+                "A different one reviews and decides approvals: G1's review, G4",
+                "So one model's blind spot isn't repeated"
               ]
             },
             {
@@ -150,19 +460,17 @@
               ]
             },
             {
-              "title": "LangGraph runs G1, G3 and G4; no LangChain",
+              "title": "Cost",
               "why": [
-                "Model calls go straight to SAP AI Core; LangSmith tracing off",
-                "Two models: one writes; a different one reviews and decides approvals"
+                "One research run: about 7–12 AI calls, once per role",
+                "Each prompt: about 2 (write and review), 1 more for each tool round, 2 more per fix",
+                "Each approval check: about 2"
               ]
-            },
-            {
-              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 1 more for each tool round, 2 more per fix; about 2 per approval check"
             }
           ]
         },
         {
-          "title": "The AI service",
+          "title": "Repositories, Python and packages",
           "steps": [
             {
               "title": "Get two GitHub repositories, with admin rights: jd-app and jd-ai",
@@ -205,7 +513,8 @@
                 "plain": true
               }
             }
-          ]
+          ],
+          "group": "Step 2: set up jd-ai on your laptop"
         },
         {
           "title": "Alongside: SAP AI Core for the real model",
