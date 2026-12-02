@@ -13,6 +13,13 @@
                 "Text sections: Summary, Job description, Header, Footer (at most 4,000 bytes each); the AI rewrites the text",
                 "Library sections such as Responsibilities, Skills, Competencies, Education: the AI adds or removes items; the shared library itself is never changed",
                 "Accept or Discard each section, or Accept all"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-screen.png",
+                  "alt": "Sketch of the JD screen: a prompt box with Apply my prompt, Enrich with market research and Rewrite with market research; below it each SuccessFactors section with its current and proposed text and Accept or Discard. The sample prompt 'Make the summary shorter and add Python' changed only Summary and Skills; Responsibilities and Education show No change.",
+                  "caption": "The JD screen. Sample: \"Make the summary shorter and add Python\" changed 2 of 4 sections."
+                }
               ]
             },
             {
@@ -35,15 +42,63 @@
                 "Searches similar postings (title, location, level)",
                 "Fewer than 50 found: the AI widens the search (related titles, nearby cities), within a budget",
                 "Then the AI lists what they share: skills, responsibilities, pay",
-                "Saved for the role; the next enrich or rewrite reuses it"
+                "Saved for the role; once the HR Head approves it, every Enrich and Rewrite reuses it"
               ]
             },
             {
               "title": "G1 write and review: a workflow",
               "why": [
                 "One AI call writes the changed sections",
+                "The writer has a tool, <code>search_library</code>: it finds items in the shared library, so library sections get only items that exist",
                 "An AI reviewer checks them; no rules in code",
-                "Problems found: the AI fixes them, at most twice"
+                "The reviewer has a tool, <code>count_bytes</code>: each changed text section's size in bytes, HTML tags included; over 4,000 is a problem",
+                "Problems found: the AI fixes them, at most twice",
+                "Locked sections never go to the AI"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-flow.png",
+                  "narrow": true,
+                  "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
+                  "caption": "How they run: G3 once per role, G1 for every change."
+                }
+              ]
+            },
+            {
+              "title": "When the reviewer finds a problem",
+              "why": [
+                "Fixed by the AI: listed under the section; Accept stays on",
+                "Your prompt asked for something not allowed (for example a joining bonus): left out, with the reason",
+                "A problem left after 2 fixes: marked in red; Accept is off for that section until you change the text (the reviewer checks it again) or HR overrules a false alarm (kept in the audit log); or discard the section",
+                "Accept all skips a section with a problem left"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-review-screen.png",
+                  "alt": "Sketch of a hiring manager's version after the prompt 'Make it catchier and mention the joining bonus'. Summary: changed, with an amber note that the joining bonus was left out because a JD can't promise pay or rewards. Job description: changed, with a green note that the AI fixed 'young team' and a red note that 'digital natives' is a problem left after 2 fixes; its Accept is off, with Change the text, Ask HR to overrule and Discard. Responsibilities and Skills: No change.",
+                  "caption": "A hiring manager's version. Sample: 2 problems fixed, 1 left (Job description)."
+                },
+                {
+                  "src": "img/ai-review-flow.png",
+                  "alt": "Flow: your prompt and the current sections go to the AI writer (one call), then the AI reviewer checks each changed section against the checklist in its prompt. Problems with fewer than 2 fixes go to the AI fix, which leaves out anything asked for that isn't allowed, and back to the reviewer. No problems: shown with Accept on. A problem left after 2 fixes: shown marked, Accept off; you change the text and the reviewer checks it again, HR overrules a false alarm (kept in the audit log), or you discard the section.",
+                  "caption": "The reviewer's outcomes."
+                }
+              ]
+            },
+            {
+              "title": "Who uses it and who approves",
+              "why": [
+                "Hiring manager: their own version, applied to their requisitions; the HR business partner approves first only for a big change",
+                "HR business partner: the role master; the HR Head approves every change before it goes to Job Profile Builder",
+                "Market research: the HR business partner runs it (also every quarter); the HR Head approves the results once",
+                "SAP's own Enhance Job Description works only on a requisition; Accept replaces the text with no approval"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-approvals.png",
+                  "alt": "Four lanes. SuccessFactors today: a recruiter or hiring manager with the AI permission clicks Enhance on a requisition, accepts, and the text is replaced at once with no approval of its own. Our design, a hiring manager's version: the manager uses prompt, enrich or rewrite; a big change is approved first by the HR business partner, then the manager approves and it is applied to their requisitions. The role master: the HR business partner changes it, the HR Head approves, then it is written to Job Profile Builder. Market research, once per role: the HR business partner runs it, also every quarter, the HR Head approves the results, then everyone's Enrich and Rewrite use them.",
+                  "caption": "Who enhances a JD and who approves it."
+                }
               ]
             },
             {
@@ -53,20 +108,7 @@
               ]
             },
             {
-              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 2 more per fix"
-            }
-          ],
-          "figures": [
-            {
-              "src": "img/ai-screen.png",
-              "alt": "Sketch of the JD screen: a prompt box with Apply my prompt, Enrich with market research and Rewrite with market research; below it each SuccessFactors section with its current and proposed text and Accept or Discard. The sample prompt 'Make the summary shorter and add Python' changed only Summary and Skills; Responsibilities and Education show No change.",
-              "caption": "The JD screen. Sample: \"Make the summary shorter and add Python\" changed 2 of 4 sections."
-            },
-            {
-              "src": "img/ai-flow.png",
-              "narrow": true,
-              "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
-              "caption": "How they run: G3 once per role, G1 for every change."
+              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 1 more for each tool round, 2 more per fix"
             }
           ]
         },

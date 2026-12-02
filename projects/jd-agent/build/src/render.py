@@ -1,8 +1,8 @@
 """Render the JD Agent build plan (Solution 2) from steps/plan.json.
 
 The plan has 4 phases. Each phase has parts, and each part has mini steps: one line with who does it,
-then short sub-points (why, how, an example file with notes). A part can also show images (figures,
-from build/img). The page uses the design document's styles.
+then short sub-points (why, how, an example file with notes). A mini step or a part can also show
+images (figures, from build/img). The page uses the design document's styles.
 steps/ also holds the earlier 25-step research (step-NN.json, prep-*.json, cap-steps.json): source
 material for new mini steps, not shown on the page.
 Output: projects/jd-agent/build/index.html. Run: python3 projects/jd-agent/build/src/render.py
@@ -95,7 +95,8 @@ def render_steps(steps, w):
             lead = "" if c.get("plain") else "<b>How:</b> "
             items.append(f'<li>{lead}{frag(c.get("label", ""), sw)}<pre><code>{html.escape(c.get("text", "").strip(chr(10)))}</code></pre>{notes}</li>')
         sub = ("<ul>" + "".join(items) + "</ul>") if items else ""
-        rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{sub}</li>')
+        figs = "".join(render_figure(f, sw) for f in s.get("figures", []))
+        rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}{sub}{figs}</li>')
     return f'<ul class="minis">{"".join(rows)}</ul>'
 
 

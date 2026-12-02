@@ -25,7 +25,8 @@ It reads the design's styles from `../../design/index.html`, so the plan looks l
 | `why` | One line, or a list of short lines, shown as sub-points |
 | `how` | Optional numbered steps |
 | `code`, `notes` | Optional example file (`label`, `text`, and `plain: true` to leave out "How:") and a short note per part of it |
+| `figures` | Optional images under the mini step: each with `src` (`img/<name>.png` in `../img`, drawn at 2x), `alt`, `caption`, and `narrow: true` for a tall image |
 
-A part has a `title`, its `steps` and optional `figures`, shown under the steps: each with `src` (`img/<name>.png` in `../img`, drawn at 2x), `alt`, `caption`, and `narrow: true` for a tall image.
+A part has a `title`, its `steps` and optional `figures` (the same keys), shown under the steps.
 
 Text may use only `<b>`, `<i>`, `<code>` and `<a href>`. A mini step goes in only after it is discussed and agreed, and stays short: bullets, no long paragraphs.
