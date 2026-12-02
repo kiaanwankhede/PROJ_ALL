@@ -42,7 +42,7 @@
                 "Searches similar postings (title, location, level)",
                 "Fewer than 50 found: the AI widens the search (related titles, nearby cities), within a budget",
                 "Then the AI lists what they share: skills, responsibilities, pay",
-                "Saved for the role; once the HR Head approves it, every Enrich and Rewrite reuses it"
+                "Saved for the role and reused by every Enrich and Rewrite; G4 decides whether the HR Head must see new results first"
               ]
             },
             {
@@ -50,10 +50,8 @@
               "why": [
                 "One AI call writes the changed sections",
                 "The writer has a tool, <code>search_library</code>: it finds items in the shared library, so library sections get only items that exist",
-                "An AI reviewer checks them; no rules in code",
-                "The reviewer has a tool, <code>count_bytes</code>: each changed text section's size in bytes, HTML tags included; over 4,000 is a problem",
-                "Problems found: the AI fixes them, at most twice",
-                "Locked sections never go to the AI"
+                "An AI reviewer checks them, on a different model from the writer; no rules in code",
+                "Problems found: the AI fixes them, at most twice"
               ],
               "figures": [
                 {
@@ -61,6 +59,25 @@
                   "narrow": true,
                   "alt": "Flow: from the current JD there are three ways in. Enrich and Rewrite with market research go to G3, the market research agent, run once per role: search similar postings; if fewer than 50 are found and budget is left, the AI widens the search and searches again; then the AI lists what they share, saved for the role. Its findings, and Apply my prompt, go to G1, write and review: the AI picks the sections and writes them in one call, an AI reviewer checks them, and the AI fixes problems at most twice. The result is shown section by section, current next to proposed.",
                   "caption": "How they run: G3 once per role, G1 for every change."
+                }
+              ]
+            },
+            {
+              "title": "What the reviewer checks",
+              "why": [
+                "No promises of pay, bonuses, raises, rewards, stock, benefits or promotion (not checked on the master)",
+                "Inclusive wording: nothing about age, gender, nationality or family",
+                "The salary range is shown where the law requires it",
+                "All required skills are still there",
+                "Your prompt was followed; something left out for a reason isn't a problem",
+                "Each text section is at most 4,000 bytes, HTML tags included: its tool, <code>count_bytes</code>, counts them; the AI decides",
+                "Not checked here: library items (the writer's tool), who must approve (G4), JSON shape, personal data and harmful content (SAP AI Core)"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-reviewer.png",
+                  "alt": "Three cards. What the reviewer gets: only the changed sections, your prompt, what the writer left out and why, the required skills, the pay rules for the job's country, and whether it is a manager's version or the master. What it checks: no promises, inclusive wording, salary range where the law requires it, required skills still there, your prompt followed, and each text section at most 4,000 bytes using the count_bytes tool. What it returns: a list of problems, each with the section, the exact words, why, and whether the AI wrote it or a person typed it. Then: no problems, shown with Accept on; problems in the AI's own text, fixed at most twice and checked again; typed by a person or left after 2 fixes, marked in red with Accept off.",
+                  "caption": "What the reviewer gets, checks and returns. Sample text."
                 }
               ]
             },
@@ -86,29 +103,61 @@
               ]
             },
             {
-              "title": "Who uses it and who approves",
+              "title": "G4 approval check: an agent that decides who else must approve, with the reason",
               "why": [
-                "Hiring manager: their own version, applied to their requisitions; the HR business partner approves first only for a big change",
-                "HR business partner: the role master; the HR Head approves every change before it goes to Job Profile Builder",
-                "Market research: the HR business partner runs it (also every quarter); the HR Head approves the results once",
-                "SAP's own Enhance Job Description works only on a requisition; Accept replaces the text with no approval"
+                "The person who makes the change signs off; G4 decides whether the next level must sign off too",
+                "A manager's version: the HR business partner. A master change: the HR Head. New market research results: the HR Head",
+                "Goes to the next level for: scope of responsibilities, required skills, education or experience, legal text (Header, Footer, Employment conditions), far from the original, a new role's first master, new skills or pay changes in research, or when unsure",
+                "Compares with the original every time, never with the previous draft: the approved master (for a master change, the last one the HR Head approved; for research, the last approved results)",
+                "Its tool, <code>compare_sections</code>, lists what changed in each section and how far it is from the original; the AI decides",
+                "Runs on a different model from the writer",
+                "Approvers give a reason to approve or reject; the audit log keeps the agent's reason, the approver's reason and the policy version",
+                "The approval policy is text in its prompt: the HR Head owns it, legal approves changes to it",
+                "No locked sections: managers can change any section; a change to the legal text always goes to HR"
               ],
               "figures": [
                 {
-                  "src": "img/ai-approvals.png",
-                  "alt": "Four lanes. SuccessFactors today: a recruiter or hiring manager with the AI permission clicks Enhance on a requisition, accepts, and the text is replaced at once with no approval of its own. Our design, a hiring manager's version: the manager uses prompt, enrich or rewrite; a big change is approved first by the HR business partner, then the manager approves and it is applied to their requisitions. The role master: the HR business partner changes it, the HR Head approves, then it is written to Job Profile Builder. Market research, once per role: the HR business partner runs it, also every quarter, the HR Head approves the results, then everyone's Enrich and Rewrite use them.",
-                  "caption": "Who enhances a JD and who approves it."
+                  "src": "img/ai-approval-screen.png",
+                  "alt": "Three cards after a hiring manager clicks Approve and apply. A small change: applied to 3 requisitions with no HR approval needed, because only the Summary wording and one nice-to-have skill changed. A change HR must approve: sent to the HR business partner, because Responsibilities now include 'Lead a team of 5 developers', which widens the role's scope and may change its grade. The HR business partner's view: the same reason, the change, a box for their own reason, and Approve or Reject.",
+                  "caption": "Both outcomes for a manager, and what the HR business partner sees. Sample text."
+                },
+                {
+                  "src": "img/ai-approval-flow.png",
+                  "narrow": true,
+                  "alt": "Flow: a hiring manager approving their version, an HR business partner approving a master change, or new market research results all go to G4, the approval check, on a different model from the writer, with the policy in its prompt owned by the HR Head. Its tool compare_sections compares with the original every time. The AI decides with the reason: nothing important goes ahead; important or unsure goes to the next level, the HR business partner for a manager's version or the HR Head for a master or results, who approves or rejects with a reason. The audit log keeps the agent's reason, the approver's reason and the policy version.",
+                  "caption": "G4 for all three cases."
+                },
+                {
+                  "src": "img/ai-approval-policy.png",
+                  "alt": "Table of G4's policy for a hiring manager's version, the role master and market research results: when it goes ahead, when it is sent for approval and to whom, what it is compared with every time, why the master is stricter, and who watches what went ahead without them.",
+                  "caption": "G4's policy for the three cases."
                 }
               ]
             },
             {
-              "title": "LangGraph runs G1 and G3; no LangChain",
+              "title": "Who uses it",
               "why": [
-                "Model calls go straight to SAP AI Core; LangSmith tracing off"
+                "Hiring manager: their own version, applied to their requisitions",
+                "HR business partner: the role master, and market research (on demand; it also runs every quarter)",
+                "HR Head: decides what G4 sends; sees in their reports what went ahead without them",
+                "SAP's own Enhance Job Description works only on a requisition; Accept replaces the text with no approval"
               ]
             },
             {
-              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 1 more for each tool round, 2 more per fix"
+              "title": "Speed: a draft within 20 seconds, measured in phase 1",
+              "why": [
+                "Writing, reviewing, tool rounds and fixes add up; the screen shows progress while it works"
+              ]
+            },
+            {
+              "title": "LangGraph runs G1, G3 and G4; no LangChain",
+              "why": [
+                "Model calls go straight to SAP AI Core; LangSmith tracing off",
+                "Two models: one writes; a different one reviews and decides approvals"
+              ]
+            },
+            {
+              "title": "Cost: about 7–12 AI calls per research run (once per role); about 2 per prompt (write and review), 1 more for each tool round, 2 more per fix; about 2 per approval check"
             }
           ]
         },
