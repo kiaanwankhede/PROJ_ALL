@@ -1,13 +1,12 @@
-# Build guide source
+# Build plan source
 
-The build guide (`../index.html`) is generated from the files in this folder. Edit these, not the HTML.
+The build plan (`../index.html`) is generated from the files in this folder. Edit these, not the HTML.
 
 | File | What it holds |
 |---|---|
-| `steps/step-NN.json` | One walkthrough for a BTP, SuccessFactors or AI step (NN = step number) |
-| `steps/cap-steps.json` | The CAP developer's ten steps, in a shorter form |
-| `steps/prep-<owner>.json` | "Before you start" for the BTP, SuccessFactors and AI developers (`btp`, `sf`, `ai`) |
-| `render.py` | Builds `../index.html`; the plan of 25 steps and the CAP developer's "before you start" are in it |
+| `steps/plan.json` | The plan the page shows: 4 phases, each with parts, each part with its mini steps |
+| `render.py` | Builds `../index.html` from `plan.json`, with the design's styles |
+| `steps/step-NN.json`, `steps/cap-steps.json`, `steps/prep-*.json` | The earlier 25-step walkthroughs: source material for new mini steps, not shown on the page |
 
 To rebuild the page (Python 3.9 or newer, standard library only):
 
@@ -15,10 +14,16 @@ To rebuild the page (Python 3.9 or newer, standard library only):
 python3 projects/jd-agent/build/src/render.py
 ```
 
-It reads the design's styles from `../../design/index.html`, so the guide looks like the design. It prints any markup it had to escape; the count should be 0.
+It reads the design's styles from `../../design/index.html`, so the plan looks like the design. It prints any markup it had to escape; the count should be 0.
 
-## The walkthrough format
+## A mini step in `plan.json`
 
-Each `step-NN.json` has: `step`, `owner` (`btp`, `sf` or `ai`), `title`, `goal`, `why`, `time`, `inputs`, `concepts` (term and meaning), `tasks` (title, where, do, optional code, check), `pitfalls` (problem and fix), `done_when`, `handover`, `docs` (label and URL of official pages) and `verify` (what to confirm on the tenant or in current docs).
+| Key | What it is |
+|---|---|
+| `title` | The mini step, one short line |
+| `who` | Who does it: `btp`, `sf`, `ai` or `cap` (one or more) |
+| `why` | One line, or a list of short lines, shown as sub-points |
+| `how` | Optional numbered steps |
+| `code`, `notes` | Optional example file (`label`, `text`) and a short note per part of it |
 
-Text fields are HTML fragments that may use only `<b>`, `<i>`, `<code>` and `<a href>`; code is plain text. Write for someone new to the area: plain English, short sentences, exact steps, and nothing that isn't in the official docs. Put anything unconfirmed under `verify`.
+Text may use only `<b>`, `<i>`, `<code>` and `<a href>`. A mini step goes in only after it is discussed and agreed, and stays short: bullets, no long paragraphs.

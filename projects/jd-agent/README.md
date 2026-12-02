@@ -8,7 +8,7 @@
 |---|---|
 | [`design/index.html`](design/index.html) | **The project's page and full design document**, *Role-Based JD Assistant*, version 4.7 (28 November 2026), live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/design/>. Five tabs: 1 client requirements, 2 details and validations, 3 Solution 1 (with Joule), 4 Solution 2 (SAP BTP without Joule, recommended), 5 Solution 3 (outside SAP). It is hand-written HTML in one self-contained file, so edit it directly; `proj.py` does not generate it (`page_mode` is `custom`). |
 | [`mockups/index.html`](mockups/index.html) | **Clickable mock screens** of the JD Workbench, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/mockups/>. They cover every screen for the hiring manager, HR, the recruiter and the talent acquisition admin, plus the SuccessFactors home page, emails and a requisition, with a step-by-step walkthrough, and market research. Hand-written HTML |
-| [`build/index.html`](build/index.html) | **Build guide** for Solution 2, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/build/>: the 25 build steps, each one developer's work, with a beginner's walkthrough for every BTP, SuccessFactors and AI step (where to go, what to do, how to check, common mistakes, official docs). Generated from `build/src/` by `python3 projects/jd-agent/build/src/render.py`; edit the JSON there, not the HTML. |
+| [`build/index.html`](build/index.html) | **Build plan** for Solution 2, live at <https://kiaanwankhede.github.io/PROJ_ALL/projects/jd-agent/build/>: 4 phases, AI first (jd-ai on your laptop, jd-ai on BTP, the rest on BTP, SuccessFactors), as short mini steps: who does it, why, and how where needed. Generated from `build/src/` by `python3 projects/jd-agent/build/src/render.py`; edit `build/src/steps/plan.json`, not the HTML. |
 | `index.html` | Forwards the old project address to `design/` |
 | `README.md` | This summary of the design |
 | `project.json` | The project's details for the hub |
@@ -94,7 +94,7 @@ Sections C3.1 to C3.7 in tab 4 of the design (versions 4.3 to 4.7).
   - **G3, market research with a search step:** search the market data API (read-only), read postings into facts and, if fewer than 50 match, let the AI pick how to widen the search from allowed options (a similar title, a nearby city, a longer period), within 4 searches and 200 postings. The results wait for the HR Head.
   - Every model call still goes through AI Core orchestration. The graphs keep no state between requests, approvals stay in CAP rather than in LangGraph interrupts, and no traces leave the client's account (LangSmith off).
   - G1 and G2 are workflows the code controls; only G3's widen step lets the AI choose the next action. The other AI steps stay single calls.
-- **Build steps (C3.7, version 4.7):** 25 steps, each one developer's work, from Sprint 0 to go-live; **Needs first** shows what must be finished before a step starts, so different people's steps run side by side. The build guide (`build/`) walks the BTP developer, the SuccessFactors consultant and the AI developer through each of their steps as beginners: words to know, where to go, what to do, how to check, common mistakes and official docs.
+- **Build plan (C3.7):** 4 phases, AI first: 1 jd-ai on your laptop (a fake model first, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks, S2 first), 2 jd-ai on BTP, 3 the rest on BTP (CAP service, screen, router, roles), 4 integration with SuccessFactors. Written as mini steps, one at a time, in the build plan (`build/`).
 
 ## Solution 2: who builds it
 
@@ -170,10 +170,10 @@ Development uses a SuccessFactors test instance from day one (assumed on 28 Nove
 
 ## Next steps
 
-- **Where it stands (28 November 2026):** the design is at version 4.7, the clickable mock covers every screen, and the build is planned as 25 steps with a build guide. No code has been written yet, by choice.
-- **Next:** go through the build guide with the team, Sprint 0 first: steps 1 (BTP), 2 (SuccessFactors) and 3 (AI) can start together. Then confirm the "To confirm" items of each step on the test instance.
+- **Where it stands (2 December 2026):** the design is at version 4.7, the clickable mock covers every screen, and the build is planned in 4 phases, AI first, written as mini steps one at a time. No code yet.
+- **Next:** phase 1, jd-ai on your laptop, one mini step at a time. Alongside: the BTP basics for AI Core (BTP developer) and the SuccessFactors checks, S2 first (SuccessFactors consultant).
 - **Decisions for the client:** whether the quarterly market run reaches the HR Head as one batch; the original client brief, to add to tab 1. The other decisions the business must make are listed in tab 1 of the design.
-- **Later:** code, when it starts, goes in a subfolder here, such as `code/`.
+- **Later:** code, when it starts, goes in subfolders here, `jd-ai/` and `jd-app/`, one per repository in the plan.
 
 ## Résumé bullet
 
@@ -225,4 +225,5 @@ _Replace the placeholders in brackets ([x], [y], [n], [z], [m], [a], [b], [s]) w
 - 2026-12-02: xs-security.json closed: Step 1 shows the complete file with the simple explanation. Decided: the admin (JD.Admin) reads the audit log, no separate auditor role; legal and data protection read it through an admin (design, mock and build guide updated).
 - 2026-12-02: Decided: two repositories, because the CAP and AI teams are different: jd-app (screen, router, CAP service, xs-security.json, main mta.yaml) and jd-ai (the AI service, its own mta.yaml). Two MTAs, jd-app deployed first; the AI service uses jd-app's jd-uaa. Step 1 and the design updated; the mta.yaml split, the AI service's address for CAP and two pipelines come in later steps.
 - 2026-12-02: Step 1, part C: the Application Router (front door) in jd-app: what it does, its folder and files, the first 2 lines of xs-app.json; its rules come next.
+- 2026-12-02: New build plan, AI first, in 4 phases: 1 jd-ai on your laptop (fake model first, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks, S2 first), 2 jd-ai on BTP, 3 the rest on BTP, 4 SuccessFactors. The build page shows only the plan's mini steps; the agreed Step 1 bullets moved into the phases, and the 25-step walkthroughs stay in build/src/steps as source material. Design C3.7 shows the phases.
 - 2026-11-28: Solution 2 deep dive started. Version 4.1 adds who is needed (now section C3.5 in tab 4): the build team, when each role is needed, the client team and the smallest team that works.

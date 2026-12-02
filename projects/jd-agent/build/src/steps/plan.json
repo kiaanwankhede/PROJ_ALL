@@ -1,0 +1,246 @@
+{
+  "phases": [
+    {
+      "n": 1,
+      "title": "jd-ai on your laptop",
+      "parts": [
+        {
+          "title": "The AI service",
+          "steps": [
+            {
+              "title": "Get two GitHub repositories, with admin rights: jd-app and jd-ai",
+              "who": [
+                "btp"
+              ],
+              "why": [
+                "<b>jd-app:</b> the screen, the router, the CAP service, <code>xs-security.json</code> and the main <code>mta.yaml</code> (CAP team and BTP developer)",
+                "<b>jd-ai:</b> the AI service, with its own small <code>mta.yaml</code> (AI team)",
+                "Why two: the CAP and AI teams are different; each owns its code, pipeline and releases",
+                "Admin rights let you set up the secrets and protection for test and production deployments"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Alongside: SAP AI Core for the real model",
+          "steps": [
+            {
+              "title": "Log in to the BTP account with global admin rights",
+              "who": [
+                "btp"
+              ]
+            },
+            {
+              "title": "Create the dev subaccount, jd-agent-dev",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: it's your own working area inside the client's global account; dev work stays separate from test and production, which get their own subaccounts later"
+            },
+            {
+              "title": "Give the subaccount its services (entitlements)",
+              "who": [
+                "btp"
+              ],
+              "why": [
+                "Why: a subaccount can only use the services the global account gives it; without an entitlement, a service doesn't even show up in its marketplace",
+                "What: XSUAA (sign-in), Destination (the SuccessFactors connections), HANA Cloud and HDI (the database), AI Core extended (the AI), Job Scheduling (scheduled jobs), about 4 GB of app memory"
+              ],
+              "how": [
+                "Global account → <b>Entitlements</b> → <b>Entity Assignments</b> → select jd-agent-dev",
+                "<b>Edit</b> → <b>Add Service Plans</b> → add each plan above → <b>Save</b>",
+                "Check: subaccount jd-agent-dev → <b>Entitlements</b> lists every plan"
+              ]
+            },
+            {
+              "title": "Set up a shared password vault for keys and passwords",
+              "who": [
+                "btp"
+              ],
+              "why": [
+                "Why: people keep the secret values here, never in Git, chat or email",
+                "The app never reads the vault: BTP hands the app its secrets through service bindings, and Cloud Foundry puts them in the app's environment variable <code>VCAP_SERVICES</code> at deploy"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Alongside: SuccessFactors checks",
+          "steps": [
+            {
+              "title": "Run the real-system checks S1 to S9 on the SuccessFactors test system, S2 first",
+              "who": [
+                "sf"
+              ],
+              "why": [
+                "Why: if S2 fails (job profile sections can't be written through the API), the SuccessFactors part of the design changes; better to know before phase 4",
+                "The checks are in the design, tab 2 (<a href=\"../design/index.html#rt\">S1 to S9</a>)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "jd-ai on BTP",
+      "parts": [
+        {
+          "title": "Cloud Foundry",
+          "steps": [
+            {
+              "title": "Enable Cloud Foundry in the subaccount",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: our apps run on Cloud Foundry (the screen, the CAP service and the AI service), and a new subaccount doesn't have it until you switch it on"
+            },
+            {
+              "title": "Create the space dev and add the team",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: apps and services are deployed into a space; the CAP and AI developers need Space Developer rights there to deploy their parts and read the logs"
+            },
+            {
+              "title": "Install the cf CLI on your laptop and log in to the dev space",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: services, deployments and logs are handled from the command line, not just the cockpit",
+              "how": [
+                "Install cf CLI v8 (<a href=\"https://github.com/cloudfoundry/cli/wiki/V8-CLI-Installation-Guide\">installation guide</a>); <code>cf version</code> shows 8 or higher",
+                "Copy the API endpoint: subaccount jd-agent-dev → <b>Overview</b> → Cloud Foundry section",
+                "<code>cf login -a &lt;API endpoint&gt; --sso</code>: open the link it prints, sign in, paste the one-time passcode",
+                "<code>cf target -o jd-agent-dev -s dev</code>",
+                "Check: <code>cf target</code> shows org jd-agent-dev and space dev"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Deploy jd-ai",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "The rest on BTP: CAP service, screen, router, roles",
+      "short": "The rest on BTP",
+      "parts": [
+        {
+          "title": "Sign-in and roles",
+          "steps": [
+            {
+              "title": "Get admin access to IAS, the sign-in service SuccessFactors uses",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: our app uses the same sign-in as SuccessFactors (no second login), and IAS user groups decide who may do what in it"
+            },
+            {
+              "title": "Connect the subaccount to IAS (establish trust)",
+              "who": [
+                "btp"
+              ],
+              "why": "Why: users then sign in to our app with the same IAS login as SuccessFactors, not a separate one"
+            },
+            {
+              "title": "Write xs-security.json: the app's roles",
+              "who": [
+                "btp"
+              ],
+              "why": [
+                "Why: it lists what each person may do in our app (manager, HR, HR Head, recruiter, admin), and the CAP service checks these roles before every action",
+                "It also holds 2 technical roles: AI.Invoke (only the CAP service may call the AI service) and uaa.user (needed to call SuccessFactors as the signed-in person)",
+                "The CAP developer uses its role names in the CAP service"
+              ],
+              "code": {
+                "label": "the file at the root of the jd-app repository:",
+                "text": "{\n  \"xsappname\": \"jd-agent\",\n  \"tenant-mode\": \"dedicated\",\n  \"description\": \"JD Agent: JD Workbench (Application Router), jd-srv and jd-ai\",\n  \"scopes\": [\n    { \"name\": \"$XSAPPNAME.JD.Manager\",   \"description\": \"Hiring manager: draft, refine and apply versions\" },\n    { \"name\": \"$XSAPPNAME.JD.HR\",        \"description\": \"HR: approve versions, draft masters, run market research\" },\n    { \"name\": \"$XSAPPNAME.JD.HRHead\",    \"description\": \"HR Head: approve masters and market research results\" },\n    { \"name\": \"$XSAPPNAME.JD.Recruiter\", \"description\": \"Recruiter: decide on posted jobs and hand edits\" },\n    { \"name\": \"$XSAPPNAME.JD.Admin\",     \"description\": \"Admin: settings and the audit log\" },\n    { \"name\": \"$XSAPPNAME.AI.Invoke\",    \"description\": \"Technical: jd-srv calls jd-ai. Client credentials only, never people\" },\n    { \"name\": \"uaa.user\",                \"description\": \"Token exchange for calls to SuccessFactors as the signed-in user\" }\n  ],\n  \"role-templates\": [\n    { \"name\": \"JD_Manager\",     \"description\": \"Hiring manager\", \"scope-references\": [\"$XSAPPNAME.JD.Manager\"] },\n    { \"name\": \"JD_HR\",          \"description\": \"HR\",             \"scope-references\": [\"$XSAPPNAME.JD.HR\"] },\n    { \"name\": \"JD_HRHead\",      \"description\": \"HR Head\",        \"scope-references\": [\"$XSAPPNAME.JD.HRHead\"] },\n    { \"name\": \"JD_Recruiter\",   \"description\": \"Recruiter\",      \"scope-references\": [\"$XSAPPNAME.JD.Recruiter\"] },\n    { \"name\": \"JD_Admin\",       \"description\": \"Admin\",          \"scope-references\": [\"$XSAPPNAME.JD.Admin\"] },\n    { \"name\": \"Token_Exchange\", \"description\": \"Calls to SuccessFactors as the signed-in user\", \"scope-references\": [\"uaa.user\"] }\n  ],\n  \"role-collections\": [\n    { \"name\": \"JD_Manager\",   \"description\": \"JD Agent: hiring managers\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Manager\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HR\",        \"description\": \"JD Agent: HR\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HR\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_HRHead\",    \"description\": \"JD Agent: HR Heads\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_HRHead\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Recruiter\", \"description\": \"JD Agent: recruiters\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Recruiter\", \"$XSAPPNAME.Token_Exchange\"] },\n    { \"name\": \"JD_Admin\",     \"description\": \"JD Agent: administrators\",\n      \"role-template-references\": [\"$XSAPPNAME.JD_Admin\", \"$XSAPPNAME.Token_Exchange\"] }\n  ],\n  \"authorities\": [\"$XSAPPNAME.AI.Invoke\"],\n  \"oauth2-configuration\": {\n    \"redirect-uris\": [\"http://localhost:5000/login/callback\"]\n  }\n}"
+              },
+              "notes": [
+                "<b>What it is:</b> the list of who may do what in our app; BTP reads it to set up the app's login",
+                "<b>xsappname, tenant-mode:</b> the app's name for login (<code>jd-agent</code>); the app is for one company only",
+                "<b>scopes:</b> one permission per kind of user (5); the CAP service checks them before each action",
+                "<b>role-templates:</b> put each permission into a role (BTP needs this layer)",
+                "<b>role-collections:</b> what the admin gives to people or IAS groups; 1 kind of user = 1 scope = 1 role template = 1 role collection",
+                "<b>Token_Exchange</b> (<code>uaa.user</code>): the stamp that lets BTP swap the user's login for a SuccessFactors pass in the user's own name; every role collection includes it",
+                "<b>AI.Invoke:</b> only the CAP service may call the AI service; no person gets it; <code>authorities</code> gives it to the app itself",
+                "<b>redirect-uris:</b> login only sends users back to listed addresses; <code>localhost</code> for the test on your laptop, the real address comes from <code>mta.yaml</code>",
+                "<b>Audit log:</b> read by the admin (<code>JD.Admin</code>); no separate auditor role"
+              ]
+            },
+            {
+              "title": "Write the Application Router files: the front door of our app",
+              "who": [
+                "btp"
+              ],
+              "why": [
+                "Why: every click in the browser goes through it first; it signs the user in (the same login as SuccessFactors) and sends each request to the right place: screen requests to the screen's files, data requests to the CAP service",
+                "No door to the AI service, on purpose: a browser can never call the AI directly; only the CAP service can, with its <code>AI.Invoke</code> stamp"
+              ],
+              "code": {
+                "label": "a folder in the jd-app repository:",
+                "text": "app/router/\n├── package.json         the router program\n├── xs-app.json          the signpost: which request goes where\n└── resources/\n    ├── index.html       a placeholder screen\n    └── logout.html      the \"you are signed out\" page"
+              },
+              "notes": [
+                "<b>package.json:</b> SAP's ready-made router program (<code>@sap/approuter</code>); we don't write it, this file installs and starts it",
+                "<b>xs-app.json:</b> our rules for where each request goes; the only file with real content",
+                "<b>resources/:</b> the screen's files; for now a placeholder page that says \"Signed in\", replaced by the real screen in step 9 (CAP developer)",
+                "<b>xs-app.json, first 2 lines:</b> <code>welcomeFile: /index.html</code>, so opening the app's address shows the screen; <code>authenticationMethod: route</code>, so each rule decides whether sign-in is needed (all but the signed-out page)"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "CAP service and database",
+          "steps": []
+        },
+        {
+          "title": "The screen",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Integration with SuccessFactors",
+      "short": "SuccessFactors",
+      "parts": [
+        {
+          "title": "Access, users and identity",
+          "steps": [
+            {
+              "title": "Get the SuccessFactors consultant access to Extension Center on the test system",
+              "who": [
+                "sf"
+              ],
+              "why": "Why: connecting SuccessFactors to BTP is done in SuccessFactors' Extension Center, and the BTP developer has no admin rights there"
+            },
+            {
+              "title": "Create five test users in SuccessFactors and IAS: hiring manager, HR, HR Head, recruiter, admin",
+              "who": [
+                "sf"
+              ],
+              "why": "Why: each role sees different things in our app, so each gets its own test user; they must be in IAS to sign in, and in SuccessFactors for the data our app reads and writes as them"
+            },
+            {
+              "title": "Make IAS pass on each person's SuccessFactors user ID",
+              "who": [
+                "btp",
+                "sf"
+              ],
+              "why": "Why: when our app calls SuccessFactors as the signed-in person, SuccessFactors looks them up by this ID; if IAS passes an email or another ID, those calls fail"
+            }
+          ]
+        },
+        {
+          "title": "Connect SuccessFactors to BTP",
+          "steps": []
+        }
+      ]
+    }
+  ]
+}
