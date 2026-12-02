@@ -18,6 +18,12 @@
                 "Why two: the CAP and AI teams are different; each owns its code, pipeline and releases",
                 "Admin rights let you set up the secrets and protection for test and production deployments"
               ]
+            },
+            {
+              "title": "Install Python 3.12 and Git on your laptop",
+              "who": [
+                "ai"
+              ]
             }
           ]
         },
