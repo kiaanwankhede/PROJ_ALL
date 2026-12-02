@@ -93,6 +93,21 @@
             "<code>cf target -o jd-agent-dev -s dev</code>",
             "Check: <code>cf target</code> shows org jd-agent-dev and space dev"
           ]
+        },
+        {
+          "title": "Give the subaccount its services (entitlements)",
+          "who": [
+            "btp"
+          ],
+          "why": [
+            "Why: a subaccount can only use the services the global account gives it; without an entitlement, a service doesn't even show up in its marketplace",
+            "What: XSUAA (sign-in), Destination (the SuccessFactors connections), HANA Cloud and HDI (the database), AI Core extended (the AI), Job Scheduling (scheduled jobs), about 4 GB of app memory"
+          ],
+          "how": [
+            "Global account → <b>Entitlements</b> → <b>Entity Assignments</b> → select jd-agent-dev",
+            "<b>Edit</b> → <b>Add Service Plans</b> → add each plan above → <b>Save</b>",
+            "Check: <code>cf marketplace</code> lists xsuaa, destination, hana, aicore and jobscheduler"
+          ]
         }
       ]
     },
