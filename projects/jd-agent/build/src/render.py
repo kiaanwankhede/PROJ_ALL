@@ -164,12 +164,12 @@ def render_mini(n, mini):
             continue
         rows = []
         for s in steps:
-            sw = f"{w} {s.get('id', '?')}"
+            sw = f"{w} {s.get('title', '?')[:30]}"
             for o in s.get("who", []):
                 if o not in OWNERS:
                     problems.append(f"{sw}: unknown owner {o!r}")
             who = " ".join(f'<span class="own {o}">{OWNERS[o]}</span>' for o in s.get("who", []) if o in OWNERS)
-            rows.append(f'<li><span class="mid">{html.escape(s.get("id", ""))}</span> {frag(s.get("title", ""), sw)} {who}</li>')
+            rows.append(f'<li>{frag(s.get("title", ""), sw)} {who}</li>')
         out.append(f'<ul class="minis">{"".join(rows)}</ul>')
     return '<div class="part minis-wrap">' + "".join(out) + "</div>"
 
@@ -403,9 +403,7 @@ main.content { position: relative; }
 .rolebar .rd-slot { margin-left: auto; }
 .minis-wrap h3.mini-part { font-size: 1.05rem; margin: 8px 0 0; }
 .minis-wrap h3.mini-part.todo { color: var(--muted); font-weight: 600; }
-ul.minis { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-ul.minis li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; }
-ul.minis .mid { font-family: var(--font-mono); font-weight: 600; color: var(--accent); margin-right: 6px; }
+ul.minis { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 ul.minis .own { margin-left: 6px; }
 """
 

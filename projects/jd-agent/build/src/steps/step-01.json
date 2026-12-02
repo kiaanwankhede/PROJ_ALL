@@ -10,17 +10,21 @@
       "title": "Get access",
       "steps": [
         {
-          "id": "A1",
           "title": "Log in to the BTP account with global admin rights",
           "who": [
             "btp"
           ]
         },
         {
-          "id": "A2",
           "title": "Get admin access to IAS, the sign-in service SuccessFactors uses",
           "who": [
             "btp"
+          ]
+        },
+        {
+          "title": "Get the SuccessFactors consultant access to Extension Center on the test system",
+          "who": [
+            "sf"
           ]
         }
       ]
