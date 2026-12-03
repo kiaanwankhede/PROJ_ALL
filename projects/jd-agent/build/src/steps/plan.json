@@ -65,7 +65,7 @@
               "title": "Screen 4: market research results",
               "why": [
                 "How the search went (G3): each search, and the AI's reason when it widened",
-                "What similar postings share: skills, responsibilities, pay; gaps against the master",
+                "The role's patterns (G3's patterns node): skills with their shares, responsibility themes, gaps against the master; pay for HR only",
                 "G4's decision: a role's first results, new skills or gaps, or a pay change go to the HR Head, with the reason"
               ],
               "figures": [
@@ -120,6 +120,7 @@
                 "A manager's version: the approved master",
                 "A master change: the last master the HR Head approved",
                 "Market research: the last approved results",
+                "What HR last approved goes along too, so a difference HR already approved isn't sent again",
                 "So many small changes add up and can't slip past HR"
               ]
             },
@@ -148,19 +149,28 @@
             {
               "title": "Apply my prompt",
               "why": [
-                "Screen → CAP → <code>POST /ai/draft</code> (mode prompt) → G1 → back to CAP → Screen 1, or Screen 2 when a problem is left"
+                "Screen → CAP → <code>POST /ai/draft</code> (mode prompt) → G1 → back to CAP → Screen 1, or Screen 2 when a problem is left",
+                "G1 streams each node's progress (writing, reviewing, fixing) through CAP to the screen"
               ]
             },
             {
               "title": "Enrich or Rewrite",
               "why": [
-                "CAP adds the role's approved research → <code>POST /ai/draft</code> (mode enrich or rewrite) → G1"
+                "CAP adds the role's approved patterns → <code>POST /ai/draft</code> (mode enrich or rewrite) → G1"
+              ]
+            },
+            {
+              "title": "Change the text",
+              "why": [
+                "A person edits a section → <code>POST /ai/check</code>: the reviewer alone checks it → Accept on, or the problem stays marked"
               ]
             },
             {
               "title": "Research now, or the quarterly job",
               "why": [
-                "<code>POST /ai/research</code> → G3 → CAP stores the facts → <code>POST /ai/approval</code> (market results) → G4 → used, or to the HR Head (Screen 4)"
+                "<code>POST /ai/research</code> starts G3 as a background job: jd-ai answers at once with a job ID, and CAP checks the status until it's done",
+                "The quarterly job runs the roles a few at a time, within Adzuna's and SAP AI Core's limits",
+                "When done: CAP stores the patterns → <code>POST /ai/approval</code> (market results) → G4 → used, or to the HR Head (Screen 4)"
               ]
             },
             {
@@ -173,19 +183,32 @@
               "title": "A master change",
               "why": [
                 "<code>POST /ai/draft</code> (target master) → G1 → Submit → <code>POST /ai/approval</code> (master change) → G4 → written to Job Profile Builder, or to the HR Head",
-                "Once the new master is active: <code>POST /ai/merge</code> → G2 moves the managers' versions onto it"
+                "Once the new master is active: <code>POST /ai/merge</code> → G2 moves the managers' versions onto it",
+                "A manager who confirms a merged version goes through G4 again, like any change to their version"
+              ]
+            },
+            {
+              "title": "Other languages (FR-8)",
+              "why": [
+                "After approval, <code>POST /ai/translate</code> for each language; the reviewer checks each translation (<code>/ai/check</code>) before it's written"
+              ]
+            },
+            {
+              "title": "Hand edits in SuccessFactors",
+              "why": [
+                "The sync finds them → <code>POST /ai/check</code> → a problem alerts HR and the recruiter"
               ]
             },
             {
               "title": "Between requests jd-ai keeps nothing",
               "why": [
-                "CAP stores the drafts, research results, decisions and the audit log"
+                "CAP stores the drafts, patterns, decisions and the audit log"
               ],
               "figures": [
                 {
                   "src": "img/ai-flow-e2e.png",
                   "narrow": true,
-                  "alt": "Flow: Apply my prompt (mode prompt) and Enrich or Rewrite (with the role's approved research) go to POST /ai/draft, G1 write and review; the result is shown section by section. Approve and apply, or submitting a master change, goes to POST /ai/approval, G4. Research now or the quarterly job goes to POST /ai/research, G3; CAP stores the facts and calls G4. G4 either lets it go ahead (applied to requisitions, written to Job Profile Builder, or results used) or sends it to the HR business partner or HR Head, who decides with a reason. When a new master is active, POST /ai/merge runs G2 to move the managers' versions.",
+                  "alt": "Flow: Apply my prompt (mode prompt) and Enrich or Rewrite (with the role's approved patterns) go to POST /ai/draft, G1, which streams its progress to the screen; the result is shown section by section. Change the text, or a hand edit found in SuccessFactors, goes to POST /ai/check, the reviewer alone: problems are marked, or HR and the recruiter are alerted. Approve and apply, or submitting a master change, goes to POST /ai/approval, G4. Research now or the quarterly job runs POST /ai/research, G3, as a background job whose status CAP checks; CAP stores the patterns and calls G4. G4 lets it go ahead (applied, written to Job Profile Builder, or patterns used) or sends it to the HR business partner or HR Head, who decides with a reason. After that, other languages go through POST /ai/translate and then /ai/check on each translation; a new active master starts POST /ai/merge, G2, and a manager who confirms a merged version goes through G4 again.",
                   "caption": "Which graph runs when, and through which jd-ai endpoint."
                 }
               ]
@@ -199,7 +222,8 @@
               "title": "The graph",
               "why": [
                 "Endpoint <code>POST /ai/draft</code>; runs for Apply my prompt, Enrich and Rewrite, on a manager's version or the master",
-                "Nodes: write → review → fix (only when needed) → review → END"
+                "Nodes: write → review → fix (only when needed) → review → END",
+                "Streams each node's progress to CAP (LangGraph's update stream), so the screen shows writing, reviewing, fixing"
               ],
               "code": {
                 "label": "State, routing and wiring:",
@@ -218,18 +242,20 @@
             {
               "title": "Node <b>write</b>",
               "why": [
-                "Reads: <code>request</code>",
+                "Reads: <code>request</code>, including past-hire patterns once legal has approved them (off until then)",
                 {
                   "text": "Inside:",
                   "steps": [
-                    "Build the messages: the system prompt (design D6) and a user message with the mode, the sections as JSON (data), the instruction, the required skills, and for Enrich or Rewrite the approved research",
+                    "Build the messages: the system prompt (design D6) and a user message with the mode, the sections as JSON (data), the instruction, the required skills, and for Enrich or Rewrite the role's approved patterns (never posting text)",
                     "Call SAP AI Core orchestration with the writer model: masking and content filter on, the answer held to the JD schema, the tool <code>search_library</code> offered",
                     "When the model asks for <code>search_library</code>, code searches the shared library and the model is called again with the results; at most 2 tool rounds",
+                    "Give every section an audience: internal, external or both (FR-11)",
                     "Read the answer: the changed sections and what was left out, with the reason; an answer that doesn't fit the schema gets one retry, then the request fails",
                     "Add a log line: step, seconds, model, tokens"
                   ]
                 },
                 "Writes: <code>draft</code>, <code>left_out</code>, <code>log</code>",
+                "Answer format: <code>{sections, left_out: [{what, reason}]}</code>",
                 "Runs on: the writer model"
               ]
             },
@@ -249,6 +275,7 @@
                   ]
                 },
                 "Writes: <code>problems</code>, <code>log</code>",
+                "Answer format: <code>{problems: [{section, quote, why}]}</code>",
                 "Runs on: the reviewer model, a different one from the writer"
               ]
             },
@@ -266,6 +293,7 @@
                   ]
                 },
                 "Writes: <code>draft</code>, <code>fixed</code>, <code>left_out</code>, <code>rounds</code>, <code>log</code>",
+                "Answer format: <code>{sections, fixed: [{section, what}], left_out}</code>",
                 "Runs on: the writer model"
               ]
             },
@@ -290,6 +318,8 @@
                 "The salary range is shown where the law requires it",
                 "All required skills are still there",
                 "Your prompt was followed; something left out for a reason isn't a problem",
+                "The placeholders {location}, {salary_range} and {work_model} are kept",
+                "Every section is marked internal, external or both (FR-11)",
                 "Each text section is at most 4,000 bytes, HTML tags included: <code>count_bytes</code> counts them, the AI decides",
                 "Not checked here: library items (the writer's tool), who must approve (G4), JSON shape, personal data and harmful content (SAP AI Core)"
               ],
@@ -309,20 +339,21 @@
             {
               "title": "The graph",
               "why": [
-                "Endpoint <code>POST /ai/research</code>; runs when the HR business partner clicks Research now, and every quarter",
-                "Nodes: search → read → count → widen (only when needed) → search → … → END",
-                "The agent's part: widen, where the AI picks how to search next"
+                "Endpoint <code>POST /ai/research</code>: starts a background job and answers at once with a job ID; CAP checks the status. Runs when the HR business partner clicks Research now, and every quarter",
+                "Nodes: search → read → count → widen (when needed) → search … → patterns → END",
+                "The agent's part: widen, where the AI picks how to search next",
+                "If jd-ai restarts mid-run, the run starts again; that's cheap, because postings already read are skipped"
               ],
               "code": {
                 "label": "State, routing and wiring:",
-                "text": "class ResearchState(TypedDict, total=False):\n    request: dict    # role names, job code titles, city, country, master skills,\n                     #   posting IDs already read, allowed nearby cities\n    query: dict      # the current search: titles, city, period\n    batch: list      # postings this search found, not read yet\n    searches: list   # each search, with the AI's reason when it widened\n    facts: list      # per posting: ID, skills, years, seniority, pay, same job\n    matched: int     # postings of the same job, with earlier runs\n    read: int        # postings read in this run\n    counts: dict     # skills and titles so far, for widen\n    log: list\n\ndef after_count(s: ResearchState) -> str:\n    if s[\"matched\"] >= 50:\n        return END\n    if len(s[\"searches\"]) < 4 and s[\"read\"] < 200:\n        return \"widen\"\n    return END       # too few: the result says so\n\ng = StateGraph(ResearchState)\ng.add_node(\"search\", search_node)\ng.add_node(\"read\", read_node)\ng.add_node(\"count\", count_node)\ng.add_node(\"widen\", widen_node)\ng.add_edge(START, \"search\")\ng.add_edge(\"search\", \"read\")\ng.add_edge(\"read\", \"count\")\ng.add_conditional_edges(\"count\", after_count, [\"widen\", END])\ng.add_edge(\"widen\", \"search\")\nresearch_graph = g.compile()",
+                "text": "class ResearchState(TypedDict, total=False):\n    request: dict    # role names, job code titles, city, country, master skills,\n                     #   posting IDs already read, allowed nearby cities\n    query: dict      # the current search: titles, city, period\n    batch: list      # postings this search found, not read yet\n    searches: list   # each search, with the AI's reason when it widened\n    facts: list      # per posting: ID, skills, years, seniority, pay, same job\n    matched: int     # postings of the same job, with earlier runs\n    read: int        # postings read in this run\n    counts: dict     # skills and titles so far, for widen\n    patterns: dict   # the role's common patterns: what G1 gets later\n    log: list\n\ndef after_count(s: ResearchState) -> str:\n    if s[\"matched\"] < 50 and len(s[\"searches\"]) < 4 and s[\"read\"] < 200:\n        return \"widen\"\n    return \"patterns\"   # enough, or the budget used: too few is a result too\n\ng = StateGraph(ResearchState)\ng.add_node(\"search\", search_node)\ng.add_node(\"read\", read_node)\ng.add_node(\"count\", count_node)\ng.add_node(\"widen\", widen_node)\ng.add_node(\"patterns\", patterns_node)\ng.add_edge(START, \"search\")\ng.add_edge(\"search\", \"read\")\ng.add_edge(\"read\", \"count\")\ng.add_conditional_edges(\"count\", after_count, [\"widen\", \"patterns\"])\ng.add_edge(\"widen\", \"search\")\ng.add_edge(\"patterns\", END)\nresearch_graph = g.compile()",
                 "plain": true
               },
               "figures": [
                 {
                   "src": "img/ai-g3.png",
-                  "alt": "G3 graph: START, then search (code, market data API, read-only, drops postings already read), then read (AI, about 20 postings a call, facts per posting and whether it is the same job), then count (code, adds the postings of the same job). From count: 50 or more or budget used goes to END; under 50 with budget left goes to widen (AI picks the next search from the options code offers) and back to search.",
-                  "caption": "G3: search, read, count, widen.",
+                  "alt": "G3 graph: START, then search (code, Adzuna, read-only, drops postings already read), then read (AI, about 20 postings a call, facts per posting and whether it is the same job), then count (code, adds the postings of the same job). From count: under 50 with budget left goes to widen (AI picks the next search from the options code offers) and back to search; 50 or more, or budget used, goes to patterns (new: code counts the shares, then AI groups them into the role's common patterns and the gaps against the master), then END, where the patterns go back to CAP.",
+                  "caption": "G3: search, read, count, widen, patterns.",
                   "narrow": true
                 }
               ]
@@ -334,9 +365,10 @@
                 {
                   "text": "Inside:",
                   "steps": [
-                    "Call the market data API with the titles, city and period; read-only, the key comes from a service binding",
+                    "Call Adzuna's search (read-only; the key comes from a service binding) with the titles, city and period, 50 postings a page, paging until the batch is read or the budget is used",
                     "Drop postings already read, in earlier runs or in this one",
-                    "Add the search to <code>searches</code>, with the AI's reason when it came from widen"
+                    "Add the search to <code>searches</code>, with the AI's reason when it came from widen",
+                    "An Adzuna error: up to 2 retries with backoff, then the run stops with a clear status"
                   ]
                 },
                 "Writes: <code>batch</code>, <code>searches</code>",
@@ -357,6 +389,7 @@
                   ]
                 },
                 "Writes: <code>facts</code>, <code>read</code>, <code>log</code>",
+                "Answer format: <code>{facts: [{id, same_job, skills, responsibilities, years, seniority, pay, work_model}]}</code>",
                 "Runs on: AI (SAP AI Core)"
               ]
             },
@@ -367,6 +400,8 @@
                 {
                   "text": "Inside:",
                   "steps": [
+                    "Drop duplicates: the same employer, title and city is one job, even when it's posted on several sites",
+                    "Count each employer once per title, so one employer's many ads don't skew the shares",
                     "Add the postings of the same job to <code>matched</code>, with those from earlier runs",
                     "Update <code>counts</code>: the skills and titles seen in postings of the same job, for widen"
                   ]
@@ -378,9 +413,9 @@
             {
               "title": "Routing after count: <code>after_count</code> (code)",
               "why": [
-                "50 or more of the same job → END",
-                "Fewer, with fewer than 4 searches and 200 postings read → widen",
-                "Otherwise → END; too few is a result too, and the HR Head sees it"
+                "Under 50 of the same job, with fewer than 4 searches and 200 postings read → widen",
+                "Otherwise → patterns: enough postings, or the budget used; too few is a result too, and the HR Head sees it",
+                "At most 14 AI calls per run: 10 to read, 3 to widen, 1 for patterns"
               ]
             },
             {
@@ -397,14 +432,43 @@
                   ]
                 },
                 "Writes: <code>query</code>, <code>log</code>",
+                "Answer format: <code>{option, value, reason}</code>",
                 "Runs on: AI (SAP AI Core)"
+              ]
+            },
+            {
+              "title": "Node <b>patterns</b>",
+              "why": [
+                "Reads: <code>facts</code>, <code>counts</code>, and from <code>request</code> the master JD and the thresholds in Settings",
+                {
+                  "text": "Inside:",
+                  "steps": [
+                    "Code works out the exact shares: each skill, experience, seniority, work model, and the pay percentiles",
+                    "One AI call groups differently worded responsibilities into themes, each with its share",
+                    "It marks each skill market standard (in 30% or more of postings) or a differentiator (10–30%)",
+                    "It compares with the master: gaps (common in postings, missing from the master) and rare items (in the master, almost never asked for)",
+                    "Too few postings: the patterns say so",
+                    "Add a log line"
+                  ]
+                },
+                "Writes: <code>patterns</code>, <code>log</code>",
+                "Answer format: <code>{themes: [{theme, share}], skills: [{name, share, level}], gaps, rare}</code>",
+                "Runs on: code, then AI (SAP AI Core)"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-patterns.png",
+                  "alt": "From postings to the JD. 1: one posting from Adzuna (title, location, date, salary and about 500 characters of text). 2: its facts from read (same job, skills, responsibilities, years, work model, pay); the posting text is dropped. 3: the role's patterns from 61 postings: skills with shares and labels (SAP BTP 92% market standard, CAP 70%, Python 64% not in the master, SAP AI Core 18% differentiator, SAP BTP Neo 4% in the master but rare), responsibility themes with shares, typical experience and work model, and pay for HR only. Then: saved for the role, G4 decides on the HR Head; Enrich adds the gaps with their shares; Rewrite writes from the themes and skills.",
+                  "caption": "From one posting to the role's patterns, and how G1 uses them. Sample figures."
+                }
               ]
             },
             {
               "title": "Back to CAP",
               "why": [
-                "Facts per posting (never the text), each search with its reason, and the count",
-                "CAP stores the facts, works out the shares and pay percentiles, keeps the results pending, and calls G4"
+                "The patterns, with the facts and searches behind them (never posting text)",
+                "CAP stores them for the role and calls G4; once approved, every Enrich and Rewrite gets the patterns",
+                "Pay is for HR only; it's never written into the JD"
               ]
             }
           ]
@@ -415,19 +479,19 @@
             {
               "title": "The graph",
               "why": [
-                "Endpoint <code>POST /ai/approval</code>; runs at Approve and apply, at Submit for a master change, and when new market research results arrive",
+                "Endpoint <code>POST /ai/approval</code>; runs at Approve and apply, at Submit for a master change, when new market research results arrive, and when a manager confirms a merged version after G2",
                 "Nodes: decide ⇄ tools (only when the model calls a tool) → END",
                 "The agent's part: decide, where the AI chooses go ahead or the next level, and calls its tool when it needs to"
               ],
               "code": {
                 "label": "State, routing and wiring:",
-                "text": "class ApprovalState(TypedDict, total=False):\n    case: str        # manager_version | master_change | market_results\n    original: dict   # the approved master, the last master the HR Head approved,\n                     #   or the last approved results\n    new: dict        # what the person submitted, or the new results\n    policy: dict     # text and version, from APPROVAL_POLICY\n    messages: list   # the conversation with the model, tool calls included\n    tool_rounds: int\n    decision: str    # APPROVED | PENDING_HR\n    reason: str\n    changes: list\n    log: list\n\ndef after_decide(s: ApprovalState) -> str:\n    return \"tools\" if s[\"messages\"][-1].get(\"tool_calls\") else END\n\ng = StateGraph(ApprovalState)\ng.add_node(\"decide\", decide_node)\ng.add_node(\"tools\", tools_node)\ng.add_edge(START, \"decide\")\ng.add_conditional_edges(\"decide\", after_decide, [\"tools\", END])\ng.add_edge(\"tools\", \"decide\")\napproval_graph = g.compile()",
+                "text": "class ApprovalState(TypedDict, total=False):\n    case: str        # manager_version | master_change | market_results\n    original: dict   # the approved master, the last master the HR Head approved,\n                     #   or the last approved results\n    new: dict        # what the person submitted, or the new results\n    last_approved: dict   # what HR last approved for this version, if anything\n    policy: dict     # text and version, from APPROVAL_POLICY\n    messages: list   # the conversation with the model, tool calls included\n    tool_rounds: int\n    decision: str    # APPROVED | PENDING_HR\n    reason: str\n    changes: list\n    log: list\n\ndef after_decide(s: ApprovalState) -> str:\n    return \"tools\" if s[\"messages\"][-1].get(\"tool_calls\") else END\n\ng = StateGraph(ApprovalState)\ng.add_node(\"decide\", decide_node)\ng.add_node(\"tools\", tools_node)\ng.add_edge(START, \"decide\")\ng.add_conditional_edges(\"decide\", after_decide, [\"tools\", END])\ng.add_edge(\"tools\", \"decide\")\napproval_graph = g.compile()",
                 "plain": true
               },
               "figures": [
                 {
                   "src": "img/ai-g4.png",
-                  "alt": "G4 graph: START, then decide (AI, reviewer model, approval policy in its prompt). When it calls a tool, tools runs compare_sections (code: what changed against the original) and returns to decide. When it answers go ahead or next level with the reason, it goes to END.",
+                  "alt": "G4 graph: START, then decide (AI, reviewer model, approval policy in its prompt, sees the original and what HR last approved). When it calls a tool, tools runs compare_sections for JD versions or compare_results for research results (code) and returns to decide. When it answers go ahead or next level with the reason, it goes to END.",
                   "caption": "G4: decide and its tool.",
                   "narrow": true
                 }
@@ -436,30 +500,32 @@
             {
               "title": "Node <b>decide</b>",
               "why": [
-                "Reads: <code>case</code>, <code>policy</code>, <code>original</code>, <code>new</code>, <code>messages</code>, <code>tool_rounds</code>",
+                "Reads: <code>case</code>, <code>policy</code>, <code>original</code>, <code>new</code>, <code>last_approved</code>, <code>messages</code>, <code>tool_rounds</code>",
                 {
                   "text": "Inside:",
                   "steps": [
-                    "First call: build the messages: the policy text as the system prompt, the case, and the original and new versions as data",
+                    "First call: build the messages: the policy text as the system prompt, the case, and the original, the new version and what HR last approved, as data",
                     "After 3 tool rounds, don't call the model again: <code>PENDING_HR</code>, reason \"unsure\"",
-                    "Call AI Core with the reviewer model: the tool <code>compare_sections</code> offered, the answer held to decision, reason and changes",
+                    "Call AI Core with the reviewer model: the tool for the case offered (<code>compare_sections</code> or <code>compare_results</code>), the answer held to decision, reason and changes",
                     "A tool call stays in <code>messages</code>, and the routing sends it to tools",
                     "An answer is read; one that doesn't fit becomes <code>PENDING_HR</code>, reason \"unsure\"",
                     "Add a log line"
                   ]
                 },
                 "Writes: <code>messages</code>, <code>decision</code>, <code>reason</code>, <code>changes</code>, <code>log</code>",
+                "Answer format: <code>{decision: APPROVED | PENDING_HR, reason, changes}</code>",
                 "Runs on: the reviewer model, a different one from the writer"
               ]
             },
             {
               "title": "Node <b>tools</b>",
               "why": [
-                "Reads: the tool call in <code>messages</code>, <code>original</code>, <code>new</code>",
+                "Reads: the tool call in <code>messages</code>, <code>original</code>, <code>new</code>, <code>last_approved</code>",
                 {
                   "text": "Inside:",
                   "steps": [
-                    "Run <code>compare_sections(original, new)</code>: for each section, changed or not, items added or removed, the similarity (embeddings) and the length growth",
+                    "A JD version: <code>compare_sections(original, new, last_approved)</code>: for each section, changed or not, items added or removed, the similarity (embeddings) and the length growth; differences HR already approved are marked",
+                    "Research results: <code>compare_results(last_approved, new)</code>: changes in skill shares, new skills or gaps, and the pay percentiles",
                     "Add the result to <code>messages</code> as the tool's answer; add 1 to <code>tool_rounds</code>"
                   ]
                 },
@@ -525,13 +591,69 @@
                   ]
                 },
                 "Writes: <code>results</code>: each branch adds one",
+                "Answer format of the merge prompt, for a clash: <code>{merged, conflicts}</code>",
                 "Runs on: code; the writer model only for clashes, the reviewer model to check"
               ]
             },
             {
               "title": "Back to CAP",
               "why": [
-                "One result per version; CAP updates the versions, and a manager with a clash gets an email and a to-do"
+                "One result per version; CAP updates the versions, and a manager with a clash gets an email and a to-do",
+                "A manager who confirms a merged version goes through G4 again"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Across all graphs",
+          "steps": [
+            {
+              "title": "Retries and timeouts",
+              "why": [
+                "SAP AI Core rate limits and server errors: up to 2 retries with backoff, using LangGraph's retry policy on each AI node; in G1 only while there's time left",
+                "Adzuna errors: the same in search; after that, the run stops with a clear status"
+              ]
+            },
+            {
+              "title": "Content filter blocks",
+              "why": [
+                "SAP AI Core's content filter can block a prompt or an answer: the node stops, and the person sees what was blocked and why, not an error"
+              ]
+            },
+            {
+              "title": "Prompts and answer formats",
+              "why": [
+                "Each AI node's prompt is a versioned file in jd-ai (<code>prompts/</code>); the approval policy lives in HANA, owned by the HR Head",
+                "Every answer is held to its JSON format (listed with each node); the log records the prompt version"
+              ]
+            },
+            {
+              "title": "Progress",
+              "why": [
+                "Each graph streams its node updates; CAP passes G1's to the screen and keeps the rest in the log"
+              ]
+            },
+            {
+              "title": "Tests",
+              "why": [
+                {
+                  "text": "Unit tests for each node, and one test per route through each graph, with SAP AI Core faked:",
+                  "sub": [
+                    "G1: clean at once; fixed once; stopped after 2 fixes; stopped by time; a person's text; a content filter block; an AI Core error, then a retry",
+                    "G3: enough at once; widened once; budget used; duplicates dropped; an option that wasn't offered; Adzuna down",
+                    "G4: go ahead; next level; 3 tool rounds used; an answer that doesn't fit; a difference HR already approved",
+                    "G2: a version that simply moves; one with a clash; one that fails"
+                  ]
+                },
+                {
+                  "text": "The evaluation set measures:",
+                  "sub": [
+                    "the problems the reviewer catches, and its false alarms",
+                    "how often G4 agrees with HR",
+                    "how often G3 spots the same job",
+                    "how good the patterns are, against HR's own reading"
+                  ]
+                }
               ]
             }
           ]
@@ -557,13 +679,13 @@
             {
               "title": "Speed: a draft within 20 seconds, measured in phase 2",
               "why": [
-                "Writing, reviewing, tool rounds and fixes add up; the screen shows progress while it works"
+                "Writing, reviewing, tool rounds and fixes add up; G1 streams its progress so the screen shows writing, reviewing, fixing"
               ]
             },
             {
               "title": "Cost",
               "why": [
-                "One research run: about 7–12 AI calls, once per role",
+                "One research run: about 8–13 AI calls (at most 14), once per role",
                 "Each prompt: about 2 (write and review), 1 more for each tool round, 2 more per fix",
                 "Each approval check: about 2"
               ]
