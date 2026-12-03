@@ -439,23 +439,30 @@
             {
               "title": "Node <b>patterns</b>",
               "why": [
-                "Reads: <code>facts</code>, <code>counts</code>, and from <code>request</code> the master JD and the thresholds in Settings",
+                "Reads: <code>facts</code> (skills already as library names), <code>counts</code>, and from <code>request</code> the master JD and the thresholds in Settings",
                 {
                   "text": "Inside:",
                   "steps": [
-                    "Code works out the exact shares: each skill, experience, seniority, work model, and the pay percentiles",
-                    "One AI call groups differently worded responsibilities into themes, each with its share",
-                    "It marks each skill market standard (in 30% or more of postings) or a differentiator (10–30%)",
-                    "It compares with the master: gaps (common in postings, missing from the master) and rare items (in the master, almost never asked for)",
-                    "Too few postings: the patterns say so",
-                    "Add a log line"
+                    "Code counts each skill's share of the postings of the same job: Python in 39 of 61 = 64%",
+                    "Code labels each skill with the thresholds in Settings: market standard (30% or more), differentiator (10–30%), rare (under 10%)",
+                    "Code works out the typical experience, seniority and work model, and the pay percentiles from the salaries the postings state",
+                    "One AI call groups the responsibility phrases (a few hundred short lines, each with its posting ID) into themes; it answers with the posting IDs behind each theme, and which themes the master already covers",
+                    "Code counts each theme's share from those IDs (Build CAP services on BTP: 48 of 61 = 79%) and checks every ID was really in the input",
+                    "Code finds the skill gaps (market standard, missing from the master) and rare items (in the master, under 10%) by exact match on library names; theme gaps are the themes the master doesn't cover",
+                    "Too few postings: the patterns say so; add a log line"
                   ]
                 },
-                "Writes: <code>patterns</code>, <code>log</code>",
-                "Answer format: <code>{themes: [{theme, share}], skills: [{name, share, level}], gaps, rare}</code>",
-                "Runs on: code, then AI (SAP AI Core)"
+                "Writes: <code>patterns</code>: skills with shares and labels, themes with shares, gaps, rare items, typical experience and work model, pay for HR only",
+                "AI's answer format: <code>{themes: [{theme, posting_ids}], covered_by_master: [theme]}</code>",
+                "Runs on: code; one AI call (SAP AI Core) for the themes. Every number comes from code"
               ],
               "figures": [
+                {
+                  "src": "img/ai-patterns-inside.png",
+                  "narrow": true,
+                  "alt": "Inside the patterns node. From the facts of 61 postings: code counts skill shares (Python in 39 of 61 = 64%), then labels them with the Settings thresholds (30% or more market standard, 10 to 30% differentiator, under 10% rare), then finds skill gaps and rare items by exact match with the master's library items. Code also works out typical experience, seniority, work model and pay percentiles. One AI call groups the responsibility phrases into themes, answering with the posting IDs behind each theme and which themes the master covers; code counts each theme's share from those IDs (48 of 61 = 79%). All of it makes up the patterns.",
+                  "caption": "Inside the patterns node: only the blue step is AI; every number comes from code."
+                },
                 {
                   "src": "img/ai-patterns.png",
                   "alt": "From postings to the JD. 1: one posting from Adzuna (title, location, date, salary and about 500 characters of text). 2: its facts from read (same job, skills, responsibilities, years, work model, pay); the posting text is dropped. 3: the role's patterns from 61 postings: skills with shares and labels (SAP BTP 92% market standard, CAP 70%, Python 64% not in the master, SAP AI Core 18% differentiator, SAP BTP Neo 4% in the master but rare), responsibility themes with shares, typical experience and work model, and pay for HR only. Then: saved for the role, G4 decides on the HR Head; Enrich adds the gaps with their shares; Rewrite writes from the themes and skills.",
