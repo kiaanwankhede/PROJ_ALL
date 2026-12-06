@@ -402,6 +402,7 @@
                 "The exact size limit, on a real SuccessFactors system",
                 "HR's words-to-avoid list and company style text",
                 "What the screen shows while the AI works: the real step, the text as it's written, or a spinner (at the end)",
+                "A posted job: does a new version go straight onto it, or through the recruiter queue as in the mock? With the sync flow",
                 "Text typed straight into SuccessFactors: flag it, never block or overwrite it (FR-15); with the sync flow",
                 "How long the run log is kept",
                 "How admins see the run log: the Audit log screen fetching the steps from jd-ai by run ID",
