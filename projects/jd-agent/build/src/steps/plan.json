@@ -358,6 +358,38 @@
           ]
         },
         {
+          "title": "When something fails",
+          "steps": [
+            {
+              "title": "Retries and limits, on write, review and fix",
+              "why": [
+                "Temporary error (SAP AI Core busy or a server error): retried up to 2 times, after 1 s, then 2 s; the manager sees nothing unless every try fails",
+                "Timeout: 20 s for write and fix, 15 s for review; retried once",
+                "Content filter block: no retry; the manager sees what was blocked (the prompt or the answer) and the category, and the JD stays unchanged",
+                "Wrong format: every answer is a Pydantic model whose JSON schema SAP AI Core enforces; Pydantic still checks each answer (a cut-off answer, a refusal, a section that isn't in this JD); one re-ask with Pydantic's error, then it counts as failed"
+              ]
+            },
+            {
+              "title": "What the manager sees when a step fails",
+              "why": [
+                "Write fails: nothing changes; a plain-words message and <b>Try again</b>; the prompt stays in the box",
+                "Review fails: the draft is shown, but Accept is off on every changed section (\"not checked yet\"); <b>Check again</b> runs check and review on the stored draft; unchecked AI text is never accepted",
+                "Fix fails: write's draft is kept, and review's problems become problems left: the pre-filled prompt, a hand edit or HR",
+                "No LangGraph checkpointer: the JD Workbench keeps the draft, so nothing is lost"
+              ]
+            },
+            {
+              "title": "The run log",
+              "why": [
+                "jd-ai saves its own run log in PostgreSQL on SAP BTP, as each step finishes, so a crash mid-run is still logged",
+                "Every step and every failure, even one a retry fixed: node, seconds, model, tokens, retries, outcome (ok, timeout, filter block and its category, Pydantic's message)",
+                "No JD text and no prompt: those stay in CAP's audit log in HANA; the two are linked by the run ID",
+                "jd-ai keeps no JD data, only its run log; the same database can hold LangGraph checkpoints later"
+              ]
+            }
+          ]
+        },
+        {
           "title": "Open",
           "steps": [
             {
@@ -367,8 +399,11 @@
                 "The exact size limit, on a real SuccessFactors system",
                 "HR's words-to-avoid list and company style text",
                 "Speed: the 20-second target and progress on screen",
-                "What happens on an AI error, a timeout or a content filter block",
                 "Text typed straight into SuccessFactors: flag it, never block or overwrite it (FR-15); with the sync flow",
+                "How long the run log is kept",
+                "How admins see the run log: the Audit log screen fetching the steps from jd-ai by run ID",
+                "Whether market research needs a LangGraph checkpointer",
+                "Alerts to IT when failures pass a threshold, later",
                 "The other flows: Enrich and Rewrite with market research, market research itself, the approval agent, merge, translation"
               ]
             }

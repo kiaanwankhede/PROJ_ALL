@@ -353,7 +353,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
 
   // ------------------------------------------------------------------ state
   const fresh = () => ({
-    persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0, edits: {}, saved: {}, editProblems: {}, editing: null,
+    persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0, edits: {}, saved: {}, editProblems: {}, editing: null, aiFail: null,
     instruction: VERSIONS[1].label, note: null, showFail: false, applied: false, newReq: false,
     hr: null, research: false, researchReason: '', city: 'pune', masterReason: '', masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
     auditOpen: null, t: 0, tour: null, audit: [
@@ -395,6 +395,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
 
   // ------------------------------------------------------------------ actions that change the story
   function doDraft (n) {
+    S.aiFail = null;
     S.draft = n;
     S.maxDraft = Math.max(S.maxDraft, n);
     S.note = null;
@@ -524,6 +525,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
       if (!v) right = '<p class="faint">Appears after the first draft</p>';
       else if (editable && S.editing === s.key) right = editBox(s);
       else if (editable && S.edits[s.key] !== undefined) right = editedHTML(S.edits[s.key], s.list) + `<div class="acc">${pill('grey', 'Edited, not checked yet')}</div>`;
+      else if (parts && editable && S.aiFail === 'review') right = partsHTML(parts, s.list) + `<div class="acc">${pill('grey', 'Accept off: not checked yet')}</div>`;
       else if (parts) {
         const problem = editable ? (S.editProblems[s.key] || (fail && s.key === 'team' && S.saved.team === undefined ? 'flag' : null)) : (fail && s.key === 'team' ? 'flag' : null);
         right = partsHTML(parts, s.list) + (problem
@@ -605,6 +607,20 @@ tr.clickable:hover td { background: var(--brand-soft); }
         steps: `check (code): size and words to avoid, then review, one call, 3.2 s: ${found.length ? 'a problem' : 'no problems'}. The AI does not rewrite the manager's words.` });
     toast(found.length ? `Saved and checked: a problem in ${found.map(titleOf).join(', ')}.` : 'Saved and checked: no problems, so Accept is on.');
   }
+  function aiFailNote () {
+    if (S.aiFail === 'write') return `<div class="note warn" id="ai-fail"><b>The AI couldn't draft this time</b><span>SAP AI Core didn't answer, even after 2 retries. Your JD is unchanged, and your prompt is still in the box.</span>
+      <div class="row" style="margin-top:6px"><button class="btn" type="button" data-act="ai-retry">Try again</button></div></div>`;
+    if (S.aiFail === 'filter') return `<div class="note warn" id="ai-fail"><b>Your prompt was blocked by SAP AI Core's content filter</b><span>Category: violence. Please rephrase it. Your JD is unchanged; filter blocks are not retried.</span></div>`;
+    return '';
+  }
+  function reviewFailHTML () {
+    return `<div class="note warn" id="selfcheck"><b>Not checked yet: review failed</b><span>Check (code) ran, but review didn't answer: it timed out twice. The draft is shown, but nothing can be accepted until it is checked.</span>
+      <div class="row" style="margin-top:6px"><button class="btn" type="button" data-act="ai-recheck">Check again</button></div></div>` + checklist([
+      ['ok', 'Size', 'Every changed section under 4,000 bytes: checked by code'],
+      ['ok', 'Words to avoid', "None of the words on HR's list: checked by code"],
+      ['bad', 'Review', 'Not done yet: promises, inclusive wording, your prompt, language and clashes are unchecked']]);
+  }
+  const failDemo = () => `<div class="row small" style="margin-top:8px;gap:12px;flex-wrap:wrap"><span class="muted">What if the AI fails?</span><button class="linkbtn" type="button" data-act="aifail" data-mode="write">Write fails</button><button class="linkbtn" type="button" data-act="aifail" data-mode="review">Review fails</button><button class="linkbtn" type="button" data-act="aifail" data-mode="filter">Filter blocks</button></div>`;
   function saveBar () {
     return `<div class="note info" id="savework"><b>Edited, not checked yet: ${Object.keys(S.edits).map(titleOf).join(', ')}</b><span>Code checked while you typed. Save my work runs one AI review of the whole JD; the AI never rewrites your words.</span>
       <div class="row" style="margin-top:6px"><button class="btn primary" type="button" data-act="save-work">Save my work</button></div></div>`;
@@ -775,7 +791,7 @@ tr.clickable:hover td { background: var(--brand-soft); }
           <label><input type="checkbox" checked> <span><b>2047</b> · Pune · not posted</span></label>
         </div>
         <p class="small muted">Language: English · Postings: internal and external</p>
-        <div class="row"><button class="btn primary" type="button" data-act="apply" ${!v || fail || editIssues() ? 'disabled' : ''}>Approve and apply</button>${fail || editIssues() ? '<button class="btn" type="button" data-act="toast" data-text="Sent to HR as a possible false alarm (mock). HR can overrule a judgment problem, never the size limit.">Ask HR to overrule</button>' : ''}</div>
+        <div class="row"><button class="btn primary" type="button" data-act="apply" ${!v || fail || editIssues() || S.aiFail === 'review' ? 'disabled' : ''}>Approve and apply</button>${fail || editIssues() ? '<button class="btn" type="button" data-act="toast" data-text="Sent to HR as a possible false alarm (mock). HR can overrule a judgment problem, never the size limit.">Ask HR to overrule</button>' : ''}</div>
         ${!v ? '<p class="small muted">Draft first.</p>' : fail || editIssues() ? '<p class="small" style="color:var(--bad)">Blocked while a section has a problem left: use the filled-in prompt, edit the text, or ask HR.</p>' : ''}`;
     return `
       <div class="ph"><div><h1>Senior ABAP Developer</h1><div class="meta">Role 1000435 · HR's master: version ${masterVersion()} · your version for Pune</div></div><div>${roleStatus()}</div></div>
@@ -793,14 +809,15 @@ tr.clickable:hover td { background: var(--brand-soft); }
             </div>
             <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">The AI writes, code and an AI reviewer check, and the AI fixes what they find, once.</span></div>
             ${note(S.note)}
+            ${aiFailNote()}
           </div>
           ${unsaved() ? saveBar() : ''}
           <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub, editable: true })}</div>
         </div>
         <div class="stack">
           <div class="card" id="versions"><h2>Versions</h2><div class="vlist">${versions}</div></div>
-          <div class="card" id="checks"><h2>Checks</h2>${v ? selfCheck(v, fail) + checklist(draftChecks(v, fail)) : '<p class="muted small">Run on every draft. Code checks the size and HR\'s words to avoid; an AI reviewer, on another vendor\'s model, checks for promises, inclusive wording, your prompt, the language and clashes between sections. Then the approval agent says whether HR must approve.</p>'}
-            ${v ? `<button class="btn" type="button" data-act="fail">${fail ? 'Back to the clean draft' : 'What if a problem is left after the fix?'}</button>` : ''}</div>
+          <div class="card" id="checks"><h2>Checks</h2>${v ? (S.aiFail === 'review' ? reviewFailHTML() : selfCheck(v, fail) + checklist(draftChecks(v, fail))) : '<p class="muted small">Run on every draft. Code checks the size and HR\'s words to avoid; an AI reviewer, on another vendor\'s model, checks for promises, inclusive wording, your prompt, the language and clashes between sections. Then the approval agent says whether HR must approve.</p>'}
+            ${v ? `<button class="btn" type="button" data-act="fail">${fail ? 'Back to the clean draft' : 'What if a problem is left after the fix?'}</button>` + failDemo() : ''}</div>
           ${evidenceCard(v)}
           <div class="card" id="apply"><h2>Approve and apply</h2>${applyBody}</div>
         </div>
@@ -1093,7 +1110,8 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
     { s: 'draft', set: () => bonusNote('add a joining bonus of 20%'), focus: '#ai-note', text: "She asks for a joining bonus. The AI leaves it out and says why: a manager's version may describe the job, but never promise pay or rewards (FR-15)." },
     { s: 'draft', set: () => { S.note = null; S.showFail = true; S.instruction = FIX_PROMPT; }, focus: '#checks', text: 'If a problem were still left after the one fix, Accept would be off for that section, and the prompt box would come filled in to fix it: she chooses Draft, or adds a hint first. A false alarm can go to HR, who can overrule judgment problems, never the size limit.' },
     { s: 'draft', set: () => { S.edits = { team: 'Join our Pune S/4HANA migration team and help move custom code to a clean core.' }; saveWork(); }, focus: '#compare', text: 'Or she fixes it herself: Edit on About the team, she takes the sentence out and chooses Done, then Save my work. Code checked while she typed; one AI review runs on Save, and the AI never rewrites her words. No problems, so Accept is on again.' },
-    { s: 'draft', set: () => { S.showFail = false; S.instruction = VERSIONS[S.draft].label; apply(); }, focus: '#apply', text: 'Approve and apply. The approval agent compares her version with the master, finds nothing HR must see and says why, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
+    { s: 'draft', set: () => { S.aiFail = 'review'; }, focus: '#checks', text: "If SAP AI Core fails: a temporary error is retried twice and a timeout once, quietly. If review still can't run, the draft is shown, but Accept is off until Check again succeeds: unchecked AI text is never accepted. If write fails, the JD stays unchanged and she gets Try again; a filter block says what was blocked. Every step and failure goes into jd-ai's run log." },
+    { s: 'draft', set: () => { S.showFail = false; S.aiFail = null; S.instruction = VERSIONS[S.draft].label; apply(); }, focus: '#apply', text: 'Approve and apply. The approval agent compares her version with the master, finds nothing HR must see and says why, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
     { s: 'sf-req', set: () => { S.reqView = 'external'; }, focus: '#posting', text: 'What candidates will see on requisition 2041: her version, with the location and pay range filled in from the requisition. No AI is needed for this part.' },
     { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
     { p: 'hr', s: 'approvals', focus: '#approvals-table', text: 'Another manager, Rahul Iyer in Bengaluru, rewrote the summary: he now leads six developers and owns the custom-code strategy. The approval agent sent it to HR, because that widens the scope of the role.' },
@@ -1192,7 +1210,7 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
       else if (q === 'team') { toast('Your version already has team context.'); return; }
       render();
     },
-    version: el => { S.draft = Number(el.dataset.n); S.note = null; S.showFail = false; S.edits = {}; S.editing = null; render(); },
+    version: el => { S.draft = Number(el.dataset.n); S.note = null; S.showFail = false; S.aiFail = null; S.edits = {}; S.editing = null; render(); },
     edit: el => {
       if (S.editing && S.editing !== el.dataset.key) { const ta = document.querySelector(`textarea[data-edit="${S.editing}"]`); if (ta) S.edits[S.editing] = ta.value; }
       S.editing = el.dataset.key; render();
@@ -1201,9 +1219,28 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
     'edit-done': el => { const k = el.dataset.key; const ta = document.querySelector(`textarea[data-edit="${k}"]`); if (ta) S.edits[k] = ta.value; S.editing = null; render(); },
     'edit-cancel': () => { S.editing = null; render(); },
     'save-work': () => { saveWork(); render(); },
+    aifail: el => {
+      const mode = el.dataset.mode;
+      S.aiFail = mode; S.showFail = false; S.note = null;
+      const steps = {
+        write: 'write: SAP AI Core answered 429 (busy); retried after 1 s and 2 s; still busy, so the run failed. Nothing changed.',
+        review: 'write 3.9 s, check (code): passed, review: timed out at 15 s, retried once, timed out again. Draft shown, not checked.',
+        filter: "write: SAP AI Core's content filter blocked the prompt (violence). Not retried."
+      }[mode];
+      log(PRIYA, 'WEB', mode === 'review' ? 'DRAFT_UNCHECKED' : 'DRAFT_FAILED', { write: 'Senior ABAP Developer, Pune: the AI could not draft; the JD is unchanged', review: 'Senior ABAP Developer, Pune: draft shown, but review failed; nothing can be accepted until it is checked', filter: "Senior ABAP Developer, Pune: the prompt was blocked by SAP AI Core's content filter" }[mode],
+        { prompt: S.instruction, tokens: mode === 'review' ? 3120 : 0, steps: steps + " Every step is in jd-ai's run log." });
+      render();
+    },
+    'ai-retry': () => { S.aiFail = null; toast('Drafted this time (mock).'); render(); },
+    'ai-recheck': () => {
+      S.aiFail = null;
+      log(PRIYA, 'WEB', 'CHECK_AGAIN', 'Senior ABAP Developer, Pune: Check again ran check and review on the stored draft: no problems', { prompt: 'Review the stored draft (Check again).', tokens: 3050, steps: "check (code): passed, review 0.7 s: no problems. Every step is in jd-ai's run log." });
+      toast('Checked: no problems, so Accept is on.'); render();
+    },
     fail: () => { S.showFail = !S.showFail; S.instruction = S.showFail ? FIX_PROMPT : VERSIONS[S.draft].label; render(); },
     apply: () => {
       if (unsaved()) saveWork();
+      if (S.aiFail === 'review') { toast('Blocked: the draft is not checked yet. Choose Check again.'); render(); return; }
       if (S.showFail || editIssues()) { toast('Blocked: a section still has a problem left.'); render(); return; }
       apply(); render();
     },

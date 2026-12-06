@@ -1042,11 +1042,21 @@ CREATE TABLE AUDIT_LOG (
   PROMPT NCLOB, MODEL NVARCHAR(60), TOKENS INTEGER, BEFORE_JSON NCLOB, AFTER_JSON NCLOB,
   AGENT_REASON NVARCHAR(2000),       -- approvals: the approval agent's reason
   REASON NVARCHAR(2000),             -- approvals: the approver's reason, to approve or reject
-  POLICY_VERSION INTEGER);           -- the approval policy that decided
+  POLICY_VERSION INTEGER,            -- the approval policy that decided
+  RUN_ID NVARCHAR(36));              -- AI steps: the run in jd-ai's run log (PostgreSQL)
 
 CREATE TABLE APPROVAL_POLICY (       -- the approval agent's policy text; the HR Head owns it
   VERSION INTEGER PRIMARY KEY, TEXT NCLOB,
   APPROVED_BY NVARCHAR(100), LEGAL_APPROVED_BY NVARCHAR(100), APPROVED_AT TIMESTAMP);</code></pre>
+<p class="muted">jd-ai's own database, PostgreSQL on SAP BTP, bound only to jd-ai: one row per step of an AI run. No JD text and no prompt; the audit log links to it by <code>RUN_ID</code>.</p>
+<pre><code>CREATE TABLE ai_step_log (
+  run_id uuid, step_no int,
+  node text,                         -- write | check | review | fix
+  started_at timestamptz, seconds numeric(6,2), model text,
+  tokens_in int, tokens_out int, retries int,
+  outcome text,                      -- ok | retried | timeout | filter_block | wrong_format | failed
+  detail text,                       -- e.g. the filter category, or Pydantic's message
+  PRIMARY KEY (run_id, step_no));</code></pre>
 </section>
 
 <section id="d7">
@@ -3679,7 +3689,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
 <section id="setup">
   <div class="chapter-head"><span class="num b sub">C3.1</span><div><h2>How the app is set up</h2><p class="muted">Three layers: a SAPUI5 app in the browser, a CAP service that the app calls, and a Python AI service that only the CAP service can reach.</p></div></div>
 
-  <div class="answer"><p><b>In short:</b> the browser talks only to the CAP service, through the Application Router. The Python AI service has no public route: only the CAP service can call it, and it is the only part that calls SAP AI Core. It is stateless: the CAP service sends it what one step needs and stores the result, so the AI service never touches SuccessFactors or the database; its one outside call is a read-only search of the market data API, for market research (<a href="#ai-flows">C3.6</a>).</p></div>
+  <div class="answer"><p><b>In short:</b> the browser talks only to the CAP service, through the Application Router. The Python AI service has no public route: only the CAP service can call it, and it is the only part that calls SAP AI Core. It keeps no JD data: the CAP service sends it what one step needs and stores the result, so the AI service never touches SuccessFactors or the HANA tables. It keeps only its own run log, in its own PostgreSQL database; its one outside call is a read-only search of the market data API, for market research (<a href="#ai-flows">C3.6</a>).</p></div>
 
   <div class="part">
     <h3>The three layers</h3>
@@ -3698,12 +3708,13 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <div class="mods"><code>variants</code><code>render</code><code>sync</code><code>sf_adapter</code><code>ats_adapter</code><code>notify</code><code>research</code><code>audit</code></div></div>
       </div></div>
       <div class="tier"><div class="lbl">AI, internal</div><div class="row">
-        <div class="comp core"><b>jd-ai: Python AI service (FastAPI)</b><span>No public route; only jd-srv can call it. Stateless: no database, no SuccessFactors. Three steps are LangGraph flows (<a href="#ai-flows">C3.6</a>)</span>
-          <div class="mods"><code>G1 drafting</code><code>G2 re-merge</code><code>G3 research</code><code>translate</code><code>AI checks</code><code>embed</code><code>eval</code></div></div>
+        <div class="comp core"><b>jd-ai: Python AI service (FastAPI)</b><span>No public route; only jd-srv can call it. Keeps no JD data and never calls SuccessFactors; writes its run log to its own PostgreSQL. Its AI steps are LangGraph flows (<a href="#ai-flows">C3.6</a>)</span>
+          <div class="mods"><code>apply my prompt</code><code>own-edit check</code><code>run log</code><code>market research</code><code>merge</code><code>translate</code><code>eval</code></div></div>
       </div></div>
       <div class="tier"><div class="lbl">Platform</div><div class="row">
         <div class="comp sap"><b>SAP AI Core</b><span>Bound only to jd-ai</span></div>
         <div class="comp sap"><b>SAP HANA Cloud</b><span>An HDI container bound only to jd-srv</span></div>
+        <div class="comp sap"><b>PostgreSQL on SAP BTP</b><span>Bound only to jd-ai: its run log, no JD data</span></div>
         <div class="comp sap"><b>XSUAA · Destination · Job Scheduling</b><span>Sign-in and scopes, SuccessFactors connections, timers</span></div>
       </div></div>
       <div class="tier"><div class="lbl">Systems</div><div class="row">
@@ -3722,7 +3733,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
           <tr><td><b>Application Router</b></td><td>Signs the user in through IAS, serves the SAPUI5 app and passes the app's calls, with the user's token, to the CAP service. It has no route to the AI service.</td><td>SAP's standard Application Router (Node.js), configuration only (<code>xs-app.json</code>)</td></tr>
           <tr><td><b>JD Workbench</b></td><td>The four pages: my roles, drafting with compare and apply, HR approvals and the master editor, the recruiter queue.</td><td>A freestyle SAPUI5 app on the OData V4 service; Fiori elements for simple screens such as the settings and the audit log</td></tr>
           <tr><td><b>jd-srv</b> (CAP service)</td><td>Everything except the AI: the OData API and its scopes, the tables, versions and the patch policy, rendering, the sync with SuccessFactors and the write decision, notifications and the audit log. It calls jd-ai for each AI step.</td><td>CAP in Node.js; CDS model on HANA Cloud; SAP Cloud SDK for SuccessFactors calls</td></tr>
-          <tr><td><b>jd-ai</b> (AI service)</td><td>Every AI step: drafting and refining with a self-check, master drafts, moving managers' versions onto a new master, translation, the AI parts of the checks, market research (the search and the facts from postings), embeddings, the evaluation set.</td><td>Python, FastAPI and LangGraph (three flows, <a href="#ai-flows">C3.6</a>); SAP Cloud SDK for AI for Python</td></tr>
+          <tr><td><b>jd-ai</b> (AI service)</td><td>Every AI step: drafting and refining with a self-check, master drafts, moving managers' versions onto a new master, translation, the AI parts of the checks, market research (the search and the facts from postings), embeddings, the evaluation set.</td><td>Python, FastAPI and LangGraph (<a href="#ai-flows">C3.6</a>); SAP Cloud SDK for AI for Python; its run log in PostgreSQL on SAP BTP</td></tr>
           <tr><td><b>Mock SuccessFactors</b></td><td>Serves the same objects as SuccessFactors and sends the requisition event, so everything runs without a tenant. Development only.</td><td>A separate small app</td></tr>
         </tbody>
       </table>
@@ -4069,6 +4080,15 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
       <li>Any section except the Header and Footer; code checks size and words to avoid while typing</li>
       <li><b>Save my work</b> → <b>check</b> (code) → <b>review</b> (AI, one call, the whole JD) → end; the AI never rewrites the manager's words</li>
       <li>One thing at a time: Apply or Approve with unsaved edits saves and checks them first</li>
+    </ul>
+  </div>
+
+  <div class="part">
+    <h3>When something fails</h3>
+    <ul class="plain">
+      <li>Temporary errors retried twice; timeouts (20 s write and fix, 15 s review) once; content filter blocks never, and the manager sees what was blocked; a wrong format (checked by Pydantic) gets one re-ask</li>
+      <li>Write fails: nothing changes, Try again. Review fails: the draft is shown with Accept off until Check again. Fix fails: the problems become problems left</li>
+      <li>jd-ai keeps its own run log (every step and failure, no JD text) in PostgreSQL on SAP BTP, linked to the audit log by run ID</li>
     </ul>
   </div>
 
