@@ -4078,9 +4078,28 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>A manager's own edit</h3>
     <ul class="plain">
-      <li>Any section except the Header and Footer; code checks size and words to avoid while typing</li>
+      <li>Any section except the Header and Footer; code checks size, words to avoid, phone numbers and emails while typing</li>
       <li><b>Save my work</b> → <b>check</b> (code) → <b>review</b> (AI, one call, the whole JD) → end; the AI never rewrites the manager's words</li>
       <li>One thing at a time: Apply or Approve with unsaved edits saves and checks them first</li>
+    </ul>
+  </div>
+
+  <div class="part">
+    <h3>Approve</h3>
+    <ul class="plain">
+      <li>A manager's version needs no approval: <b>Approve</b>, their sign-off, writes it to all their requisitions at once</li>
+      <li>The manager owns the hire, so experience, skills, education and responsibilities are their call; pay and grade stay on the requisition</li>
+      <li>HR owns the master and the rules, overrules false alarms, and can read the audit log any time</li>
+      <li>No approval agent: the review before Approve already stops text that can't be used</li>
+    </ul>
+  </div>
+
+  <div class="part">
+    <h3>Guardrails</h3>
+    <ul class="plain">
+      <li>10 rules in the writer's prompt; <b>check</b> (code); <b>review</b> (another vendor's model); one <b>fix</b>; live checks on the manager's own text; Approve off while a problem is left; fixed Header and Footer; SAP AI Core's content filter and masking; every step logged</li>
+      <li>No promises or threats (rule 2), nothing about any protected group (rule 3), no names, phone numbers or emails (rule 10)</li>
+      <li>They check that the text is allowed, not that a change is right for the role: that's the manager's call</li>
     </ul>
   </div>
 
@@ -4096,7 +4115,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>Still to design</h3>
     <ul class="plain">
-      <li>Enrich and Rewrite with market research, market research itself, the approval agent, the merge after a master change, translation, and text typed straight into SuccessFactors</li>
+      <li>Enrich and Rewrite with market research; market research itself, and who approves new results; the merge after a master change, and who approves a master change; translation; text typed straight into SuccessFactors; the JD's final sections</li>
     </ul>
   </div>
 </section>
@@ -4107,7 +4126,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>The phases</h3>
     <ul class="plain">
-      <li><a href="../build/index.html#phase-1"><b>1 · The AI design</b></a>: the screens, the approval flow, Apply my prompt (its graph and each node) and a manager's own edit</li>
+      <li><a href="../build/index.html#phase-1"><b>1 · The AI design</b></a>: the screens, Apply my prompt (its graph and each node), a manager's own edit, Approve, the guardrails and what happens when something fails</li>
       <li><a href="../build/index.html#phase-2"><b>2 · jd-ai on your laptop</b></a>: the AI service, first with a fake model, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks (<a href="#rt">S1 to S9</a>, S2 first)</li>
       <li><a href="../build/index.html#phase-3"><b>3 · jd-ai on BTP</b></a>: Cloud Foundry, then deploy the AI service</li>
       <li><a href="../build/index.html#phase-4"><b>4 · The rest on BTP</b></a>: CAP service, screen, router, roles</li>
