@@ -4064,9 +4064,18 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   </div>
 
   <div class="part">
+    <h3>A manager's own edit</h3>
+    <ul class="plain">
+      <li>Any section except the Header and Footer; code checks size and words to avoid while typing</li>
+      <li><b>Save my work</b> → <b>check</b> (code) → <b>review</b> (AI, one call, the whole JD) → end; the AI never rewrites the manager's words</li>
+      <li>One thing at a time: Apply or Approve with unsaved edits saves and checks them first</li>
+    </ul>
+  </div>
+
+  <div class="part">
     <h3>Still to design</h3>
     <ul class="plain">
-      <li>Enrich and Rewrite with market research, market research itself, the approval agent, the merge after a master change, translation, and checking a manager's own edit</li>
+      <li>Enrich and Rewrite with market research, market research itself, the approval agent, the merge after a master change, translation, and text typed straight into SuccessFactors</li>
     </ul>
   </div>
 </section>
@@ -4077,7 +4086,7 @@ def create_draft(body: DraftIn, user: User = Depends(signed_in)):   # JWT from t
   <div class="part">
     <h3>The phases</h3>
     <ul class="plain">
-      <li><a href="../build/index.html#phase-1"><b>1 · The AI design</b></a>: the screens, the approval flow, and Apply my prompt: its graph and each node</li>
+      <li><a href="../build/index.html#phase-1"><b>1 · The AI design</b></a>: the screens, the approval flow, Apply my prompt (its graph and each node) and a manager's own edit</li>
       <li><a href="../build/index.html#phase-2"><b>2 · jd-ai on your laptop</b></a>: the AI service, first with a fake model, then SAP AI Core; alongside, the BTP basics for AI Core and the SuccessFactors checks (<a href="#rt">S1 to S9</a>, S2 first)</li>
       <li><a href="../build/index.html#phase-3"><b>3 · jd-ai on BTP</b></a>: Cloud Foundry, then deploy the AI service</li>
       <li><a href="../build/index.html#phase-4"><b>4 · The rest on BTP</b></a>: CAP service, screen, router, roles</li>

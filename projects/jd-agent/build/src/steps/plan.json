@@ -293,16 +293,82 @@
                   "narrow": true
                 }
               ]
+            }
+          ]
+        },
+        {
+          "title": "A manager's own edit",
+          "steps": [
+            {
+              "title": "The flow",
+              "why": [
+                "The manager types a change in a section themselves, in the JD Workbench, instead of asking the AI",
+                "Any section except the Header and Footer",
+                "No AI writes here: the AI only checks the manager's words",
+                "Save my work → check (code) → review (AI) → end"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-own-edit-graph.png",
+                  "alt": "Checking a manager's own edit: while typing, Save my work, check, review, end",
+                  "caption": "Blue: an AI call. Grey: code."
+                }
+              ]
             },
             {
-              "title": "Open",
+              "title": "While typing",
+              "why": [
+                "Code only, instant: a byte counter that turns red over 4,000, and HR's words to avoid underlined",
+                "Done keeps the edit; the section shows \"edited, not checked yet\", and more sections can be edited"
+              ]
+            },
+            {
+              "title": "Save my work",
+              "why": [
+                "One button for every edited section",
+                "check (code): size, words to avoid; the same node as in Apply my prompt",
+                "review (AI, another vendor's model): one call, the whole JD; promises, wording, language, style, clashes; skips rules 1 and 7, as there is no prompt",
+                "Each edited section: no problems → Accept on; a problem → shown, Accept off"
+              ],
+              "figures": [
+                {
+                  "src": "img/ai-own-edit-screen.png",
+                  "alt": "A manager's own edit on screen: Edit, Done, Save my work, checked",
+                  "caption": "Sample: About the team, fixed by hand.",
+                  "narrow": true
+                }
+              ]
+            },
+            {
+              "title": "A problem in the manager's own text",
+              "why": [
+                "Only shown: the AI never rewrites a person's words",
+                "Accept stays off until the manager edits it again, uses the pre-filled prompt to let the AI fix it, or HR overrules (judgment problems only)"
+              ]
+            },
+            {
+              "title": "One thing at a time",
+              "why": [
+                "While the AI is working (a prompt run, or the check on Save my work), sections can't be edited",
+                "Apply with unsaved edits: they are saved and checked first, then the prompt runs on the saved text",
+                "Approve with unsaved edits: the same save and check runs first, so nothing unchecked is approved",
+                "Once the AI has finished, any section can be edited again; an accepted section that is edited goes back to \"edited, not checked yet\""
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Open",
+          "steps": [
+            {
+              "title": "Still open",
               "why": [
                 "Where the salary range is handled (FR-7)",
                 "The exact size limit, on a real SuccessFactors system",
                 "HR's words-to-avoid list and company style text",
-                "A small flow to check a manager's own edit: check and review only",
                 "Speed: the 20-second target and progress on screen",
                 "What happens on an AI error, a timeout or a content filter block",
+                "Text typed straight into SuccessFactors: flag it, never block or overwrite it (FR-15); with the sync flow",
                 "The other flows: Enrich and Rewrite with market research, market research itself, the approval agent, merge, translation"
               ]
             }

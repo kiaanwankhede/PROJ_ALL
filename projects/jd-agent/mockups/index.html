@@ -150,6 +150,9 @@ code { font-size: .85em; background: var(--surface-2); border: 1px solid var(--l
 .flag { background: var(--bad-soft); color: var(--bad); border-radius: 4px; padding: 0 3px; outline: 1px dashed var(--bad); }
 .acc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-size: .8rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.cmp-sec .linkbtn { margin-left: auto; }
+.editbox { display: grid; gap: 6px; }
+.editbox textarea { min-height: 96px; }
 .faint { color: var(--muted); font-style: italic; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--muted); }
 @media (max-width: 700px) {
@@ -344,10 +347,13 @@ tr.clickable:hover td { background: var(--brand-soft); }
   const PROMISE = /(bonus|hike|raise|esop|stock option|incentive|reward|perk|allowance|promotion|lakh|salary increase)/i;
   const PAY_2041 = '₹ 24–32 lakh a year';
   const FIX_PROMPT = 'Fix in About the team: "You\'ll earn more after six months." is a pay promise (rule 2). Remove it.';
+  const AVOID = ['rockstar', 'ninja', 'guru', 'superstar'];
+  const AGE = /\b(young|youthful|energetic|digital native|recent graduates?)\b/i;
+  const bytesOf = s => new TextEncoder().encode(s).length;
 
   // ------------------------------------------------------------------ state
   const fresh = () => ({
-    persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0,
+    persona: 'manager', screen: 'sf-home', draft: 0, maxDraft: 0, edits: {}, saved: {}, editProblems: {}, editing: null,
     instruction: VERSIONS[1].label, note: null, showFail: false, applied: false, newReq: false,
     hr: null, research: false, researchReason: '', city: 'pune', masterReason: '', masterDraft: false, masterStage: null, clash: null, queue: {}, reqView: 'external',
     auditOpen: null, t: 0, tour: null, audit: [
@@ -501,25 +507,31 @@ tr.clickable:hover td { background: var(--brand-soft); }
     return list ? `<ul>${value.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${placeholders(value)}</p>`;
   }
   function versionParts (v, key, fail) {
+    if (v && v === VERSIONS[S.draft] && S.saved[key] !== undefined) {
+      const sec = SECTIONS.find(x => x.key === key);
+      return sec && sec.list ? S.saved[key].split('\n').filter(Boolean).map(x => ['add', x]) : [['add', S.saved[key]]];
+    }
     let parts = v[key] || null;
     if (key === 'summary' && S.masterStage === 'published' && S.clash === 'hr') parts = [['', MASTER.summary4]];
     if (key === 'summary' && S.masterStage === 'published' && S.clash === 'merged') parts = [['add', MASTER.summaryMerged]];
     if (key === 'team' && fail) parts = [...(parts || []), ['flag', "You'll earn more after six months."]];
     return parts;
   }
-  function compare ({ leftTitle, rightTitle, v, only, fail, summary4 }) {
+  function compare ({ leftTitle, rightTitle, v, only, fail, summary4, editable }) {
     const rows = SECTIONS.filter(s => !only || only.includes(s.key)).map(s => {
       const parts = v ? versionParts(v, s.key, fail) : null;
       let right;
       if (!v) right = '<p class="faint">Appears after the first draft</p>';
+      else if (editable && S.editing === s.key) right = editBox(s);
+      else if (editable && S.edits[s.key] !== undefined) right = editedHTML(S.edits[s.key], s.list) + `<div class="acc">${pill('grey', 'Edited, not checked yet')}</div>`;
       else if (parts) {
-        const flagged = fail && s.key === 'team';
-        right = partsHTML(parts, s.list) + (flagged
-          ? `<div class="acc">${pill('bad', 'Accept off: problem left')}</div>`
+        const problem = editable ? (S.editProblems[s.key] || (fail && s.key === 'team' && S.saved.team === undefined ? 'flag' : null)) : (fail && s.key === 'team' ? 'flag' : null);
+        right = partsHTML(parts, s.list) + (problem
+          ? `<div class="acc">${pill('bad', 'Accept off: problem left')}${problem !== 'flag' ? `<span class="small" style="color:var(--bad)">${esc(problem)}</span>` : ''}</div>`
           : `<div class="acc">${pill('ok', 'Accepted')}<button class="linkbtn" type="button" data-act="toast" data-text="Discarded: this section keeps the master's text (mock).">Discard</button></div>`);
       } else right = `<div class="faint small">${s.fixed ? 'Fixed: the AI never changes it' : 'Unchanged'}</div>${masterHTML(s.key, s.list, summary4)}`;
       return `<div class="cmp-row">
-        <div class="cmp-sec">${s.title}<span class="rule">${s.rule}</span></div>
+        <div class="cmp-sec">${s.title}<span class="rule">${s.rule}</span>${editable && v && !s.fixed && S.editing !== s.key ? `<button class="linkbtn" type="button" data-act="edit" data-key="${s.key}">Edit</button>` : ''}</div>
         <div class="cmp-cell" data-label="${esc(leftTitle)}">${masterHTML(s.key, s.list, summary4)}</div>
         <div class="cmp-cell" data-label="${esc(rightTitle)}">${right}</div>
       </div>`;
@@ -538,6 +550,64 @@ tr.clickable:hover td { background: var(--brand-soft); }
       ['ok', 'Language, and no clashes between sections', 'The reviewer found none'],
       ['ok', 'Who must approve', `Approval agent: "${v.why}" So it applies at once.`]
     ];
+  }
+
+  function sectionText (key) {
+    if (S.edits[key] !== undefined) return S.edits[key];
+    if (S.saved[key] !== undefined) return S.saved[key];
+    const v = S.draft ? VERSIONS[S.draft] : null;
+    const parts = v ? versionParts(v, key, false) : null;
+    const val = parts ? parts.filter(([k]) => k !== 'del').map(([, x]) => x) : MASTER[key];
+    if (val === null || val === undefined) return '';
+    return Array.isArray(val) ? val.join('\n') : val;
+  }
+  function metaHTML (text) {
+    const b = bytesOf(text);
+    const hit = AVOID.find(w => new RegExp(`\\b${w}\\b`, 'i').test(text));
+    return `<span style="color:${b > 4000 ? 'var(--bad)' : 'inherit'}">${b.toLocaleString('en')} / 4,000 bytes</span>${hit ? ` · <span style="color:var(--bad)">"${esc(hit)}" is on HR's words-to-avoid list</span>` : ''}`;
+  }
+  function editBox (s) {
+    const text = sectionText(s.key);
+    return `<div class="editbox"><textarea data-edit="${s.key}" rows="${s.list ? 5 : 4}" aria-label="Edit ${esc(s.title)}">${esc(text)}</textarea>
+      <div class="small muted" id="edit-meta">${metaHTML(text)}</div>
+      <div class="small muted">No AI writes here: these are your own words. They are checked when you choose Save my work.</div>
+      <div class="row"><button class="btn primary" type="button" data-act="edit-done" data-key="${s.key}">Done</button><button class="btn" type="button" data-act="edit-cancel">Cancel</button></div></div>`;
+  }
+  const editedHTML = (text, list) => (list ? `<ul>${text.split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(text)}</p>`);
+  function editProblem (text) {
+    const b = bytesOf(text);
+    if (b > 4000) return `${b.toLocaleString('en')} bytes; SuccessFactors allows 4,000 (rule 5)`;
+    const hit = AVOID.find(w => new RegExp(`\\b${w}\\b`, 'i').test(text));
+    if (hit) return `"${hit}" is on HR's words-to-avoid list (rule 9)`;
+    const m = text.match(PROMISE);
+    if (m) return `"${m[0]}": a promise of pay or rewards (rule 2)`;
+    const a = text.match(AGE);
+    if (a) return `"${a[0]}" refers to age (rule 3)`;
+    return null;
+  }
+  const unsaved = () => Object.keys(S.edits).length > 0;
+  const editIssues = () => Object.keys(S.editProblems).length > 0;
+  const titleOf = k => SECTIONS.find(x => x.key === k).title;
+  function saveWork () {
+    const keys = Object.keys(S.edits);
+    if (!keys.length) return;
+    keys.forEach(k => {
+      S.saved[k] = S.edits[k];
+      const pr = editProblem(S.edits[k]);
+      if (pr) S.editProblems[k] = pr; else delete S.editProblems[k];
+    });
+    S.edits = {};
+    S.editing = null;
+    const found = keys.filter(k => S.editProblems[k]);
+    if (S.showFail && keys.includes('team') && !S.editProblems.team) { S.showFail = false; S.instruction = VERSIONS[S.draft].label; }
+    log(PRIYA, 'WEB', 'HAND_EDIT', `Senior ABAP Developer, Pune: edited by hand and checked: ${keys.map(titleOf).join(', ')}${found.length ? `; a problem left in ${found.map(titleOf).join(', ')}` : '; no problems'}`,
+      { prompt: 'Review the sections the manager edited by hand: promises, inclusive wording, language, style and clashes. No prompt rules. Never rewrite the text.', tokens: 2100,
+        steps: `check (code): size and words to avoid, then review, one call, 3.2 s: ${found.length ? 'a problem' : 'no problems'}. The AI does not rewrite the manager's words.` });
+    toast(found.length ? `Saved and checked: a problem in ${found.map(titleOf).join(', ')}.` : 'Saved and checked: no problems, so Accept is on.');
+  }
+  function saveBar () {
+    return `<div class="note info" id="savework"><b>Edited, not checked yet: ${Object.keys(S.edits).map(titleOf).join(', ')}</b><span>Code checked while you typed. Save my work runs one AI review of the whole JD; the AI never rewrites your words.</span>
+      <div class="row" style="margin-top:6px"><button class="btn primary" type="button" data-act="save-work">Save my work</button></div></div>`;
   }
 
   function selfCheck (v, fail) {
@@ -705,8 +775,8 @@ tr.clickable:hover td { background: var(--brand-soft); }
           <label><input type="checkbox" checked> <span><b>2047</b> · Pune · not posted</span></label>
         </div>
         <p class="small muted">Language: English · Postings: internal and external</p>
-        <div class="row"><button class="btn primary" type="button" data-act="apply" ${!v || fail ? 'disabled' : ''}>Approve and apply</button>${fail ? '<button class="btn" type="button" data-act="toast" data-text="Sent to HR as a possible false alarm (mock). HR can overrule a judgment problem, never the size limit.">Ask HR to overrule</button>' : ''}</div>
-        ${!v ? '<p class="small muted">Draft first.</p>' : fail ? '<p class="small" style="color:var(--bad)">Blocked while About the team has a problem left: use the filled-in prompt, edit the text, or ask HR.</p>' : ''}`;
+        <div class="row"><button class="btn primary" type="button" data-act="apply" ${!v || fail || editIssues() ? 'disabled' : ''}>Approve and apply</button>${fail || editIssues() ? '<button class="btn" type="button" data-act="toast" data-text="Sent to HR as a possible false alarm (mock). HR can overrule a judgment problem, never the size limit.">Ask HR to overrule</button>' : ''}</div>
+        ${!v ? '<p class="small muted">Draft first.</p>' : fail || editIssues() ? '<p class="small" style="color:var(--bad)">Blocked while a section has a problem left: use the filled-in prompt, edit the text, or ask HR.</p>' : ''}`;
     return `
       <div class="ph"><div><h1>Senior ABAP Developer</h1><div class="meta">Role 1000435 · HR's master: version ${masterVersion()} · your version for Pune</div></div><div>${roleStatus()}</div></div>
       ${clashBox}
@@ -724,7 +794,8 @@ tr.clickable:hover td { background: var(--brand-soft); }
             <div class="row"><button class="btn primary" type="button" data-act="draft">Draft</button><span class="small muted">The AI writes, code and an AI reviewer check, and the AI fixes what they find, once.</span></div>
             ${note(S.note)}
           </div>
-          <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub })}</div>
+          ${unsaved() ? saveBar() : ''}
+          <div id="compare">${compare({ leftTitle: `Master · version ${masterVersion()} (HR)`, rightTitle: v ? `Your version · v${S.draft}` : 'Your version', v, fail, summary4: pub, editable: true })}</div>
         </div>
         <div class="stack">
           <div class="card" id="versions"><h2>Versions</h2><div class="vlist">${versions}</div></div>
@@ -1021,6 +1092,7 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
     { s: 'draft', set: () => doDraft(2), focus: '#versions', text: 'She clicks the quick ask "Shorter". Each refinement is kept as a version, so she can go back to version 1 at any time. This time check and the reviewer found nothing to fix.' },
     { s: 'draft', set: () => bonusNote('add a joining bonus of 20%'), focus: '#ai-note', text: "She asks for a joining bonus. The AI leaves it out and says why: a manager's version may describe the job, but never promise pay or rewards (FR-15)." },
     { s: 'draft', set: () => { S.note = null; S.showFail = true; S.instruction = FIX_PROMPT; }, focus: '#checks', text: 'If a problem were still left after the one fix, Accept would be off for that section, and the prompt box would come filled in to fix it: she chooses Draft, or adds a hint first. A false alarm can go to HR, who can overrule judgment problems, never the size limit.' },
+    { s: 'draft', set: () => { S.edits = { team: 'Join our Pune S/4HANA migration team and help move custom code to a clean core.' }; saveWork(); }, focus: '#compare', text: 'Or she fixes it herself: Edit on About the team, she takes the sentence out and chooses Done, then Save my work. Code checked while she typed; one AI review runs on Save, and the AI never rewrites her words. No problems, so Accept is on again.' },
     { s: 'draft', set: () => { S.showFail = false; S.instruction = VERSIONS[S.draft].label; apply(); }, focus: '#apply', text: 'Approve and apply. The approval agent compares her version with the master, finds nothing HR must see and says why, so it is written at once to the requisitions she picked, as Priya, and read back. Posted job 2042 goes to the recruiter instead.' },
     { s: 'sf-req', set: () => { S.reqView = 'external'; }, focus: '#posting', text: 'What candidates will see on requisition 2041: her version, with the location and pay range filled in from the requisition. No AI is needed for this part.' },
     { s: 'roles', set: newReq, focus: '#req-2048', text: "A recruiter creates requisition 2048 in SuccessFactors as usual. Within 10 minutes the service writes Priya's version onto it, without AI." },
@@ -1097,6 +1169,7 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
     go: el => { S.screen = el.dataset.screen; window.scrollTo(0, $('.app').offsetTop - 70); render(); },
     toast: el => toast(el.dataset.text),
     draft: () => {
+      if (unsaved()) saveWork();
       const text = ($('#instr') || {}).value || '';
       S.instruction = text;
       if (S.showFail && /^\s*fix in/i.test(text)) {
@@ -1119,9 +1192,21 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
       else if (q === 'team') { toast('Your version already has team context.'); return; }
       render();
     },
-    version: el => { S.draft = Number(el.dataset.n); S.note = null; S.showFail = false; render(); },
+    version: el => { S.draft = Number(el.dataset.n); S.note = null; S.showFail = false; S.edits = {}; S.editing = null; render(); },
+    edit: el => {
+      if (S.editing && S.editing !== el.dataset.key) { const ta = document.querySelector(`textarea[data-edit="${S.editing}"]`); if (ta) S.edits[S.editing] = ta.value; }
+      S.editing = el.dataset.key; render();
+      const ta = document.querySelector(`textarea[data-edit="${S.editing}"]`); if (ta) ta.focus();
+    },
+    'edit-done': el => { const k = el.dataset.key; const ta = document.querySelector(`textarea[data-edit="${k}"]`); if (ta) S.edits[k] = ta.value; S.editing = null; render(); },
+    'edit-cancel': () => { S.editing = null; render(); },
+    'save-work': () => { saveWork(); render(); },
     fail: () => { S.showFail = !S.showFail; S.instruction = S.showFail ? FIX_PROMPT : VERSIONS[S.draft].label; render(); },
-    apply: () => { apply(); render(); },
+    apply: () => {
+      if (unsaved()) saveWork();
+      if (S.showFail || editIssues()) { toast('Blocked: a section still has a problem left.'); render(); return; }
+      apply(); render();
+    },
     reqview: el => { S.reqView = el.dataset.view; render(); },
     hr: el => {
       const d = el.dataset.d;
@@ -1166,6 +1251,9 @@ Otherwise it goes ahead. Always compare with the original, never the previous dr
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'city') { S.city = e.target.value; render(); }
+  });
+  document.addEventListener('input', e => {
+    if (e.target.matches('textarea[data-edit]')) { const m = $('#edit-meta'); if (m) m.innerHTML = metaHTML(e.target.value); }
   });
   $('#who').addEventListener('change', e => {
     S.persona = e.target.value;
